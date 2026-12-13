@@ -16,6 +16,9 @@ add_header Referrer-Policy no-referrer always;
 add_header Cross-Origin-Opener-Policy same-origin always;
 add_header Cross-Origin-Resource-Policy same-origin always;
 add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+# Correlates a client-visible id with service logs; the same id is forwarded
+# upstream and echoed by the subgraphs in their error payloads/logs.
+add_header X-Request-Id $request_id always;
 HEADERS
 
 envsubst '${CORS_ORIGIN_REGEX} ${RATE_LIMIT_RATE} ${RATE_LIMIT_BURST} ${ROUTER_UPSTREAM} ${ROUTER_HEALTH_UPSTREAM} ${MAX_REQUEST_BODY}' \

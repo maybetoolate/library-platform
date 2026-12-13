@@ -23,6 +23,8 @@
     "db:migrate": "pnpm -r --filter './services/*' db:migrate",
     "db:migrate:prod": "pnpm -r --filter './services/*' db:migrate:prod",
     "smoke": "tsx scripts/smoke-test.ts",
+    "docs:schema": "tsx scripts/export-schema.ts",
+    "docs:schema:check": "tsx scripts/export-schema.ts --check",
     "compose:supergraph": "node infra/supergraph/compose.mjs",
     "infra:up": "docker compose up -d postgres redis rabbitmq garage",
     "infra:down": "docker compose down",

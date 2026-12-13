@@ -188,6 +188,11 @@ jobs:
           done
           pnpm smoke
 
+      - name: Verify the committed API schema is current
+        env:
+          EDGE_URL: http://localhost:8080
+        run: pnpm docs:schema:check
+
       - name: Dump logs on failure
         if: failure()
         run: docker compose --profile full logs --no-color --tail=200

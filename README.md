@@ -133,12 +133,19 @@ packages/
 services/
   catalog/ members/ circulation/ files/ notifications/
   Dockerfile       shared multi-stage build (select with --build-arg SERVICE=...)
-scripts/           bootstrap, backup/restore, end-to-end smoke test
+scripts/           bootstrap, backup/restore, end-to-end smoke test, schema export
 docker-compose.yml       full stack + edge
 docker-compose.dev.yml   loopback-only infrastructure ports for local tooling
 docker-compose.tls.yml   HTTPS listener for the edge
-docs/                    operations runbook
+docs/
+  api/             frontend API guide + generated GraphQL schema
+  operations.md    deployment and operations runbook
 ```
+
+Frontend developers should start with [docs/api/README.md](docs/api/README.md).
+The committed [schema.graphql](docs/api/schema.graphql) is generated from the
+running gateway with `pnpm docs:schema` and is the contract for code generation;
+CI verifies it is current.
 
 Each service owns its `drizzle/` migrations and `src/` module structure
 (`domain`, `repository`, `service`, `graphql`, `jobs`).
