@@ -2,47 +2,31 @@
  * Publisher resolvers.
  */
 import { requireRole } from '@lib/core';
-import type { CatalogContext } from '../../context.js';
-import type { PublisherRow } from '../../db/schema.js';
-import type { CreatePublisherInput, UpdatePublisherInput } from './publisher.service.js';
+import type { GqlResolvers } from '../../generated/graphql.js';
 
 export const publisherResolvers = {
   Query: {
-    publisher: (_parent: unknown, args: { id: string }, context: CatalogContext) =>
-      context.services.publisher.findById(args.id),
+    publisher: (_parent, args, context) => context.services.publisher.findById(args.id),
 
-    publishers: (
-      _parent: unknown,
-      args: { first?: number | null; after?: string | null; search?: string | null },
-      context: CatalogContext,
-    ) => context.services.publisher.list(args),
+    publishers: (_parent, args, context) => context.services.publisher.list(args),
   },
 
   Mutation: {
-    createPublisher: (
-      _parent: unknown,
-      args: { input: CreatePublisherInput },
-      context: CatalogContext,
-    ) => {
+    createPublisher: (_parent, args, context) => {
       requireRole(context, 'LIBRARIAN', 'ADMIN');
       return context.services.publisher.create(args.input);
     },
 
-    updatePublisher: (
-      _parent: unknown,
-      args: { id: string; input: UpdatePublisherInput },
-      context: CatalogContext,
-    ) => {
+    updatePublisher: (_parent, args, context) => {
       requireRole(context, 'LIBRARIAN', 'ADMIN');
       return context.services.publisher.update(args.id, args.input);
     },
   },
 
   Publisher: {
-    books: (publisher: PublisherRow, args: { first?: number }, context: CatalogContext) =>
+    books: (publisher, args, context) =>
       context.services.book.listByPublisher(publisher.id, args.first),
 
-    __resolveReference: (reference: { id: string }, context: CatalogContext) =>
-      context.services.publisher.findById(reference.id),
+    __resolveReference: (reference, context) => context.services.publisher.findById(reference.id),
   },
-};
+} satisfies Pick<GqlResolvers, 'Query' | 'Mutation' | 'Publisher'>;

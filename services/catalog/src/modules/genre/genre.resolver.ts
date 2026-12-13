@@ -2,43 +2,32 @@
  * Genre resolvers.
  */
 import { requireRole } from '@lib/core';
-import type { CatalogContext } from '../../context.js';
-import type { GenreRow } from '../../db/schema.js';
-import type { CreateGenreInput, UpdateGenreInput } from './genre.service.js';
+import type { GqlResolvers } from '../../generated/graphql.js';
 
 export const genreResolvers = {
   Query: {
-    genre: (_parent: unknown, args: { id: string }, context: CatalogContext) =>
-      context.services.genre.findById(args.id),
+    genre: (_parent, args, context) => context.services.genre.findById(args.id),
 
-    genreBySlug: (_parent: unknown, args: { slug: string }, context: CatalogContext) =>
-      context.services.genre.findBySlug(args.slug),
+    genreBySlug: (_parent, args, context) => context.services.genre.findBySlug(args.slug),
 
-    genres: (_parent: unknown, _args: unknown, context: CatalogContext) =>
-      context.services.genre.list(),
+    genres: (_parent, _args, context) => context.services.genre.list(),
   },
 
   Mutation: {
-    createGenre: (_parent: unknown, args: { input: CreateGenreInput }, context: CatalogContext) => {
+    createGenre: (_parent, args, context) => {
       requireRole(context, 'LIBRARIAN', 'ADMIN');
       return context.services.genre.create(args.input);
     },
 
-    updateGenre: (
-      _parent: unknown,
-      args: { id: string; input: UpdateGenreInput },
-      context: CatalogContext,
-    ) => {
+    updateGenre: (_parent, args, context) => {
       requireRole(context, 'LIBRARIAN', 'ADMIN');
       return context.services.genre.update(args.id, args.input);
     },
   },
 
   Genre: {
-    books: (genre: GenreRow, args: { first?: number }, context: CatalogContext) =>
-      context.services.book.listByGenre(genre.id, args.first),
+    books: (genre, args, context) => context.services.book.listByGenre(genre.id, args.first),
 
-    __resolveReference: (reference: { id: string }, context: CatalogContext) =>
-      context.services.genre.findById(reference.id),
+    __resolveReference: (reference, context) => context.services.genre.findById(reference.id),
   },
-};
+} satisfies Pick<GqlResolvers, 'Query' | 'Mutation' | 'Genre'>;

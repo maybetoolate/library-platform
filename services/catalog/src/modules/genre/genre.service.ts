@@ -16,8 +16,8 @@ const createGenreSchema = z.object({
 
 const updateGenreSchema = createGenreSchema.partial();
 
-export type CreateGenreInput = z.infer<typeof createGenreSchema>;
-export type UpdateGenreInput = z.infer<typeof updateGenreSchema>;
+export type CreateGenreInput = z.input<typeof createGenreSchema>;
+export type UpdateGenreInput = z.input<typeof updateGenreSchema>;
 
 export class GenreService {
   constructor(private readonly repository: GenreRepository) {}

@@ -145,7 +145,8 @@ docs/
 Frontend developers should start with [docs/api/README.md](docs/api/README.md).
 The committed [schema.graphql](docs/api/schema.graphql) is generated from the
 running gateway with `pnpm docs:schema` and is the contract for code generation;
-CI verifies it is current.
+CI verifies it is current. Run `pnpm codegen` after changing that schema to
+refresh the typed resolver signatures in `services/*/src/generated/`.
 
 Each service owns its `drizzle/` migrations and `src/` module structure
 (`domain`, `repository`, `service`, `graphql`, `jobs`).
@@ -162,6 +163,7 @@ COMPOSE="docker compose -f docker-compose.yml -f docker-compose.dev.yml" \
 pnpm install
 pnpm dev                      # starts every subgraph with tsx watch
 pnpm compose:supergraph       # writes infra/router/supergraph.graphql
+pnpm codegen                  # refreshes typed resolvers from docs/api/schema.graphql
 ```
 
 Point the subgraph environment at the published infrastructure ports (the

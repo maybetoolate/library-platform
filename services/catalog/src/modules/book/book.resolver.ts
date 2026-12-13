@@ -2,79 +2,69 @@
  * Book resolvers.
  */
 import { requireRole } from '@lib/core';
-import type { CatalogContext } from '../../context.js';
-import type { BookRow } from '../../db/schema.js';
+import type { AuthorRole } from '../../db/schema.js';
+import type { GqlAuthorRole, GqlResolvers } from '../../generated/graphql.js';
 import type { BookAuthorLink } from './book.repository.js';
-import type { CreateBookInput, ListBooksArgs, UpdateBookInput } from './book.service.js';
+import type { FileAssetReference } from './book.types.js';
 
-interface IdArgs {
-  id: string;
-}
+const GRAPHQL_ROLE: Record<AuthorRole, GqlAuthorRole> = {
+  author: 'AUTHOR',
+  coauthor: 'COAUTHOR',
+  translator: 'TRANSLATOR',
+  editor: 'EDITOR',
+  illustrator: 'ILLUSTRATOR',
+};
 
 export const bookResolvers = {
   Query: {
-    book: (_parent: unknown, args: IdArgs, context: CatalogContext) =>
-      context.loaders.bookById.load(args.id),
+    book: (_parent, args, context) => context.loaders.bookById.load(args.id),
 
-    bookByIsbn: (_parent: unknown, args: { isbn13: string }, context: CatalogContext) =>
-      context.services.book.findByIsbn(args.isbn13),
+    bookByIsbn: (_parent, args, context) => context.services.book.findByIsbn(args.isbn13),
 
-    books: (_parent: unknown, args: ListBooksArgs, context: CatalogContext) =>
-      context.services.book.list(args),
+    books: (_parent, args, context) => context.services.book.list(args),
   },
 
   Mutation: {
-    createBook: (_parent: unknown, args: { input: CreateBookInput }, context: CatalogContext) => {
+    createBook: (_parent, args, context) => {
       requireRole(context, 'LIBRARIAN', 'ADMIN');
       return context.services.book.create(args.input);
     },
 
-    updateBook: (
-      _parent: unknown,
-      args: { id: string; input: UpdateBookInput },
-      context: CatalogContext,
-    ) => {
+    updateBook: (_parent, args, context) => {
       requireRole(context, 'LIBRARIAN', 'ADMIN');
       return context.services.book.update(args.id, args.input);
     },
 
-    deleteBook: (_parent: unknown, args: IdArgs, context: CatalogContext) => {
+    deleteBook: (_parent, args, context) => {
       requireRole(context, 'LIBRARIAN', 'ADMIN');
       return context.services.book.delete(args.id);
     },
 
-    setBookCover: (
-      _parent: unknown,
-      args: { bookId: string; fileId?: string | null },
-      context: CatalogContext,
-    ) => {
+    setBookCover: (_parent, args, context) => {
       requireRole(context, 'LIBRARIAN', 'ADMIN');
       return context.services.book.setCover(args.bookId, args.fileId ?? null);
     },
   },
 
   Book: {
-    authors: (book: BookRow, _args: unknown, context: CatalogContext) =>
-      context.loaders.bookAuthors.load(book.id),
+    authors: (book, _args, context) => context.loaders.bookAuthors.load(book.id),
 
-    genres: (book: BookRow, _args: unknown, context: CatalogContext) =>
-      context.loaders.bookGenres.load(book.id),
+    genres: (book, _args, context) => context.loaders.bookGenres.load(book.id),
 
-    publisher: (book: BookRow, _args: unknown, context: CatalogContext) =>
+    publisher: (book, _args, context) =>
       book.publisherId ? context.loaders.publisherById.load(book.publisherId) : null,
 
     /**
      * Returns an entity stub: the files subgraph resolves `FileAsset` fields
      * from the id. No synchronous call to the files service is needed.
      */
-    cover: (book: BookRow) =>
+    cover: (book): FileAssetReference | null =>
       book.coverFileId ? { __typename: 'FileAsset', id: book.coverFileId } : null,
 
-    __resolveReference: (reference: { id: string }, context: CatalogContext) =>
-      context.loaders.bookById.load(reference.id),
+    __resolveReference: (reference, context) => context.loaders.bookById.load(reference.id),
   },
 
   BookAuthor: {
-    role: (link: BookAuthorLink) => link.role.toUpperCase(),
+    role: (link: BookAuthorLink): GqlAuthorRole => GRAPHQL_ROLE[link.role],
   },
-};
+} satisfies Pick<GqlResolvers, 'Query' | 'Mutation' | 'Book' | 'BookAuthor'>;

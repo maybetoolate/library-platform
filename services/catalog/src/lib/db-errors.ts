@@ -35,8 +35,3 @@ export function mapDatabaseError(error: unknown): Error {
       return error instanceof Error ? error : Errors.internal('Database operation failed', error);
   }
 }
-
-/** Formats a conflict message for callers that need the raw constraint name. */
-export function isUniqueViolation(error: unknown): boolean {
-  return (error as PostgresError).code === '23505';
-}

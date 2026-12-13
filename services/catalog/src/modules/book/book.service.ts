@@ -1,14 +1,13 @@
 /**
  * Book use-cases: validation, ISBN handling and cache invalidation.
  */
-import { parseInput, normalizeFirst, keysetBoundary, buildConnection, Errors } from '@lib/core';
-import type { JsonCache } from '@lib/core';
+import { Errors, paginate, parseInput, type JsonCache, type PageArgs } from '@lib/core';
 import { z } from 'zod';
 import { parseIsbn13 } from '../../domain/isbn.js';
 import { bookCacheKey } from '../../lib/cache-keys.js';
 import { mapDatabaseError } from '../../lib/db-errors.js';
 import type { BookRow, NewBookRow, AuthorRole } from '../../db/schema.js';
-import type { BookAuthorLink, BookFilter, BookRepository } from './book.repository.js';
+import type { BookFilter, BookRepository } from './book.repository.js';
 
 /** GraphQL enum values are upper-case; the database enum is lower-case. */
 const ROLE_FROM_GRAPHQL: Record<string, AuthorRole> = {
@@ -26,40 +25,35 @@ const authorLinkSchema = z.object({
 
 const MAX_YEAR = new Date().getFullYear() + 1;
 
-const createBookSchema = z.object({
+const bookFields = {
   title: z.string().trim().min(1, 'Title is required').max(500),
   subtitle: z.string().trim().max(500).nullish(),
   isbn13: z.string().trim().max(32).nullish(),
   description: z.string().max(20_000).nullish(),
-  language: z.string().trim().toLowerCase().min(2).max(8).default('en'),
+  language: z.string().trim().toLowerCase().min(2).max(8),
   publishedYear: z.number().int().min(1).max(MAX_YEAR).nullish(),
   pageCount: z.number().int().min(1).max(100_000).nullish(),
   publisherId: z.string().uuid().nullish(),
   authors: z.array(authorLinkSchema).max(20).optional(),
   genreIds: z.array(z.string().uuid()).max(20).optional(),
+};
+
+const createBookSchema = z.object({
+  ...bookFields,
+  language: bookFields.language.default('en'),
 });
 
-const updateBookSchema = z.object({
-  title: z.string().trim().min(1).max(500).optional(),
-  subtitle: z.string().trim().max(500).nullish(),
-  isbn13: z.string().trim().max(32).nullish(),
-  description: z.string().max(20_000).nullish(),
-  language: z.string().trim().toLowerCase().min(2).max(8).optional(),
-  publishedYear: z.number().int().min(1).max(MAX_YEAR).nullish(),
-  pageCount: z.number().int().min(1).max(100_000).nullish(),
-  publisherId: z.string().uuid().nullish(),
-  authors: z.array(authorLinkSchema).max(20).optional(),
-  genreIds: z.array(z.string().uuid()).max(20).optional(),
+const updateBookSchema = z.object(bookFields).partial();
+
+const setCoverSchema = z.object({
+  bookId: z.string().uuid(),
+  fileId: z.string().uuid().nullable(),
 });
 
-export type CreateBookInput = z.infer<typeof createBookSchema>;
-export type UpdateBookInput = z.infer<typeof updateBookSchema>;
+export type CreateBookInput = z.input<typeof createBookSchema>;
+export type UpdateBookInput = z.input<typeof updateBookSchema>;
 
-export interface ListBooksArgs {
-  first?: number | null;
-  after?: string | null;
-  filter?: BookFilter | null;
-}
+export type ListBooksArgs = PageArgs & { filter?: BookFilter | null };
 
 export class BookService {
   constructor(
@@ -81,16 +75,13 @@ export class BookService {
   }
 
   async list(args: ListBooksArgs) {
-    const first = normalizeFirst(args.first);
-    const boundary = keysetBoundary(args.after);
     const filter: BookFilter = {
       ...args.filter,
       language: args.filter?.language?.toLowerCase() ?? null,
       search: args.filter?.search?.trim() ?? null,
     };
 
-    const { rows, totalCount } = await this.repository.list({ first, boundary, filter });
-    return buildConnection({ rows, requested: first, totalCount });
+    return paginate(args, (page) => this.repository.list({ ...page, filter }));
   }
 
   async create(input: CreateBookInput): Promise<BookRow> {
@@ -152,25 +143,22 @@ export class BookService {
   }
 
   async setCover(bookId: string, fileId: string | null): Promise<BookRow> {
-    const parsed = parseInput(
-      z.object({ bookId: z.string().uuid(), fileId: z.string().uuid().nullable() }),
-      { bookId, fileId },
-    );
+    const parsed = parseInput(setCoverSchema, { bookId, fileId });
     const book = await this.repository.setCover(parsed.bookId, parsed.fileId);
     if (!book) throw Errors.notFound('Book', bookId);
     await this.invalidate(bookId);
     return book;
   }
 
-  async listByAuthor(authorId: string, limit = 20): Promise<BookRow[]> {
+  async listByAuthor(authorId: string, limit?: number | null): Promise<BookRow[]> {
     return this.repository.listByAuthor(authorId, clampLimit(limit));
   }
 
-  async listByPublisher(publisherId: string, limit = 20): Promise<BookRow[]> {
+  async listByPublisher(publisherId: string, limit?: number | null): Promise<BookRow[]> {
     return this.repository.listByPublisher(publisherId, clampLimit(limit));
   }
 
-  async listByGenre(genreId: string, limit = 20): Promise<BookRow[]> {
+  async listByGenre(genreId: string, limit?: number | null): Promise<BookRow[]> {
     return this.repository.listByGenre(genreId, clampLimit(limit));
   }
 
@@ -190,9 +178,7 @@ export class BookService {
   }
 }
 
-function clampLimit(limit: number): number {
-  if (!Number.isInteger(limit) || limit < 1) return 20;
+function clampLimit(limit: number | null | undefined): number {
+  if (limit == null || !Number.isInteger(limit) || limit < 1) return 20;
   return Math.min(limit, 50);
 }
-
-export type { BookAuthorLink };

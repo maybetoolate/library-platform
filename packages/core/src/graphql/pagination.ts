@@ -128,3 +128,31 @@ export function keysetBoundary(after: string | null | undefined): KeysetBoundary
   const { createdAt, id } = decodeCursor(after);
   return { createdAt, id };
 }
+
+/** The decoded query window handed to a repository's page fetcher. */
+export interface PageQuery {
+  first: number;
+  boundary: KeysetBoundary | null;
+}
+
+/** Rows fetched for one page, plus the unpaginated total. */
+export interface PageResult<T> {
+  rows: T[];
+  totalCount: number;
+}
+
+/**
+ * Fetches one keyset page and wraps it in a Relay connection.
+ *
+ * Services describe only how to read a page; cursor decoding, page-size
+ * clamping and the `limit + 1` / `hasNextPage` bookkeeping stay here.
+ */
+export async function paginate<T extends { createdAt: Date; id: string }>(
+  args: PageArgs,
+  fetchPage: (page: PageQuery) => Promise<PageResult<T>>,
+): Promise<Connection<T>> {
+  const first = normalizeFirst(args.first);
+  const boundary = keysetBoundary(args.after);
+  const { rows, totalCount } = await fetchPage({ first, boundary });
+  return buildConnection({ rows, requested: first, totalCount });
+}

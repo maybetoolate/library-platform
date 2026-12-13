@@ -1,7 +1,7 @@
 /**
  * Author use-cases.
  */
-import { buildConnection, Errors, keysetBoundary, normalizeFirst, parseInput } from '@lib/core';
+import { Errors, paginate, parseInput, type PageArgs } from '@lib/core';
 import { z } from 'zod';
 import { mapDatabaseError } from '../../lib/db-errors.js';
 import type { AuthorRow, NewAuthorRow } from '../../db/schema.js';
@@ -18,8 +18,9 @@ const createAuthorSchema = z.object({
 
 const updateAuthorSchema = createAuthorSchema.partial();
 
-export type CreateAuthorInput = z.infer<typeof createAuthorSchema>;
-export type UpdateAuthorInput = z.infer<typeof updateAuthorSchema>;
+export type CreateAuthorInput = z.input<typeof createAuthorSchema>;
+export type UpdateAuthorInput = z.input<typeof updateAuthorSchema>;
+export type ListAuthorsArgs = PageArgs & { search?: string | null };
 
 export class AuthorService {
   constructor(private readonly repository: AuthorRepository) {}
@@ -28,14 +29,8 @@ export class AuthorService {
     return this.repository.findById(id);
   }
 
-  async list(args: { first?: number | null; after?: string | null; search?: string | null }) {
-    const first = normalizeFirst(args.first);
-    const { rows, totalCount } = await this.repository.list({
-      first,
-      boundary: keysetBoundary(args.after),
-      search: args.search,
-    });
-    return buildConnection({ rows, requested: first, totalCount });
+  async list(args: ListAuthorsArgs) {
+    return paginate(args, (page) => this.repository.list({ ...page, search: args.search }));
   }
 
   async create(input: CreateAuthorInput): Promise<AuthorRow> {
@@ -61,7 +56,13 @@ export class AuthorService {
     if (data.birthYear !== undefined) values.birthYear = data.birthYear ?? null;
     if (data.nationality !== undefined) values.nationality = data.nationality ?? null;
 
-    const author = await this.repository.update(id, values);
+    let author: AuthorRow | null;
+    try {
+      author = await this.repository.update(id, values);
+    } catch (error) {
+      throw mapDatabaseError(error);
+    }
+
     if (!author) throw Errors.notFound('Author', id);
     return author;
   }

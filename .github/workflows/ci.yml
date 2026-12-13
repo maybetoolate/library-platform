@@ -50,6 +50,9 @@ jobs:
       - name: Check formatting
         run: pnpm format:check
 
+      - name: Check generated GraphQL types
+        run: pnpm codegen:check
+
       - name: Test (includes Redis-backed token stores)
         run: pnpm test
         env:

@@ -1,7 +1,7 @@
 /**
  * Publisher use-cases.
  */
-import { buildConnection, Errors, keysetBoundary, normalizeFirst, parseInput } from '@lib/core';
+import { Errors, paginate, parseInput, type PageArgs } from '@lib/core';
 import { z } from 'zod';
 import { mapDatabaseError } from '../../lib/db-errors.js';
 import type { NewPublisherRow, PublisherRow } from '../../db/schema.js';
@@ -15,8 +15,9 @@ const createPublisherSchema = z.object({
 
 const updatePublisherSchema = createPublisherSchema.partial();
 
-export type CreatePublisherInput = z.infer<typeof createPublisherSchema>;
-export type UpdatePublisherInput = z.infer<typeof updatePublisherSchema>;
+export type CreatePublisherInput = z.input<typeof createPublisherSchema>;
+export type UpdatePublisherInput = z.input<typeof updatePublisherSchema>;
+export type ListPublishersArgs = PageArgs & { search?: string | null };
 
 export class PublisherService {
   constructor(private readonly repository: PublisherRepository) {}
@@ -25,14 +26,8 @@ export class PublisherService {
     return this.repository.findById(id);
   }
 
-  async list(args: { first?: number | null; after?: string | null; search?: string | null }) {
-    const first = normalizeFirst(args.first);
-    const { rows, totalCount } = await this.repository.list({
-      first,
-      boundary: keysetBoundary(args.after),
-      search: args.search,
-    });
-    return buildConnection({ rows, requested: first, totalCount });
+  async list(args: ListPublishersArgs) {
+    return paginate(args, (page) => this.repository.list({ ...page, search: args.search }));
   }
 
   async create(input: CreatePublisherInput): Promise<PublisherRow> {
@@ -56,12 +51,14 @@ export class PublisherService {
     if (data.website !== undefined) values.website = data.website ?? null;
     if (data.country !== undefined) values.country = data.country ?? null;
 
+    let publisher: PublisherRow | null;
     try {
-      const publisher = await this.repository.update(id, values);
-      if (!publisher) throw Errors.notFound('Publisher', id);
-      return publisher;
+      publisher = await this.repository.update(id, values);
     } catch (error) {
       throw mapDatabaseError(error);
     }
+
+    if (!publisher) throw Errors.notFound('Publisher', id);
+    return publisher;
   }
 }

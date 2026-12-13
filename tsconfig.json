@@ -31,6 +31,7 @@
     "services/*/drizzle.config.ts",
     "services/*/tsup.config.ts",
     "scripts/**/*.ts",
+    "codegen.ts",
     "vitest.config.ts",
     "eslint.config.js"
   ],

@@ -9,6 +9,7 @@ export default tseslint.config(
       '**/dist/**',
       '**/coverage/**',
       '**/drizzle/**',
+      '**/generated/**',
       'pnpm-lock.yaml',
     ],
   },

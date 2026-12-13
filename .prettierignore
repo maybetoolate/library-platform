@@ -3,6 +3,7 @@ dist
 coverage
 pnpm-lock.yaml
 services/*/drizzle
+services/*/src/generated
 # Generated exactly as `printSchema` emits it; formatting would break the
 # `pnpm docs:schema:check` byte comparison.
 docs/api/schema.graphql

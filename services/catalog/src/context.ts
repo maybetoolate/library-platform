@@ -42,14 +42,18 @@ export interface CatalogContextDeps {
 export function createCatalogContextFactory(deps: CatalogContextDeps) {
   // Repositories and services are stateless apart from the cache; create them
   // once per process. DataLoaders must stay per-request.
-  const bookRepository = new BookRepository(db);
-  const publisherRepository = new PublisherRepository(db);
+  const repositories = {
+    book: new BookRepository(db),
+    author: new AuthorRepository(db),
+    publisher: new PublisherRepository(db),
+    genre: new GenreRepository(db),
+  };
 
   const services: CatalogServices = {
-    book: new BookService(bookRepository, deps.cache, deps.bookCacheTtlSeconds),
-    author: new AuthorService(new AuthorRepository(db)),
-    publisher: new PublisherService(publisherRepository),
-    genre: new GenreService(new GenreRepository(db)),
+    book: new BookService(repositories.book, deps.cache, deps.bookCacheTtlSeconds),
+    author: new AuthorService(repositories.author),
+    publisher: new PublisherService(repositories.publisher),
+    genre: new GenreService(repositories.genre),
   };
 
   const buildBaseContext = createContextBuilder({
@@ -63,8 +67,8 @@ export function createCatalogContextFactory(deps: CatalogContextDeps) {
       ...base,
       services,
       loaders: createCatalogLoaders({
-        bookRepository,
-        publisherRepository,
+        bookRepository: repositories.book,
+        publisherRepository: repositories.publisher,
         cache: deps.cache,
         cacheTtlSeconds: deps.bookCacheTtlSeconds,
       }),

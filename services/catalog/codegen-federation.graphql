@@ -1,0 +1,14 @@
+# Federation entity metadata for GraphQL Code Generator.
+#
+# docs/api/schema.graphql is the client-facing supergraph and deliberately
+# omits federation internals. The catalog owns these entities, so this overlay
+# tells codegen which types have a resolvable @key and therefore need an
+# __resolveReference resolver. Keep it in sync with the @key types in
+# src/modules/**/*.schema.ts.
+directive @key(fields: _FieldSet!) repeatable on OBJECT | INTERFACE
+scalar _FieldSet
+
+extend type Book @key(fields: "id")
+extend type Author @key(fields: "id")
+extend type Publisher @key(fields: "id")
+extend type Genre @key(fields: "id")
