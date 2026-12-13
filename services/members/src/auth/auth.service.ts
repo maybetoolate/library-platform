@@ -138,9 +138,7 @@ export class AuthService {
         .catch(() => undefined);
     }
 
-    if (account.status !== 'active') {
-      throw Errors.forbidden(`This account is ${account.status}`);
-    }
+    this.assertActive(account);
 
     await this.deps.repository.touchLastLogin(account.id);
     return this.issueTokens(account);
@@ -156,9 +154,7 @@ export class AuthService {
     if (!account) {
       throw Errors.unauthenticated('Account no longer exists');
     }
-    if (account.status !== 'active') {
-      throw Errors.forbidden(`This account is ${account.status}`);
-    }
+    this.assertActive(account);
 
     return this.issueTokens(account);
   }
@@ -180,9 +176,7 @@ export class AuthService {
 
     const account = await this.deps.repository.markEmailVerified(accountId);
     if (!account) throw Errors.notFound('Account', accountId);
-    if (account.status !== 'active') {
-      throw Errors.forbidden(`This account is ${account.status}`);
-    }
+    this.assertActive(account);
 
     return this.issueTokens(account);
   }
@@ -192,9 +186,15 @@ export class AuthService {
     const account = await this.deps.repository.findAccountById(accountId);
     if (!account) throw Errors.notFound('Account', accountId);
     if (account.emailVerified) return true;
-    if (account.status !== 'active') throw Errors.forbidden(`This account is ${account.status}`);
+    this.assertActive(account);
     await this.sendVerification(account);
     return true;
+  }
+
+  private assertActive(account: AccountRow): void {
+    if (account.status !== 'active') {
+      throw Errors.forbidden(`This account is ${account.status}`);
+    }
   }
 
   private async sendVerification(account: AccountRow): Promise<void> {

@@ -339,10 +339,9 @@ export class CirculationService {
     }
 
     const openLoans = await this.repository.countOpenLoans(data.memberId);
+    const loanLimitMessage = `Loan limit reached (${member.maxActiveLoans} active loans for tier ${member.tier})`;
     if (openLoans >= member.maxActiveLoans) {
-      throw Errors.badInput(
-        `Loan limit reached (${member.maxActiveLoans} active loans for tier ${member.tier})`,
-      );
+      throw Errors.badInput(loanLimitMessage);
     }
 
     if (this.policy.fineBlockThresholdCents > 0) {
@@ -394,16 +393,14 @@ export class CirculationService {
           readyHold?.reservedCopyId && readyHold.reservedCopyId !== copy.id
             ? readyHold.reservedCopyId
             : null,
-        holdExpiresAt: new Date(now.getTime() + this.policy.holdReadyTtlHours * HOUR_MS),
+        holdExpiresAt: this.holdExpiryAt(now),
       });
     } catch (error) {
       throw mapDatabaseError(error);
     }
 
     if (result.outcome === 'limit_reached') {
-      throw Errors.badInput(
-        `Loan limit reached (${member.maxActiveLoans} active loans for tier ${member.tier})`,
-      );
+      throw Errors.badInput(loanLimitMessage);
     }
     if (result.outcome === 'copy_unavailable') {
       throw Errors.conflict('This copy was just borrowed by someone else');
@@ -477,7 +474,7 @@ export class CirculationService {
     const now = new Date();
     const lateDays = calculateLateDays(loan.dueAt, now);
     const fineCents = calculateFineCents(lateDays, this.policy.dailyFineCents);
-    const holdExpiresAt = new Date(now.getTime() + this.policy.holdReadyTtlHours * HOUR_MS);
+    const holdExpiresAt = this.holdExpiryAt(now);
 
     const result = await this.repository.returnLoan({
       loanId: loan.id,
@@ -522,10 +519,9 @@ export class CirculationService {
     if (existing) throw Errors.conflict('This member already has an active hold for this book');
 
     const openHolds = await this.repository.countOpenHolds(parsed.memberId);
+    const holdLimitMessage = `Hold limit reached (${member.maxHolds} active holds for tier ${member.tier})`;
     if (openHolds >= member.maxHolds) {
-      throw Errors.badInput(
-        `Hold limit reached (${member.maxHolds} active holds for tier ${member.tier})`,
-      );
+      throw Errors.badInput(holdLimitMessage);
     }
 
     // Validates that the book exists in the catalog.
@@ -543,9 +539,7 @@ export class CirculationService {
         member.maxHolds,
       );
       if (created.outcome === 'limit_reached') {
-        throw Errors.badInput(
-          `Hold limit reached (${member.maxHolds} active holds for tier ${member.tier})`,
-        );
+        throw Errors.badInput(holdLimitMessage);
       }
       hold = created.hold;
     } catch (error) {
@@ -555,7 +549,7 @@ export class CirculationService {
     // If a copy is on the shelf, reserve it immediately instead of waiting for
     // a return that may never happen.
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + this.policy.holdReadyTtlHours * HOUR_MS);
+    const expiresAt = this.holdExpiryAt(now);
     const ready = await this.repository.assignHoldToAvailableCopy(
       hold.id,
       hold.bookId,
@@ -580,7 +574,7 @@ export class CirculationService {
     }
 
     const now = new Date();
-    const nextHoldExpiresAt = new Date(now.getTime() + this.policy.holdReadyTtlHours * HOUR_MS);
+    const nextHoldExpiresAt = this.holdExpiryAt(now);
     const cancelled = await this.repository.cancelHold(holdId, now, nextHoldExpiresAt);
     return Boolean(cancelled);
   }
@@ -698,7 +692,7 @@ export class CirculationService {
     let expired = 0;
 
     for (const id of ids) {
-      const nextExpiresAt = new Date(now.getTime() + this.policy.holdReadyTtlHours * HOUR_MS);
+      const nextExpiresAt = this.holdExpiryAt(now);
       const result = await this.repository.expireReadyHold(id, now, nextExpiresAt);
       if (!result) continue;
 
@@ -710,6 +704,10 @@ export class CirculationService {
     }
 
     return expired;
+  }
+
+  private holdExpiryAt(now: Date): Date {
+    return new Date(now.getTime() + this.policy.holdReadyTtlHours * HOUR_MS);
   }
 
   private async notifyHoldReady(hold: HoldRow, bookTitle: string): Promise<void> {
