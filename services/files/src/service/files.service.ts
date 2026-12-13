@@ -6,11 +6,9 @@
  * after the service has verified the object exists.
  */
 import {
-  buildConnection,
   Errors,
   isStaff,
-  keysetBoundary,
-  normalizeFirst,
+  paginate,
   parseInput,
   type AuthUser,
   type Logger,
@@ -107,16 +105,13 @@ export class FilesService {
   }
 
   async listFiles(args: PageArgs & { filter?: ListFilesFilter | null }) {
-    const first = normalizeFirst(args.first);
-    const boundary = keysetBoundary(args.after);
     const filter: ListFilesFilter = {
       ownerAccountId: args.filter?.ownerAccountId ?? null,
       purpose: args.filter?.purpose ?? null,
       status: args.filter?.status ?? null,
     };
 
-    const { rows, totalCount } = await this.repository.list({ first, boundary, filter });
-    return buildConnection({ rows, requested: first, totalCount });
+    return paginate(args, (page) => this.repository.list({ ...page, filter }));
   }
 
   /** Creates a pending file row and returns a presigned PUT URL. */

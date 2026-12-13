@@ -6,16 +6,7 @@
  * I/O live behind the repository and directory clients, which keeps the rules
  * readable and independently testable.
  */
-import {
-  AppError,
-  buildConnection,
-  Errors,
-  keysetBoundary,
-  normalizeFirst,
-  parseInput,
-  type Logger,
-  type PageArgs,
-} from '@lib/core';
+import { AppError, Errors, paginate, parseInput, type Logger, type PageArgs } from '@lib/core';
 import { z } from 'zod';
 import {
   calculateDueDate,
@@ -150,16 +141,13 @@ export class CirculationService {
   }
 
   async listCopies(args: PageArgs & { filter?: ListCopiesFilter | null }) {
-    const first = normalizeFirst(args.first);
-    const boundary = keysetBoundary(args.after);
     const filter: ListCopiesFilter = {
       bookId: args.filter?.bookId ?? null,
       status: args.filter?.status ?? null,
       search: args.filter?.search?.trim() ?? null,
     };
 
-    const { rows, totalCount } = await this.repository.listCopies({ first, boundary, filter });
-    return buildConnection({ rows, requested: first, totalCount });
+    return paginate(args, (page) => this.repository.listCopies({ ...page, filter }));
   }
 
   async findLoan(id: string): Promise<LoanRow | null> {
@@ -167,8 +155,6 @@ export class CirculationService {
   }
 
   async listLoans(args: PageArgs & { filter?: ListLoansFilter | null }) {
-    const first = normalizeFirst(args.first);
-    const boundary = keysetBoundary(args.after);
     const filter: ListLoansFilter = {
       memberId: args.filter?.memberId ?? null,
       bookId: args.filter?.bookId ?? null,
@@ -176,8 +162,7 @@ export class CirculationService {
       status: args.filter?.status ?? null,
     };
 
-    const { rows, totalCount } = await this.repository.listLoans({ first, boundary, filter });
-    return buildConnection({ rows, requested: first, totalCount });
+    return paginate(args, (page) => this.repository.listLoans({ ...page, filter }));
   }
 
   async findHold(id: string): Promise<HoldRow | null> {
@@ -185,16 +170,13 @@ export class CirculationService {
   }
 
   async listHolds(args: PageArgs & { filter?: ListHoldsFilter | null }) {
-    const first = normalizeFirst(args.first);
-    const boundary = keysetBoundary(args.after);
     const filter: ListHoldsFilter = {
       memberId: args.filter?.memberId ?? null,
       bookId: args.filter?.bookId ?? null,
       status: args.filter?.status ?? null,
     };
 
-    const { rows, totalCount } = await this.repository.listHolds({ first, boundary, filter });
-    return buildConnection({ rows, requested: first, totalCount });
+    return paginate(args, (page) => this.repository.listHolds({ ...page, filter }));
   }
 
   async findFine(id: string): Promise<FineRow | null> {
@@ -202,16 +184,13 @@ export class CirculationService {
   }
 
   async listFines(args: PageArgs & { filter?: ListFinesFilter | null }) {
-    const first = normalizeFirst(args.first);
-    const boundary = keysetBoundary(args.after);
     const filter: ListFinesFilter = {
       memberId: args.filter?.memberId ?? null,
       status: args.filter?.status ?? null,
       loanId: args.filter?.loanId ?? null,
     };
 
-    const { rows, totalCount } = await this.repository.listFines({ first, boundary, filter });
-    return buildConnection({ rows, requested: first, totalCount });
+    return paginate(args, (page) => this.repository.listFines({ ...page, filter }));
   }
 
   async bookStats(bookId: string): Promise<BookStats> {

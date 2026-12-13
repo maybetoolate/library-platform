@@ -1,14 +1,7 @@
 /**
  * Member profile and administration use-cases.
  */
-import {
-  buildConnection,
-  Errors,
-  keysetBoundary,
-  normalizeFirst,
-  parseInput,
-  type AuthUser,
-} from '@lib/core';
+import { Errors, paginate, parseInput, type AuthUser } from '@lib/core';
 import { z } from 'zod';
 import type {
   AccountRow,
@@ -63,14 +56,10 @@ export class MemberService {
     search?: string | null;
     status?: string | null;
   }) {
-    const first = normalizeFirst(args.first);
-    const { rows, totalCount } = await this.repository.listMembers({
-      first,
-      boundary: keysetBoundary(args.after),
-      search: args.search,
-      status: args.status ? (args.status.toLowerCase() as AccountStatus) : null,
-    });
-    return buildConnection({ rows, requested: first, totalCount });
+    const status = args.status ? (args.status.toLowerCase() as AccountStatus) : null;
+    return paginate(args, (page) =>
+      this.repository.listMembers({ ...page, search: args.search, status }),
+    );
   }
 
   async updateProfile(accountId: string, input: UpdateProfileInput): Promise<AccountRow> {

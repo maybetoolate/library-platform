@@ -7,11 +7,9 @@
  * retries without blocking other events.
  */
 import {
-  buildConnection,
   Errors,
   isStaff,
-  keysetBoundary,
-  normalizeFirst,
+  paginate,
   parseInput,
   type AuthUser,
   type Logger,
@@ -201,8 +199,6 @@ export class NotificationsService {
   }
 
   private async list(args: PageArgs & { filter?: ListNotificationsFilter | null }) {
-    const first = normalizeFirst(args.first);
-    const boundary = keysetBoundary(args.after);
     const filter: ListNotificationsFilter = {
       recipientAccountId: args.filter?.recipientAccountId ?? null,
       status: args.filter?.status ?? null,
@@ -210,8 +206,7 @@ export class NotificationsService {
       unreadOnly: args.filter?.unreadOnly ?? false,
     };
 
-    const { rows, totalCount } = await this.repository.list({ first, boundary, filter });
-    return buildConnection({ rows, requested: first, totalCount });
+    return paginate(args, (page) => this.repository.list({ ...page, filter }));
   }
 
   async markRead(actor: AuthUser, notificationId: string): Promise<NotificationRow> {
