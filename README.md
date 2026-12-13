@@ -146,7 +146,11 @@ Frontend developers should start with [docs/api/README.md](docs/api/README.md).
 The committed [schema.graphql](docs/api/schema.graphql) is generated from the
 running gateway with `pnpm docs:schema` and is the contract for code generation;
 CI verifies it is current. Run `pnpm codegen` after changing that schema to
-refresh the typed resolver signatures in `services/*/src/generated/`.
+refresh the typed resolver signatures in `services/*/src/generated/`. Each
+subgraph also has a small `codegen-federation.graphql` overlay that re-declares
+the `@key` entities it owns or extends, because federation internals are removed
+from the public schema; add a type there when a subgraph exposes a new resolvable
+entity.
 
 Each service owns its `drizzle/` migrations and `src/` module structure
 (`domain`, `repository`, `service`, `graphql`, `jobs`).

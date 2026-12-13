@@ -190,9 +190,7 @@ export class FilesService {
     const maxBytes = maxBytesForPurpose(file.purpose, this.limits);
     if (metadata.sizeBytes > maxBytes) {
       // Delete the oversized object immediately instead of waiting for GC.
-      await this.storage.delete(file.objectKey).catch((error: unknown) => {
-        this.logger.warn({ err: error, fileId }, 'failed to delete oversized upload');
-      });
+      await this.deleteStoredObject(fileId, file.objectKey, 'failed to delete oversized upload');
       throw Errors.badInput(
         `Uploaded object is too large for ${file.purpose} (max ${maxBytes} bytes)`,
       );
@@ -202,9 +200,11 @@ export class FilesService {
     // ticket for an image and upload something that must never be served.
     const storedContentType = metadata.contentType?.split(';')[0]?.trim().toLowerCase();
     if (storedContentType && !isAllowedContentType(file.purpose, storedContentType)) {
-      await this.storage.delete(file.objectKey).catch((error: unknown) => {
-        this.logger.warn({ err: error, fileId }, 'failed to delete upload with invalid type');
-      });
+      await this.deleteStoredObject(
+        fileId,
+        file.objectKey,
+        'failed to delete upload with invalid type',
+      );
       throw Errors.badInput(
         `Uploaded object type '${storedContentType}' is not allowed for ${file.purpose}`,
       );
@@ -215,9 +215,11 @@ export class FilesService {
     const prefix = await this.storage.readPrefix(file.objectKey, 64);
     const expectedType = storedContentType ?? file.contentType;
     if (!isContentConsistent(expectedType, prefix)) {
-      await this.storage.delete(file.objectKey).catch((error: unknown) => {
-        this.logger.warn({ err: error, fileId }, 'failed to delete upload with mismatched content');
-      });
+      await this.deleteStoredObject(
+        fileId,
+        file.objectKey,
+        'failed to delete upload with mismatched content',
+      );
       throw Errors.badInput('Uploaded content does not match the declared content type');
     }
 
@@ -237,9 +239,7 @@ export class FilesService {
       }
 
       if (!result.clean) {
-        await this.storage.delete(file.objectKey).catch((error: unknown) => {
-          this.logger.warn({ err: error, fileId }, 'failed to delete infected upload');
-        });
+        await this.deleteStoredObject(fileId, file.objectKey, 'failed to delete infected upload');
         await this.repository.update(fileId, {
           status: 'deleted',
           deletedAt: new Date(),
@@ -273,11 +273,7 @@ export class FilesService {
 
     if (file.status === 'deleted') return true;
 
-    await this.storage.delete(file.objectKey).catch((error: unknown) => {
-      // Metadata deletion still proceeds; a stray object is cheaper than a
-      // dangling database row that clients can keep presigning.
-      this.logger.warn({ err: error, fileId }, 'failed to delete stored object');
-    });
+    await this.deleteStoredObject(fileId, file.objectKey, 'failed to delete stored object');
 
     await this.repository.update(fileId, {
       status: 'deleted',
@@ -324,9 +320,7 @@ export class FilesService {
     let cleaned = 0;
 
     for (const file of expired) {
-      await this.storage.delete(file.objectKey).catch((error: unknown) => {
-        this.logger.warn({ err: error, fileId: file.id }, 'failed to delete expired upload');
-      });
+      await this.deleteStoredObject(file.id, file.objectKey, 'failed to delete expired upload');
       await this.repository.update(file.id, {
         status: 'deleted',
         deletedAt: now,
@@ -337,6 +331,20 @@ export class FilesService {
     }
 
     return cleaned;
+  }
+
+  /**
+   * Best-effort object deletion. Metadata still moves to `deleted`: a stray
+   * object is cheaper than a dangling database row that clients can presign.
+   */
+  private async deleteStoredObject(
+    fileId: string,
+    objectKey: string,
+    failureMessage: string,
+  ): Promise<void> {
+    await this.storage.delete(objectKey).catch((error: unknown) => {
+      this.logger.warn({ err: error, fileId }, failureMessage);
+    });
   }
 
   private canRead(actor: AuthUser | null, file: FileAssetRow): boolean {
