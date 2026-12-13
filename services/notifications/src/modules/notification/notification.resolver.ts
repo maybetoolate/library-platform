@@ -1,7 +1,7 @@
 /**
  * Notification resolvers.
  */
-import { Errors, isStaff, requireAuth, requireRole, type PageArgs } from '@lib/core';
+import { Errors, isStaff, requireAuth, requireStaffOrService, type PageArgs } from '@lib/core';
 import type { NotificationsContext } from '../../context.js';
 import type { NotificationRow, NotificationStatus } from '../../db/schema.js';
 import type { UpdatePreferencesInput } from '../../service/notifications.service.js';
@@ -49,7 +49,7 @@ export const notificationResolvers = {
       },
       context: NotificationsContext,
     ) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN', 'SERVICE');
+      requireStaffOrService(context);
       return context.services.notifications.listAll({
         first: args.first,
         after: args.after,

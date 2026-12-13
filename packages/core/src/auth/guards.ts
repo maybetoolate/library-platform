@@ -64,3 +64,8 @@ export function isStaff(user: AuthUser): boolean {
 export function requireStaff(context: AuthContextLike): AuthUser {
   return requireRole(context, 'LIBRARIAN', 'ADMIN');
 }
+
+/** Requires a staff principal or an inter-service caller. */
+export function requireStaffOrService(context: AuthContextLike): AuthUser {
+  return requireRole(context, 'LIBRARIAN', 'ADMIN', 'SERVICE');
+}

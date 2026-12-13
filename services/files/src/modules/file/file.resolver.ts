@@ -5,7 +5,7 @@ import {
   Errors,
   isStaff,
   requireAuth,
-  requireRole,
+  requireStaffOrService,
   requireVerified,
   type PageArgs,
 } from '@lib/core';
@@ -64,7 +64,7 @@ export const fileResolvers = {
       },
       context: FilesContext,
     ) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN', 'SERVICE');
+      requireStaffOrService(context);
       return context.services.files.listFiles({
         first: args.first,
         after: args.after,

@@ -5,6 +5,7 @@ import {
   requireRole,
   requireSelfOrRole,
   requireStaff,
+  requireStaffOrService,
   requireVerified,
 } from './guards.js';
 import type { AuthUser } from './jwt.js';
@@ -62,5 +63,11 @@ describe('auth guards', () => {
   it('requires staff', () => {
     expect(requireStaff({ auth: librarian })).toBe(librarian);
     expect(() => requireStaff({ auth: member })).toThrow(/not allowed/i);
+  });
+
+  it('requires staff or a service caller', () => {
+    expect(requireStaffOrService({ auth: librarian })).toBe(librarian);
+    expect(requireStaffOrService({ auth: service })).toBe(service);
+    expect(() => requireStaffOrService({ auth: member })).toThrow(/not allowed/i);
   });
 });

@@ -9,8 +9,8 @@ import {
   Errors,
   isStaff,
   requireAuth,
-  requireRole,
   requireStaff,
+  requireStaffOrService,
   requireVerified,
 } from '@lib/core';
 import type { AuthUser, PageArgs } from '@lib/core';
@@ -145,7 +145,7 @@ export const circulationResolvers = {
     },
 
     copyByBarcode: (_parent: unknown, args: { barcode: string }, context: CirculationContext) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN', 'SERVICE');
+      requireStaffOrService(context);
       return context.services.circulation.findCopyByBarcode(args.barcode.trim());
     },
 
@@ -155,7 +155,7 @@ export const circulationResolvers = {
       context: CirculationContext,
     ) => {
       // Copy listings are an inventory view; they expose barcodes and notes.
-      requireRole(context, 'LIBRARIAN', 'ADMIN', 'SERVICE');
+      requireStaffOrService(context);
       return context.services.circulation.listCopies({
         first: args.first,
         after: args.after,
@@ -181,7 +181,7 @@ export const circulationResolvers = {
       args: PageArgs & { filter?: GraphQLLoanFilter | null },
       context: CirculationContext,
     ) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN', 'SERVICE');
+      requireStaffOrService(context);
       return context.services.circulation.listLoans({
         first: args.first,
         after: args.after,
@@ -214,7 +214,7 @@ export const circulationResolvers = {
       args: PageArgs & { filter?: GraphQLHoldFilter | null },
       context: CirculationContext,
     ) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN', 'SERVICE');
+      requireStaffOrService(context);
       return context.services.circulation.listHolds({
         first: args.first,
         after: args.after,
@@ -247,7 +247,7 @@ export const circulationResolvers = {
       args: PageArgs & { filter?: GraphQLFineFilter | null },
       context: CirculationContext,
     ) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN', 'SERVICE');
+      requireStaffOrService(context);
       return context.services.circulation.listFines({
         first: args.first,
         after: args.after,
