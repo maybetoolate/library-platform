@@ -2,7 +2,7 @@
  * Files service entrypoint.
  */
 import { fileURLToPath } from 'node:url';
-import { createLogger, createRedis, startSubgraphServer } from '@lib/core';
+import { createLogger, createRedis, startSubgraphServer, operationLimitsFromEnv } from '@lib/core';
 import { runMigrationsIfEnabled } from '@lib/db';
 import { RabbitEventBus } from '@lib/messaging';
 import { ObjectStorage } from '@lib/storage';
@@ -92,11 +92,7 @@ await startSubgraphServer({
   typeDefs,
   resolvers,
   logger,
-  operationLimits: {
-    maxDepth: env.GRAPHQL_MAX_DEPTH,
-    maxAliases: env.GRAPHQL_MAX_ALIASES,
-    maxRootFields: env.GRAPHQL_MAX_ROOT_FIELDS,
-  },
+  operationLimits: operationLimitsFromEnv(env),
   buildContext: createFilesContextFactory({
     repository,
     services,

@@ -14,6 +14,7 @@ import {
   normalizeFirst,
   parseInput,
   type Logger,
+  type PageArgs,
 } from '@lib/core';
 import { z } from 'zod';
 import {
@@ -110,11 +111,6 @@ export type UpdateCopyInput = z.infer<typeof updateCopySchema>;
 export type BorrowInput = z.infer<typeof borrowSchema>;
 export type ReturnInput = z.infer<typeof returnSchema>;
 
-export interface PagedArgs {
-  first?: number | null;
-  after?: string | null;
-}
-
 export interface CirculationServiceDeps {
   repository: CirculationRepository;
   members: MemberDirectory;
@@ -153,7 +149,7 @@ export class CirculationService {
     return this.repository.findCopyByBarcode(barcode);
   }
 
-  async listCopies(args: PagedArgs & { filter?: ListCopiesFilter | null }) {
+  async listCopies(args: PageArgs & { filter?: ListCopiesFilter | null }) {
     const first = normalizeFirst(args.first);
     const boundary = keysetBoundary(args.after);
     const filter: ListCopiesFilter = {
@@ -170,7 +166,7 @@ export class CirculationService {
     return this.repository.findLoanById(id);
   }
 
-  async listLoans(args: PagedArgs & { filter?: ListLoansFilter | null }) {
+  async listLoans(args: PageArgs & { filter?: ListLoansFilter | null }) {
     const first = normalizeFirst(args.first);
     const boundary = keysetBoundary(args.after);
     const filter: ListLoansFilter = {
@@ -188,7 +184,7 @@ export class CirculationService {
     return this.repository.findHoldById(id);
   }
 
-  async listHolds(args: PagedArgs & { filter?: ListHoldsFilter | null }) {
+  async listHolds(args: PageArgs & { filter?: ListHoldsFilter | null }) {
     const first = normalizeFirst(args.first);
     const boundary = keysetBoundary(args.after);
     const filter: ListHoldsFilter = {
@@ -205,7 +201,7 @@ export class CirculationService {
     return this.repository.findFineById(id);
   }
 
-  async listFines(args: PagedArgs & { filter?: ListFinesFilter | null }) {
+  async listFines(args: PageArgs & { filter?: ListFinesFilter | null }) {
     const first = normalizeFirst(args.first);
     const boundary = keysetBoundary(args.after);
     const filter: ListFinesFilter = {

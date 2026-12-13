@@ -1,15 +1,10 @@
 /**
  * Notification resolvers.
  */
-import { Errors, isStaff, requireAuth, requireRole } from '@lib/core';
+import { Errors, isStaff, requireAuth, requireRole, type PageArgs } from '@lib/core';
 import type { NotificationsContext } from '../../context.js';
 import type { NotificationRow, NotificationStatus } from '../../db/schema.js';
 import type { UpdatePreferencesInput } from '../../service/notifications.service.js';
-
-interface PagedArgs {
-  first?: number | null;
-  after?: string | null;
-}
 
 const STATUS_FROM_GRAPHQL: Record<string, NotificationStatus> = {
   PENDING: 'pending',
@@ -35,7 +30,7 @@ export const notificationResolvers = {
 
     myNotifications: (
       _parent: unknown,
-      args: PagedArgs & { unreadOnly?: boolean | null },
+      args: PageArgs & { unreadOnly?: boolean | null },
       context: NotificationsContext,
     ) => {
       const user = requireAuth(context);
@@ -44,7 +39,7 @@ export const notificationResolvers = {
 
     notifications: (
       _parent: unknown,
-      args: PagedArgs & {
+      args: PageArgs & {
         filter?: {
           recipientAccountId?: string | null;
           status?: string | null;
@@ -108,7 +103,7 @@ export const notificationResolvers = {
   Member: {
     notifications: (
       member: { id: string },
-      args: PagedArgs & { unreadOnly?: boolean | null },
+      args: PageArgs & { unreadOnly?: boolean | null },
       context: NotificationsContext,
     ) => {
       assertSelfOrStaff(context, member.id);

@@ -80,13 +80,6 @@ export const bookTypeDefs = /* GraphQL */ `
     genreIds: [ID!]
   }
 
-  type BookPageInfo {
-    hasNextPage: Boolean!
-    hasPreviousPage: Boolean!
-    startCursor: String
-    endCursor: String
-  }
-
   type BookEdge {
     cursor: String!
     node: Book!
@@ -94,7 +87,7 @@ export const bookTypeDefs = /* GraphQL */ `
 
   type BookConnection {
     edges: [BookEdge!]!
-    pageInfo: BookPageInfo!
+    pageInfo: PageInfo!
     totalCount: Int!
   }
 

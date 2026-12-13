@@ -40,13 +40,6 @@ export const notificationsTypeDefs = /* GraphQL */ `
     updatedAt: DateTime
   }
 
-  type NotificationPageInfo {
-    hasNextPage: Boolean!
-    hasPreviousPage: Boolean!
-    startCursor: String
-    endCursor: String
-  }
-
   type NotificationEdge {
     cursor: String!
     node: Notification!
@@ -54,7 +47,7 @@ export const notificationsTypeDefs = /* GraphQL */ `
 
   type NotificationConnection {
     edges: [NotificationEdge!]!
-    pageInfo: NotificationPageInfo!
+    pageInfo: PageInfo!
     totalCount: Int!
   }
 

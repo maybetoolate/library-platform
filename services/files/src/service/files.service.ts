@@ -14,6 +14,7 @@ import {
   parseInput,
   type AuthUser,
   type Logger,
+  type PageArgs,
 } from '@lib/core';
 import type { ObjectStorage } from '@lib/storage';
 import { z } from 'zod';
@@ -61,11 +62,6 @@ export interface UploadTicket {
   contentType: string;
 }
 
-export interface PagedArgs {
-  first?: number | null;
-  after?: string | null;
-}
-
 export interface FilesServiceDeps {
   repository: FilesRepository;
   storage: ObjectStorage;
@@ -106,11 +102,11 @@ export class FilesService {
     return this.repository.findById(id);
   }
 
-  async listMyFiles(ownerAccountId: string, args: PagedArgs & { purpose?: FilePurpose | null }) {
+  async listMyFiles(ownerAccountId: string, args: PageArgs & { purpose?: FilePurpose | null }) {
     return this.listFiles({ ...args, filter: { ownerAccountId, purpose: args.purpose ?? null } });
   }
 
-  async listFiles(args: PagedArgs & { filter?: ListFilesFilter | null }) {
+  async listFiles(args: PageArgs & { filter?: ListFilesFilter | null }) {
     const first = normalizeFirst(args.first);
     const boundary = keysetBoundary(args.after);
     const filter: ListFilesFilter = {

@@ -1,15 +1,17 @@
 /**
  * File resolvers.
  */
-import { Errors, isStaff, requireAuth, requireRole, requireVerified } from '@lib/core';
+import {
+  Errors,
+  isStaff,
+  requireAuth,
+  requireRole,
+  requireVerified,
+  type PageArgs,
+} from '@lib/core';
 import type { FilesContext } from '../../context.js';
 import type { FileAssetRow, FilePurpose, FileStatus } from '../../db/schema.js';
 import type { RequestUploadInput } from '../../service/files.service.js';
-
-interface PagedArgs {
-  first?: number | null;
-  after?: string | null;
-}
 
 const PURPOSE_FROM_GRAPHQL: Record<string, FilePurpose> = {
   BOOK_COVER: 'book_cover',
@@ -40,7 +42,7 @@ export const fileResolvers = {
 
     myFiles: (
       _parent: unknown,
-      args: PagedArgs & { purpose?: string | null },
+      args: PageArgs & { purpose?: string | null },
       context: FilesContext,
     ) => {
       const user = requireAuth(context);
@@ -53,7 +55,7 @@ export const fileResolvers = {
 
     files: (
       _parent: unknown,
-      args: PagedArgs & {
+      args: PageArgs & {
         filter?: {
           ownerAccountId?: string | null;
           purpose?: string | null;

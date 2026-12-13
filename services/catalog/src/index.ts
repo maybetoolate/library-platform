@@ -6,7 +6,13 @@
  * orchestrator restarts it instead of serving a half-initialised state.
  */
 import { fileURLToPath } from 'node:url';
-import { createLogger, createRedis, JsonCache, startSubgraphServer } from '@lib/core';
+import {
+  createLogger,
+  createRedis,
+  JsonCache,
+  startSubgraphServer,
+  operationLimitsFromEnv,
+} from '@lib/core';
 import { runMigrationsIfEnabled } from '@lib/db';
 import { env, tokenConfig } from './env.js';
 import { database } from './db/client.js';
@@ -32,11 +38,7 @@ await startSubgraphServer({
   typeDefs,
   resolvers,
   logger,
-  operationLimits: {
-    maxDepth: env.GRAPHQL_MAX_DEPTH,
-    maxAliases: env.GRAPHQL_MAX_ALIASES,
-    maxRootFields: env.GRAPHQL_MAX_ROOT_FIELDS,
-  },
+  operationLimits: operationLimitsFromEnv(env),
   buildContext: createCatalogContextFactory({
     cache,
     logger,

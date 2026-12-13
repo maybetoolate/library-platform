@@ -15,6 +15,7 @@ export * from './auth/jwt.js';
 export * from './auth/password.js';
 export * from './auth/guards.js';
 export * from './auth/context.js';
+export * from './graphql/base.js';
 export * from './graphql/scalars.js';
 export * from './graphql/pagination.js';
 export * from './graphql/plugins.js';

@@ -140,13 +140,6 @@ export const circulationTypeDefs = /* GraphQL */ `
     updatedAt: DateTime!
   }
 
-  type CopyPageInfo {
-    hasNextPage: Boolean!
-    hasPreviousPage: Boolean!
-    startCursor: String
-    endCursor: String
-  }
-
   type CopyEdge {
     cursor: String!
     node: Copy!
@@ -154,15 +147,8 @@ export const circulationTypeDefs = /* GraphQL */ `
 
   type CopyConnection {
     edges: [CopyEdge!]!
-    pageInfo: CopyPageInfo!
+    pageInfo: PageInfo!
     totalCount: Int!
-  }
-
-  type LoanPageInfo {
-    hasNextPage: Boolean!
-    hasPreviousPage: Boolean!
-    startCursor: String
-    endCursor: String
   }
 
   type LoanEdge {
@@ -172,15 +158,8 @@ export const circulationTypeDefs = /* GraphQL */ `
 
   type LoanConnection {
     edges: [LoanEdge!]!
-    pageInfo: LoanPageInfo!
+    pageInfo: PageInfo!
     totalCount: Int!
-  }
-
-  type HoldPageInfo {
-    hasNextPage: Boolean!
-    hasPreviousPage: Boolean!
-    startCursor: String
-    endCursor: String
   }
 
   type HoldEdge {
@@ -190,15 +169,8 @@ export const circulationTypeDefs = /* GraphQL */ `
 
   type HoldConnection {
     edges: [HoldEdge!]!
-    pageInfo: HoldPageInfo!
+    pageInfo: PageInfo!
     totalCount: Int!
-  }
-
-  type FinePageInfo {
-    hasNextPage: Boolean!
-    hasPreviousPage: Boolean!
-    startCursor: String
-    endCursor: String
   }
 
   type FineEdge {
@@ -208,7 +180,7 @@ export const circulationTypeDefs = /* GraphQL */ `
 
   type FineConnection {
     edges: [FineEdge!]!
-    pageInfo: FinePageInfo!
+    pageInfo: PageInfo!
     totalCount: Int!
   }
 

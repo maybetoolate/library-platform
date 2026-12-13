@@ -97,13 +97,6 @@ export const membersTypeDefs = /* GraphQL */ `
     address: AddressInput
   }
 
-  type MemberPageInfo {
-    hasNextPage: Boolean!
-    hasPreviousPage: Boolean!
-    startCursor: String
-    endCursor: String
-  }
-
   type MemberEdge {
     cursor: String!
     node: Member!
@@ -111,7 +104,7 @@ export const membersTypeDefs = /* GraphQL */ `
 
   type MemberConnection {
     edges: [MemberEdge!]!
-    pageInfo: MemberPageInfo!
+    pageInfo: PageInfo!
     totalCount: Int!
   }
 

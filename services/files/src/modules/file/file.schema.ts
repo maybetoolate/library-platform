@@ -42,13 +42,6 @@ export const filesTypeDefs = /* GraphQL */ `
     contentType: String!
   }
 
-  type FilePageInfo {
-    hasNextPage: Boolean!
-    hasPreviousPage: Boolean!
-    startCursor: String
-    endCursor: String
-  }
-
   type FileEdge {
     cursor: String!
     node: FileAsset!
@@ -56,7 +49,7 @@ export const filesTypeDefs = /* GraphQL */ `
 
   type FileConnection {
     edges: [FileEdge!]!
-    pageInfo: FilePageInfo!
+    pageInfo: PageInfo!
     totalCount: Int!
   }
 

@@ -25,13 +25,6 @@ export const authorTypeDefs = /* GraphQL */ `
     nationality: String
   }
 
-  type AuthorPageInfo {
-    hasNextPage: Boolean!
-    hasPreviousPage: Boolean!
-    startCursor: String
-    endCursor: String
-  }
-
   type AuthorEdge {
     cursor: String!
     node: Author!
@@ -39,7 +32,7 @@ export const authorTypeDefs = /* GraphQL */ `
 
   type AuthorConnection {
     edges: [AuthorEdge!]!
-    pageInfo: AuthorPageInfo!
+    pageInfo: PageInfo!
     totalCount: Int!
   }
 

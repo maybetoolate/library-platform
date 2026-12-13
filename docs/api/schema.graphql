@@ -75,20 +75,13 @@ type Author {
 
 type AuthorConnection {
   edges: [AuthorEdge!]!
-  pageInfo: AuthorPageInfo!
+  pageInfo: PageInfo!
   totalCount: Int!
 }
 
 type AuthorEdge {
   cursor: String!
   node: Author!
-}
-
-type AuthorPageInfo {
-  hasNextPage: Boolean!
-  hasPreviousPage: Boolean!
-  startCursor: String
-  endCursor: String
 }
 
 enum AuthorRole {
@@ -145,7 +138,7 @@ input BookAuthorInput {
 
 type BookConnection {
   edges: [BookEdge!]!
-  pageInfo: BookPageInfo!
+  pageInfo: PageInfo!
   totalCount: Int!
 }
 
@@ -163,13 +156,6 @@ input BookFilterInput {
   language: String
   publishedFrom: Int
   publishedTo: Int
-}
-
-type BookPageInfo {
-  hasNextPage: Boolean!
-  hasPreviousPage: Boolean!
-  startCursor: String
-  endCursor: String
 }
 
 input BorrowBookInput {
@@ -203,7 +189,7 @@ enum CopyCondition {
 
 type CopyConnection {
   edges: [CopyEdge!]!
-  pageInfo: CopyPageInfo!
+  pageInfo: PageInfo!
   totalCount: Int!
 }
 
@@ -218,13 +204,6 @@ input CopyFilterInput {
 
   """Partial barcode match."""
   search: String
-}
-
-type CopyPageInfo {
-  hasNextPage: Boolean!
-  hasPreviousPage: Boolean!
-  startCursor: String
-  endCursor: String
 }
 
 enum CopyStatus {
@@ -305,7 +284,7 @@ type FileAsset {
 
 type FileConnection {
   edges: [FileEdge!]!
-  pageInfo: FilePageInfo!
+  pageInfo: PageInfo!
   totalCount: Int!
 }
 
@@ -318,13 +297,6 @@ input FileFilterInput {
   ownerAccountId: ID
   purpose: FilePurpose
   status: FileStatus
-}
-
-type FilePageInfo {
-  hasNextPage: Boolean!
-  hasPreviousPage: Boolean!
-  startCursor: String
-  endCursor: String
 }
 
 enum FilePurpose {
@@ -359,7 +331,7 @@ type Fine {
 
 type FineConnection {
   edges: [FineEdge!]!
-  pageInfo: FinePageInfo!
+  pageInfo: PageInfo!
   totalCount: Int!
 }
 
@@ -372,13 +344,6 @@ input FineFilterInput {
   memberId: ID
   loanId: ID
   status: FineStatus
-}
-
-type FinePageInfo {
-  hasNextPage: Boolean!
-  hasPreviousPage: Boolean!
-  startCursor: String
-  endCursor: String
 }
 
 enum FineReason {
@@ -425,7 +390,7 @@ type Hold {
 
 type HoldConnection {
   edges: [HoldEdge!]!
-  pageInfo: HoldPageInfo!
+  pageInfo: PageInfo!
   totalCount: Int!
 }
 
@@ -438,13 +403,6 @@ input HoldFilterInput {
   memberId: ID
   bookId: ID
   status: HoldStatus
-}
-
-type HoldPageInfo {
-  hasNextPage: Boolean!
-  hasPreviousPage: Boolean!
-  startCursor: String
-  endCursor: String
 }
 
 enum HoldStatus {
@@ -482,7 +440,7 @@ type Loan {
 
 type LoanConnection {
   edges: [LoanEdge!]!
-  pageInfo: LoanPageInfo!
+  pageInfo: PageInfo!
   totalCount: Int!
 }
 
@@ -496,13 +454,6 @@ input LoanFilterInput {
   bookId: ID
   copyId: ID
   status: LoanStatus
-}
-
-type LoanPageInfo {
-  hasNextPage: Boolean!
-  hasPreviousPage: Boolean!
-  startCursor: String
-  endCursor: String
 }
 
 enum LoanStatus {
@@ -546,20 +497,13 @@ type Member {
 
 type MemberConnection {
   edges: [MemberEdge!]!
-  pageInfo: MemberPageInfo!
+  pageInfo: PageInfo!
   totalCount: Int!
 }
 
 type MemberEdge {
   cursor: String!
   node: Member!
-}
-
-type MemberPageInfo {
-  hasNextPage: Boolean!
-  hasPreviousPage: Boolean!
-  startCursor: String
-  endCursor: String
 }
 
 enum MembershipTier {
@@ -668,7 +612,7 @@ enum NotificationChannel {
 
 type NotificationConnection {
   edges: [NotificationEdge!]!
-  pageInfo: NotificationPageInfo!
+  pageInfo: PageInfo!
   totalCount: Int!
 }
 
@@ -682,13 +626,6 @@ input NotificationFilterInput {
   status: NotificationStatus
   type: String
   unreadOnly: Boolean
-}
-
-type NotificationPageInfo {
-  hasNextPage: Boolean!
-  hasPreviousPage: Boolean!
-  startCursor: String
-  endCursor: String
 }
 
 type NotificationPreferences {
@@ -714,6 +651,14 @@ enum NotificationStatus {
   SUPPRESSED
 }
 
+"""Relay-style cursor pagination metadata."""
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
 type Publisher {
   id: ID!
   name: String!
@@ -726,20 +671,13 @@ type Publisher {
 
 type PublisherConnection {
   edges: [PublisherEdge!]!
-  pageInfo: PublisherPageInfo!
+  pageInfo: PageInfo!
   totalCount: Int!
 }
 
 type PublisherEdge {
   cursor: String!
   node: Publisher!
-}
-
-type PublisherPageInfo {
-  hasNextPage: Boolean!
-  hasPreviousPage: Boolean!
-  startCursor: String
-  endCursor: String
 }
 
 type Query {
@@ -875,5 +813,3 @@ type UploadTicket {
   expiresAt: DateTime!
   contentType: String!
 }
-
-scalar URL

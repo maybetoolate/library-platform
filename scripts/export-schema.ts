@@ -56,7 +56,7 @@ async function introspect(): Promise<string> {
   }
   if (!body.data) throw new Error('Introspection response contained no data');
 
-  return `${HEADER}\n${printSchema(buildClientSchema(body.data))}`;
+  return `${HEADER}\n${printSchema(buildClientSchema(body.data))}\n`;
 }
 
 const schema = await introspect();

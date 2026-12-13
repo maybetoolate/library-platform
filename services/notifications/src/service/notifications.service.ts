@@ -15,6 +15,7 @@ import {
   parseInput,
   type AuthUser,
   type Logger,
+  type PageArgs,
 } from '@lib/core';
 import { z } from 'zod';
 import type { DomainEvent } from '@lib/messaging';
@@ -56,11 +57,6 @@ const preferencesSchema = z.object({
 });
 
 export type UpdatePreferencesInput = z.infer<typeof preferencesSchema>;
-
-export interface PagedArgs {
-  first?: number | null;
-  after?: string | null;
-}
 
 export interface NotificationsServiceDeps {
   repository: NotificationsRepository;
@@ -193,18 +189,18 @@ export class NotificationsService {
     }
   }
 
-  async listMine(recipientAccountId: string, args: PagedArgs & { unreadOnly?: boolean | null }) {
+  async listMine(recipientAccountId: string, args: PageArgs & { unreadOnly?: boolean | null }) {
     return this.list({
       ...args,
       filter: { recipientAccountId, unreadOnly: args.unreadOnly ?? false },
     });
   }
 
-  async listAll(args: PagedArgs & { filter?: ListNotificationsFilter | null }) {
+  async listAll(args: PageArgs & { filter?: ListNotificationsFilter | null }) {
     return this.list(args);
   }
 
-  private async list(args: PagedArgs & { filter?: ListNotificationsFilter | null }) {
+  private async list(args: PageArgs & { filter?: ListNotificationsFilter | null }) {
     const first = normalizeFirst(args.first);
     const boundary = keysetBoundary(args.after);
     const filter: ListNotificationsFilter = {

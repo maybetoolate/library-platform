@@ -9,6 +9,7 @@ import {
   JsonCache,
   signServiceToken,
   startSubgraphServer,
+  operationLimitsFromEnv,
 } from '@lib/core';
 import { runMigrationsIfEnabled } from '@lib/db';
 import { RabbitEventBus } from '@lib/messaging';
@@ -119,11 +120,7 @@ await startSubgraphServer({
   typeDefs,
   resolvers,
   logger,
-  operationLimits: {
-    maxDepth: env.GRAPHQL_MAX_DEPTH,
-    maxAliases: env.GRAPHQL_MAX_ALIASES,
-    maxRootFields: env.GRAPHQL_MAX_ROOT_FIELDS,
-  },
+  operationLimits: operationLimitsFromEnv(env),
   buildContext: createCirculationContextFactory({
     repository,
     services,

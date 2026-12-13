@@ -22,13 +22,6 @@ export const publisherTypeDefs = /* GraphQL */ `
     country: String
   }
 
-  type PublisherPageInfo {
-    hasNextPage: Boolean!
-    hasPreviousPage: Boolean!
-    startCursor: String
-    endCursor: String
-  }
-
   type PublisherEdge {
     cursor: String!
     node: Publisher!
@@ -36,7 +29,7 @@ export const publisherTypeDefs = /* GraphQL */ `
 
   type PublisherConnection {
     edges: [PublisherEdge!]!
-    pageInfo: PublisherPageInfo!
+    pageInfo: PageInfo!
     totalCount: Int!
   }
 

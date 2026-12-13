@@ -35,6 +35,22 @@ export const DEFAULT_OPERATION_LIMITS: OperationLimits = {
   maxRootFields: 20,
 };
 
+/** Shape-friendly subset of the base env schema. */
+export interface OperationLimitEnv {
+  GRAPHQL_MAX_DEPTH: number;
+  GRAPHQL_MAX_ALIASES: number;
+  GRAPHQL_MAX_ROOT_FIELDS: number;
+}
+
+/** Builds the server limits from validated env, so services stay declarative. */
+export function operationLimitsFromEnv(env: OperationLimitEnv): OperationLimits {
+  return {
+    maxDepth: env.GRAPHQL_MAX_DEPTH,
+    maxAliases: env.GRAPHQL_MAX_ALIASES,
+    maxRootFields: env.GRAPHQL_MAX_ROOT_FIELDS,
+  };
+}
+
 type FragmentMap = ReadonlyMap<string, FragmentDefinitionNode>;
 
 function fieldDepth(

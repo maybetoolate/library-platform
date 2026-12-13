@@ -6,7 +6,7 @@
  * resolved through per-request loaders to avoid N+1 queries.
  */
 import { Errors, isStaff, requireAuth, requireRole, requireVerified } from '@lib/core';
-import type { AuthUser } from '@lib/core';
+import type { AuthUser, PageArgs } from '@lib/core';
 import type { CirculationContext } from '../../context.js';
 import type { CopyRow, FineRow, HoldRow, LoanRow } from '../../db/schema.js';
 import type {
@@ -20,11 +20,6 @@ import {
   type BorrowInput,
   type UpdateCopyInput,
 } from '../../service/circulation.service.js';
-
-interface PagedArgs {
-  first?: number | null;
-  after?: string | null;
-}
 
 interface GraphQLCopyFilter {
   bookId?: string | null;
@@ -149,7 +144,7 @@ export const circulationResolvers = {
 
     copies: (
       _parent: unknown,
-      args: PagedArgs & { filter?: GraphQLCopyFilter | null },
+      args: PageArgs & { filter?: GraphQLCopyFilter | null },
       context: CirculationContext,
     ) => {
       // Copy listings are an inventory view; they expose barcodes and notes.
@@ -176,7 +171,7 @@ export const circulationResolvers = {
 
     loans: (
       _parent: unknown,
-      args: PagedArgs & { filter?: GraphQLLoanFilter | null },
+      args: PageArgs & { filter?: GraphQLLoanFilter | null },
       context: CirculationContext,
     ) => {
       requireRole(context, 'LIBRARIAN', 'ADMIN', 'SERVICE');
@@ -189,7 +184,7 @@ export const circulationResolvers = {
 
     myLoans: (
       _parent: unknown,
-      args: PagedArgs & { status?: string | null },
+      args: PageArgs & { status?: string | null },
       context: CirculationContext,
     ) => {
       const user = requireAuth(context);
@@ -209,7 +204,7 @@ export const circulationResolvers = {
 
     holds: (
       _parent: unknown,
-      args: PagedArgs & { filter?: GraphQLHoldFilter | null },
+      args: PageArgs & { filter?: GraphQLHoldFilter | null },
       context: CirculationContext,
     ) => {
       requireRole(context, 'LIBRARIAN', 'ADMIN', 'SERVICE');
@@ -222,7 +217,7 @@ export const circulationResolvers = {
 
     myHolds: (
       _parent: unknown,
-      args: PagedArgs & { status?: string | null },
+      args: PageArgs & { status?: string | null },
       context: CirculationContext,
     ) => {
       const user = requireAuth(context);
@@ -242,7 +237,7 @@ export const circulationResolvers = {
 
     fines: (
       _parent: unknown,
-      args: PagedArgs & { filter?: GraphQLFineFilter | null },
+      args: PageArgs & { filter?: GraphQLFineFilter | null },
       context: CirculationContext,
     ) => {
       requireRole(context, 'LIBRARIAN', 'ADMIN', 'SERVICE');
@@ -255,7 +250,7 @@ export const circulationResolvers = {
 
     myFines: (
       _parent: unknown,
-      args: PagedArgs & { status?: string | null },
+      args: PageArgs & { status?: string | null },
       context: CirculationContext,
     ) => {
       const user = requireAuth(context);
@@ -411,7 +406,7 @@ export const circulationResolvers = {
   Member: {
     loans: (
       member: { id: string },
-      args: PagedArgs & { status?: string | null },
+      args: PageArgs & { status?: string | null },
       context: CirculationContext,
     ) => {
       assertSelfOrStaff(context, member.id);
@@ -424,7 +419,7 @@ export const circulationResolvers = {
 
     holds: (
       member: { id: string },
-      args: PagedArgs & { status?: string | null },
+      args: PageArgs & { status?: string | null },
       context: CirculationContext,
     ) => {
       assertSelfOrStaff(context, member.id);
@@ -437,7 +432,7 @@ export const circulationResolvers = {
 
     fines: (
       member: { id: string },
-      args: PagedArgs & { status?: string | null },
+      args: PageArgs & { status?: string | null },
       context: CirculationContext,
     ) => {
       assertSelfOrStaff(context, member.id);
