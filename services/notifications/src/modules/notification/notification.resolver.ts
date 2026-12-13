@@ -3,32 +3,14 @@
  */
 import { requireAuth, requireSelfOrRole, requireStaffOrService } from '@lib/core';
 import type { NotificationsContext } from '../../context.js';
-import type { NotificationChannel, NotificationRow, NotificationStatus } from '../../db/schema.js';
-import type {
-  GqlNotificationChannel,
-  GqlNotificationStatus,
-  GqlResolvers,
-} from '../../generated/graphql.js';
+import type { NotificationRow } from '../../db/schema.js';
+import type { GqlResolvers } from '../../generated/graphql.js';
+import {
+  CHANNEL_TO_GRAPHQL,
+  STATUS_FROM_GRAPHQL,
+  STATUS_TO_GRAPHQL,
+} from './notification.enums.js';
 import type { MemberReference } from './notification.types.js';
-
-const STATUS_FROM_GRAPHQL = {
-  PENDING: 'pending',
-  SENT: 'sent',
-  FAILED: 'failed',
-  SUPPRESSED: 'suppressed',
-} satisfies Record<GqlNotificationStatus, NotificationStatus>;
-
-const STATUS_TO_GRAPHQL = {
-  pending: 'PENDING',
-  sent: 'SENT',
-  failed: 'FAILED',
-  suppressed: 'SUPPRESSED',
-} satisfies Record<NotificationStatus, GqlNotificationStatus>;
-
-const CHANNEL_TO_GRAPHQL = {
-  email: 'EMAIL',
-  in_app: 'IN_APP',
-} satisfies Record<NotificationChannel, GqlNotificationChannel>;
 
 const STAFF_OR_SERVICE = ['LIBRARIAN', 'ADMIN', 'SERVICE'] as const;
 

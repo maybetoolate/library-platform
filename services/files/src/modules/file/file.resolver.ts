@@ -3,34 +3,14 @@
  */
 import { Errors, isStaff, requireAuth, requireStaffOrService, requireVerified } from '@lib/core';
 import type { FilesContext } from '../../context.js';
-import type { FileAssetRow, FilePurpose, FileStatus } from '../../db/schema.js';
-import type { GqlFilePurpose, GqlFileStatus, GqlResolvers } from '../../generated/graphql.js';
-
-const PURPOSE_FROM_GRAPHQL = {
-  BOOK_COVER: 'book_cover',
-  EBOOK: 'ebook',
-  AVATAR: 'avatar',
-  ATTACHMENT: 'attachment',
-} satisfies Record<GqlFilePurpose, FilePurpose>;
-
-const STATUS_FROM_GRAPHQL = {
-  PENDING: 'pending',
-  READY: 'ready',
-  DELETED: 'deleted',
-} satisfies Record<GqlFileStatus, FileStatus>;
-
-const PURPOSE_TO_GRAPHQL = {
-  book_cover: 'BOOK_COVER',
-  ebook: 'EBOOK',
-  avatar: 'AVATAR',
-  attachment: 'ATTACHMENT',
-} satisfies Record<FilePurpose, GqlFilePurpose>;
-
-const STATUS_TO_GRAPHQL = {
-  pending: 'PENDING',
-  ready: 'READY',
-  deleted: 'DELETED',
-} satisfies Record<FileStatus, GqlFileStatus>;
+import type { FileAssetRow } from '../../db/schema.js';
+import type { GqlResolvers } from '../../generated/graphql.js';
+import {
+  PURPOSE_FROM_GRAPHQL,
+  PURPOSE_TO_GRAPHQL,
+  STATUS_FROM_GRAPHQL,
+  STATUS_TO_GRAPHQL,
+} from './file.enums.js';
 
 export const fileResolvers = {
   Query: {

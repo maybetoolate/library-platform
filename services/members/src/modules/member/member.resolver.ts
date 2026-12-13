@@ -3,37 +3,9 @@
  */
 import { Errors, requireAuth, requireRole, requireSelfOrRole, requireStaff } from '@lib/core';
 import type { MembersContext } from '../../context.js';
-import type {
-  AccountRole,
-  AccountRow,
-  AccountStatus,
-  MemberRow,
-  MembershipTier,
-} from '../../db/schema.js';
-import type {
-  GqlAccountRole,
-  GqlAccountStatus,
-  GqlMembershipTier,
-  GqlResolvers,
-} from '../../generated/graphql.js';
-
-const ROLE_TO_GRAPHQL = {
-  member: 'MEMBER',
-  librarian: 'LIBRARIAN',
-  admin: 'ADMIN',
-} satisfies Record<AccountRole, GqlAccountRole>;
-
-const STATUS_TO_GRAPHQL = {
-  active: 'ACTIVE',
-  suspended: 'SUSPENDED',
-  closed: 'CLOSED',
-} satisfies Record<AccountStatus, GqlAccountStatus>;
-
-const TIER_TO_GRAPHQL = {
-  basic: 'BASIC',
-  student: 'STUDENT',
-  premium: 'PREMIUM',
-} satisfies Record<MembershipTier, GqlMembershipTier>;
+import type { AccountRow, MemberRow } from '../../db/schema.js';
+import type { GqlResolvers } from '../../generated/graphql.js';
+import { ROLE_TO_GRAPHQL, STATUS_TO_GRAPHQL, TIER_TO_GRAPHQL } from './member.enums.js';
 
 const STAFF_ROLES = ['LIBRARIAN', 'ADMIN'] as const;
 
