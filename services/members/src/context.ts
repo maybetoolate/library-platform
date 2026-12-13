@@ -1,14 +1,15 @@
 /**
  * Per-request members context.
  */
+import type DataLoader from 'dataloader';
 import {
+  createByIdLoader,
   createContextBuilder,
   type BaseContext,
   type Logger,
   type RequestLike,
   type TokenConfig,
 } from '@lib/core';
-import DataLoader from 'dataloader';
 import type { AccountRow, MemberRow } from './db/schema.js';
 import type { MembersRepository } from './repository/members.repository.js';
 import type { AuthService } from './auth/auth.service.js';
@@ -37,19 +38,10 @@ export interface MembersContextDeps {
 }
 
 function createLoaders(repository: MembersRepository): MembersLoaders {
-  const accountById = new DataLoader<string, AccountRow | null>(async (ids) => {
-    const rows = await repository.findAccountsByIds([...new Set(ids)]);
-    const map = new Map(rows.map((row) => [row.id, row]));
-    return ids.map((id) => map.get(id) ?? null);
-  });
-
-  const memberById = new DataLoader<string, MemberRow | null>(async (ids) => {
-    const rows = await repository.findMembersByIds([...new Set(ids)]);
-    const map = new Map(rows.map((row) => [row.id, row]));
-    return ids.map((id) => map.get(id) ?? null);
-  });
-
-  return { accountById, memberById };
+  return {
+    accountById: createByIdLoader((ids) => repository.findAccountsByIds(ids)),
+    memberById: createByIdLoader((ids) => repository.findMembersByIds(ids)),
+  };
 }
 
 export function createMembersContextFactory(deps: MembersContextDeps) {

@@ -1,8 +1,9 @@
 /**
  * Per-request files context.
  */
-import DataLoader from 'dataloader';
+import type DataLoader from 'dataloader';
 import {
+  createByIdLoader,
   createContextBuilder,
   type BaseContext,
   type Logger,
@@ -34,13 +35,7 @@ export interface FilesContextDeps {
 }
 
 function createLoaders(repository: FilesRepository): FilesLoaders {
-  const fileById = new DataLoader<string, FileAssetRow | null>(async (ids) => {
-    const rows = await repository.findByIds([...new Set(ids)]);
-    const map = new Map(rows.map((row) => [row.id, row]));
-    return ids.map((id) => map.get(id) ?? null);
-  });
-
-  return { fileById };
+  return { fileById: createByIdLoader((ids) => repository.findByIds(ids)) };
 }
 
 export function createFilesContextFactory(deps: FilesContextDeps) {

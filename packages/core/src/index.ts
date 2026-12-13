@@ -6,6 +6,7 @@
  * bootstrap, health checks and lifecycle handling.
  */
 export * from './env.js';
+export * from './collections.js';
 export * from './logger.js';
 export * from './errors.js';
 export * from './redis.js';
@@ -16,6 +17,7 @@ export * from './auth/password.js';
 export * from './auth/guards.js';
 export * from './auth/context.js';
 export * from './graphql/base.js';
+export * from './graphql/loaders.js';
 export * from './graphql/scalars.js';
 export * from './graphql/pagination.js';
 export * from './graphql/plugins.js';

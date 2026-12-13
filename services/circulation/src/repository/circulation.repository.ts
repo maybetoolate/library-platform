@@ -22,6 +22,7 @@ import {
   sum,
   type SQL,
 } from 'drizzle-orm';
+import { groupBy } from '@lib/core';
 import { keysetOrder, keysetPredicate } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
@@ -198,14 +199,21 @@ export class CirculationRepository {
       .orderBy(asc(copies.createdAt));
   }
 
-  /** Batched variant used by the `Book.copies` DataLoader. */
-  async findCopiesByBookIds(bookIds: string[]): Promise<CopyRow[]> {
-    if (bookIds.length === 0) return [];
-    return this.db
+  /** Batched variant used by the `Book.copies` DataLoader, grouped by book. */
+  async copiesByBookIds(bookIds: string[]): Promise<Map<string, CopyRow[]>> {
+    if (bookIds.length === 0) return new Map();
+
+    const rows = await this.db
       .select()
       .from(copies)
       .where(inArray(copies.bookId, bookIds))
       .orderBy(asc(copies.createdAt));
+
+    return groupBy(
+      rows,
+      (row) => row.bookId,
+      (row) => row,
+    );
   }
 
   /** Ready hold that currently reserves a specific copy, if any. */

@@ -7,9 +7,9 @@
  */
 import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { keysetOrder } from '@lib/db';
-import type { PageQuery, PageResult } from '@lib/core';
+import { groupBy, type PageQuery, type PageResult } from '@lib/core';
 import type { Db } from '../../db/client.js';
-import { firstOrNull, groupBy, listPage } from '../../lib/repository.js';
+import { firstOrNull, listPage } from '../../lib/repository.js';
 import {
   authors,
   bookAuthors,

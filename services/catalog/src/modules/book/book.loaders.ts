@@ -7,7 +7,7 @@
  * calls where the gateway resolves the same book repeatedly.
  */
 import DataLoader from 'dataloader';
-import type { JsonCache } from '@lib/core';
+import { createByIdLoader, createGroupedLoader, type JsonCache } from '@lib/core';
 import { bookCacheKey } from '../../lib/cache-keys.js';
 import type { BookRow, GenreRow, PublisherRow } from '../../db/schema.js';
 import type { BookAuthorLink, BookRepository } from './book.repository.js';
@@ -42,27 +42,6 @@ function cacheBook(row: BookRow): CachedBook {
 
 function reviveBook(row: CachedBook): BookRow {
   return { ...row, createdAt: new Date(row.createdAt), updatedAt: new Date(row.updatedAt) };
-}
-
-/** Batches a by-id query into a DataLoader keyed by row id. */
-function byIdLoader<TRow extends { id: string }>(
-  load: (ids: string[]) => Promise<TRow[]>,
-): DataLoader<string, TRow | null> {
-  return new DataLoader(async (ids) => {
-    const rows = await load([...ids]);
-    const byId = new Map(rows.map((row) => [row.id, row]));
-    return ids.map((id) => byId.get(id) ?? null);
-  });
-}
-
-/** Batches a grouped query into a DataLoader that never returns `undefined`. */
-function groupedLoader<TRow>(
-  load: (ids: string[]) => Promise<Map<string, TRow[]>>,
-): DataLoader<string, TRow[]> {
-  return new DataLoader(async (ids) => {
-    const groups = await load([...ids]);
-    return ids.map((id) => groups.get(id) ?? []);
-  });
 }
 
 export function createCatalogLoaders(deps: CatalogLoaderDeps): CatalogLoaders {
@@ -104,9 +83,9 @@ export function createCatalogLoaders(deps: CatalogLoaderDeps): CatalogLoaders {
     { maxBatchSize: 100 },
   );
 
-  const bookAuthors = groupedLoader((ids) => deps.bookRepository.authorsByBookIds(ids));
-  const bookGenres = groupedLoader((ids) => deps.bookRepository.genresByBookIds(ids));
-  const publisherById = byIdLoader((ids) => deps.publisherRepository.findByIds(ids));
+  const bookAuthors = createGroupedLoader((ids) => deps.bookRepository.authorsByBookIds(ids));
+  const bookGenres = createGroupedLoader((ids) => deps.bookRepository.genresByBookIds(ids));
+  const publisherById = createByIdLoader((ids) => deps.publisherRepository.findByIds(ids));
 
   return { bookById, bookAuthors, bookGenres, publisherById };
 }

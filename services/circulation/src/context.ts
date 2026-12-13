@@ -6,7 +6,9 @@
  */
 import DataLoader from 'dataloader';
 import {
+  createByIdLoader,
   createContextBuilder,
+  createGroupedLoader,
   type BaseContext,
   type Logger,
   type RequestLike,
@@ -45,28 +47,9 @@ export interface CirculationContextDeps {
 }
 
 function createLoaders(repository: CirculationRepository): CirculationLoaders {
-  const copyById = new DataLoader<string, CopyRow | null>(async (ids) => {
-    const rows = await repository.findCopiesByIds([...new Set(ids)]);
-    const map = new Map(rows.map((row) => [row.id, row]));
-    return ids.map((id) => map.get(id) ?? null);
-  });
-
-  const copiesByBookId = new DataLoader<string, CopyRow[]>(async (bookIds) => {
-    const rows = await repository.findCopiesByBookIds([...new Set(bookIds)]);
-    const grouped = new Map<string, CopyRow[]>();
-    for (const row of rows) {
-      const list = grouped.get(row.bookId);
-      if (list) list.push(row);
-      else grouped.set(row.bookId, [row]);
-    }
-    return bookIds.map((bookId) => grouped.get(bookId) ?? []);
-  });
-
-  const loanById = new DataLoader<string, LoanRow | null>(async (ids) => {
-    const rows = await repository.findLoansByIds([...new Set(ids)]);
-    const map = new Map(rows.map((row) => [row.id, row]));
-    return ids.map((id) => map.get(id) ?? null);
-  });
+  const copyById = createByIdLoader((ids) => repository.findCopiesByIds(ids));
+  const copiesByBookId = createGroupedLoader((bookIds) => repository.copiesByBookIds(bookIds));
+  const loanById = createByIdLoader((ids) => repository.findLoansByIds(ids));
 
   const bookStats = new DataLoader<string, BookStats>(async (bookIds) => {
     const unique = [...new Set(bookIds)];
