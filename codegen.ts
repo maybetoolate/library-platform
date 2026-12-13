@@ -61,6 +61,15 @@ const config: CodegenConfig = {
         FileAsset: '../db/schema.js#FileAssetRow',
       },
     }),
+
+    'services/members/src/generated/graphql.ts': subgraph({
+      federation: 'services/members/codegen-federation.graphql',
+      contextType: '../context.js#MembersContext',
+      mappers: {
+        Account: '../db/schema.js#AccountRow',
+        Member: '../db/schema.js#MemberRow',
+      },
+    }),
   },
 };
 
