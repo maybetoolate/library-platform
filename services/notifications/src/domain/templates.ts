@@ -5,7 +5,7 @@
  * without a database or broker. Every draft carries structured `data` as well,
  * allowing web clients to render localized messages instead of the text body.
  */
-import type { DomainEvent, DomainEventMap } from '@lib/messaging';
+import type { AnyDomainEvent } from '@lib/messaging';
 
 export type NotificationCategory = 'loan' | 'hold' | 'fine' | 'account' | 'system';
 
@@ -65,7 +65,7 @@ function accountRecipient(payload: {
 }
 
 function draft(
-  event: DomainEvent,
+  event: Pick<AnyDomainEvent, 'name'>,
   recipient: DraftRecipient,
   content: DraftContent,
 ): NotificationDraft {
@@ -87,10 +87,10 @@ export function categoryForType(type: string): NotificationCategory {
   return 'system';
 }
 
-export function buildNotification(event: DomainEvent): NotificationDraft | null {
+export function buildNotification(event: AnyDomainEvent): NotificationDraft | null {
   switch (event.name) {
     case 'loan.created': {
-      const payload = event.payload as DomainEventMap['loan.created'];
+      const payload = event.payload;
       return draft(event, memberRecipient(payload), {
         title: `Checked out: ${payload.bookTitle}`,
         body: `You borrowed “${payload.bookTitle}” (copy ${payload.copyBarcode}) on ${formatDate(
@@ -101,7 +101,7 @@ export function buildNotification(event: DomainEvent): NotificationDraft | null 
     }
 
     case 'loan.due_soon': {
-      const payload = event.payload as DomainEventMap['loan.due_soon'];
+      const payload = event.payload;
       return draft(event, memberRecipient(payload), {
         title: `Due soon: ${payload.bookTitle}`,
         body: `“${payload.bookTitle}” is due on ${formatDate(payload.dueAt)} (${days(
@@ -112,7 +112,7 @@ export function buildNotification(event: DomainEvent): NotificationDraft | null 
     }
 
     case 'loan.overdue': {
-      const payload = event.payload as DomainEventMap['loan.overdue'];
+      const payload = event.payload;
       return draft(event, memberRecipient(payload), {
         title: `Overdue: ${payload.bookTitle}`,
         body: `“${payload.bookTitle}” was due on ${formatDate(payload.dueAt)} and is now ${days(
@@ -123,7 +123,7 @@ export function buildNotification(event: DomainEvent): NotificationDraft | null 
     }
 
     case 'loan.returned': {
-      const payload = event.payload as DomainEventMap['loan.returned'];
+      const payload = event.payload;
       const fine =
         payload.fineCents > 0
           ? ` A late fee of ${formatMoney(payload.fineCents)} was assessed.`
@@ -140,7 +140,7 @@ export function buildNotification(event: DomainEvent): NotificationDraft | null 
     }
 
     case 'hold.ready': {
-      const payload = event.payload as DomainEventMap['hold.ready'];
+      const payload = event.payload;
       return draft(event, memberRecipient(payload), {
         title: `Ready for pickup: ${payload.bookTitle}`,
         body: `“${payload.bookTitle}” is waiting for you. Collect it before ${formatDate(
@@ -151,7 +151,7 @@ export function buildNotification(event: DomainEvent): NotificationDraft | null 
     }
 
     case 'hold.expired': {
-      const payload = event.payload as DomainEventMap['hold.expired'];
+      const payload = event.payload;
       return draft(event, memberRecipient(payload), {
         title: `Hold expired: ${payload.bookTitle}`,
         body: `Your hold on “${payload.bookTitle}” expired because it was not collected in time. You can place a new hold at any time.`,
@@ -160,7 +160,7 @@ export function buildNotification(event: DomainEvent): NotificationDraft | null 
     }
 
     case 'fine.created': {
-      const payload = event.payload as DomainEventMap['fine.created'];
+      const payload = event.payload;
       return draft(event, memberRecipient(payload), {
         title: `Fine assessed: ${formatMoney(payload.amountCents)}`,
         body: `A fine of ${formatMoney(payload.amountCents)} was assessed (${payload.reason.replaceAll(
@@ -172,7 +172,7 @@ export function buildNotification(event: DomainEvent): NotificationDraft | null 
     }
 
     case 'member.registered': {
-      const payload = event.payload as DomainEventMap['member.registered'];
+      const payload = event.payload;
       return draft(event, accountRecipient(payload), {
         title: 'Welcome to the library',
         body: `Welcome, ${payload.displayName}! Your membership number is ${payload.membershipNumber}. You can now borrow books and place holds.`,
@@ -181,7 +181,7 @@ export function buildNotification(event: DomainEvent): NotificationDraft | null 
     }
 
     case 'member.verification_requested': {
-      const payload = event.payload as DomainEventMap['member.verification_requested'];
+      const payload = event.payload;
       return draft(event, accountRecipient(payload), {
         title: 'Verify your email address',
         body: `Welcome, ${payload.displayName}! Confirm your email address to finish setting up your library account: ${payload.verificationUrl} (valid until ${formatDate(payload.expiresAt)}).`,

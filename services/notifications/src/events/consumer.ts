@@ -6,7 +6,7 @@
  * without breaking consumers (the contract is additive).
  */
 import type { Logger } from '@lib/core';
-import type { DomainEvent } from '@lib/messaging';
+import type { AnyDomainEvent } from '@lib/messaging';
 import type { NotificationsService } from '../service/notifications.service.js';
 
 export const NOTIFICATION_EVENTS_QUEUE = 'notifications.events';
@@ -26,8 +26,8 @@ export const NOTIFICATION_EVENT_PATTERNS = [
 export function createNotificationEventHandler(
   service: NotificationsService,
   logger: Logger,
-): (event: DomainEvent) => Promise<void> {
-  return async (event: DomainEvent): Promise<void> => {
+): (event: AnyDomainEvent) => Promise<void> {
+  return async (event: AnyDomainEvent): Promise<void> => {
     const notification = await service.createFromEvent(event);
     if (notification) {
       logger.debug(

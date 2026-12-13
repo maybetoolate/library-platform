@@ -136,6 +136,16 @@ export interface DomainEvent<K extends EventName = EventName> {
   payload: DomainEventMap[K];
 }
 
+/**
+ * Discriminated union of every event.
+ *
+ * Consumers switch on `name`; TypeScript then narrows `payload` to the matching
+ * shape, so a template cannot read a field from the wrong event by accident.
+ */
+export type AnyDomainEvent = {
+  [K in EventName]: DomainEvent<K>;
+}[EventName];
+
 /** Builds a versioned event envelope. */
 export function createDomainEvent<K extends EventName>(
   producer: string,
@@ -158,7 +168,7 @@ export interface SubscriptionOptions {
   /** RabbitMQ topic patterns, e.g. `['loan.*', 'hold.ready']`. */
   patterns: string[];
   prefetch?: number;
-  handler: (event: DomainEvent) => Promise<void>;
+  handler: (event: AnyDomainEvent) => Promise<void>;
 }
 
 /**

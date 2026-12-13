@@ -17,7 +17,7 @@ import type { ConfirmChannel, ConsumeMessage, Connection } from 'amqplib';
 import { Errors, type Logger } from '@lib/core';
 import {
   createDomainEvent,
-  type DomainEvent,
+  type AnyDomainEvent,
   type EventBus,
   type EventName,
   type DomainEventMap,
@@ -238,8 +238,8 @@ export class RabbitEventBus implements EventBus {
     }
   }
 
-  private parseMessage(message: ConsumeMessage): DomainEvent {
-    const parsed = JSON.parse(message.content.toString('utf8')) as Partial<DomainEvent>;
+  private parseMessage(message: ConsumeMessage): AnyDomainEvent {
+    const parsed = JSON.parse(message.content.toString('utf8')) as Partial<AnyDomainEvent>;
     if (
       typeof parsed.id !== 'string' ||
       typeof parsed.name !== 'string' ||
@@ -250,13 +250,13 @@ export class RabbitEventBus implements EventBus {
     }
     return {
       id: parsed.id,
-      name: parsed.name as EventName,
+      name: parsed.name,
       version: typeof parsed.version === 'number' ? parsed.version : 1,
       occurredAt:
         typeof parsed.occurredAt === 'string' ? parsed.occurredAt : new Date().toISOString(),
       producer: typeof parsed.producer === 'string' ? parsed.producer : 'unknown',
-      payload: parsed.payload as DomainEvent['payload'],
-    };
+      payload: parsed.payload,
+    } as AnyDomainEvent;
   }
 
   async close(): Promise<void> {

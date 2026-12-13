@@ -18,7 +18,7 @@ import {
   type PageArgs,
 } from '@lib/core';
 import { z } from 'zod';
-import type { DomainEvent } from '@lib/messaging';
+import type { AnyDomainEvent } from '@lib/messaging';
 import {
   buildNotification,
   categoryForType,
@@ -97,7 +97,7 @@ export class NotificationsService {
    * Projects an event into a notification. Returns null for events that are
    * internal or have no member-facing message.
    */
-  async createFromEvent(event: DomainEvent): Promise<NotificationRow | null> {
+  async createFromEvent(event: AnyDomainEvent): Promise<NotificationRow | null> {
     const draft = buildNotification(event);
     if (!draft) {
       this.logger.debug({ event: event.name }, 'event does not produce a notification');

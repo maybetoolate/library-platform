@@ -5,7 +5,7 @@
  * successful registration. Consumers (circulation, notifications) treat these
  * events as notifications and can recover from missed messages.
  */
-import type { DomainEventMap } from '@lib/messaging';
+import type { MembershipStatus } from '@lib/messaging';
 import { BestEffortPublisher, type EventBus } from '@lib/messaging';
 import type { Logger } from '@lib/core';
 import type { AccountRow, MemberRow } from './db/schema.js';
@@ -54,10 +54,10 @@ export class MembersEventPublisher extends BestEffortPublisher {
     await this.publish('member.erased', { memberId });
   }
 
-  async statusChanged(memberId: string, status: string, reason?: string): Promise<void> {
+  async statusChanged(memberId: string, status: MembershipStatus, reason?: string): Promise<void> {
     await this.publish('member.status_changed', {
       memberId,
-      status: status as DomainEventMap['member.status_changed']['status'],
+      status,
       ...(reason ? { reason } : {}),
     });
   }
