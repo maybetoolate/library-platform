@@ -7,9 +7,9 @@ import { parseIsbn13 } from '../../domain/isbn.js';
 import { bookCacheKey } from '../../lib/cache-keys.js';
 import { withDatabaseErrors } from '../../lib/db-errors.js';
 import { MAX_YEAR } from '../../lib/schemas.js';
-import type { BookRow, NewBookRow, AuthorRole } from '../../db/schema.js';
+import type { BookRow, NewBookRow } from '../../db/schema.js';
 import type { GqlAuthorRole } from '../../generated/graphql.js';
-import type { BookFilter, BookRepository } from './book.repository.js';
+import type { AuthorLinkInput, BookFilter, BookRepository } from './book.repository.js';
 import { GRAPHQL_AUTHOR_ROLES, fromGraphqlRole } from './book.roles.js';
 
 const authorLinkSchema = z.object({
@@ -59,13 +59,14 @@ export class BookService {
   }
 
   async list(args: ListBooksArgs) {
-    const filter: BookFilter = {
-      ...args.filter,
-      language: args.filter?.language?.toLowerCase() ?? null,
-      search: args.filter?.search?.trim() ?? null,
+    const { filter } = args;
+    const normalized: BookFilter = {
+      ...filter,
+      language: filter?.language?.toLowerCase() ?? null,
+      search: filter?.search?.trim() ?? null,
     };
 
-    return paginate(args, (page) => this.repository.list({ ...page, filter }));
+    return paginate(args, (page) => this.repository.list({ ...page, filter: normalized }));
   }
 
   async create(input: CreateBookInput): Promise<BookRow> {
@@ -145,7 +146,7 @@ export class BookService {
 
   private toAuthorLinks(
     authors: Array<{ authorId: string; role: GqlAuthorRole }> | undefined,
-  ): Array<{ authorId: string; role: AuthorRole }> {
+  ): AuthorLinkInput[] {
     return (authors ?? []).map((link) => ({
       authorId: link.authorId,
       role: fromGraphqlRole(link.role),

@@ -3,19 +3,18 @@
  */
 import { eq } from 'drizzle-orm';
 import type { Db } from '../../db/client.js';
+import { firstOrNull } from '../../lib/repository.js';
 import { genres, type GenreRow, type NewGenreRow } from '../../db/schema.js';
 
 export class GenreRepository {
   constructor(private readonly db: Db) {}
 
   async findById(id: string): Promise<GenreRow | null> {
-    const [row] = await this.db.select().from(genres).where(eq(genres.id, id)).limit(1);
-    return row ?? null;
+    return firstOrNull(this.db.select().from(genres).where(eq(genres.id, id)).limit(1));
   }
 
   async findBySlug(slug: string): Promise<GenreRow | null> {
-    const [row] = await this.db.select().from(genres).where(eq(genres.slug, slug)).limit(1);
-    return row ?? null;
+    return firstOrNull(this.db.select().from(genres).where(eq(genres.slug, slug)).limit(1));
   }
 
   async listAll(): Promise<GenreRow[]> {
@@ -29,7 +28,6 @@ export class GenreRepository {
   }
 
   async update(id: string, values: Partial<NewGenreRow>): Promise<GenreRow | null> {
-    const [row] = await this.db.update(genres).set(values).where(eq(genres.id, id)).returning();
-    return row ?? null;
+    return firstOrNull(this.db.update(genres).set(values).where(eq(genres.id, id)).returning());
   }
 }

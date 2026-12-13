@@ -9,20 +9,18 @@ import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { keysetOrder } from '@lib/db';
 import type { PageQuery, PageResult } from '@lib/core';
 import type { Db } from '../../db/client.js';
-import { listPage } from '../../lib/list-page.js';
+import { firstOrNull, groupBy, listPage } from '../../lib/repository.js';
 import {
   authors,
   bookAuthors,
   bookGenres,
   books,
   genres,
-  publishers,
   type AuthorRole,
   type BookRow,
   type AuthorRow,
   type GenreRow,
   type NewBookRow,
-  type PublisherRow,
 } from '../../db/schema.js';
 
 export interface BookAuthorLink {
@@ -69,8 +67,7 @@ export class BookRepository {
   }
 
   async findByIsbn(isbn13: string): Promise<BookRow | null> {
-    const [row] = await this.db.select().from(books).where(eq(books.isbn13, isbn13)).limit(1);
-    return row ?? null;
+    return firstOrNull(this.db.select().from(books).where(eq(books.isbn13, isbn13)).limit(1));
   }
 
   async list(params: ListBooksParams): Promise<PageResult<BookRow>> {
@@ -177,18 +174,14 @@ export class BookRepository {
   }
 
   async setCover(bookId: string, coverFileId: string | null): Promise<BookRow | null> {
-    const [book] = await this.db
-      .update(books)
-      .set({ coverFileId })
-      .where(eq(books.id, bookId))
-      .returning();
-    return book ?? null;
+    return firstOrNull(
+      this.db.update(books).set({ coverFileId }).where(eq(books.id, bookId)).returning(),
+    );
   }
 
   /** Batch loads author links for federation and nested field resolution. */
   async authorsByBookIds(bookIds: string[]): Promise<Map<string, BookAuthorLink[]>> {
-    const result = new Map<string, BookAuthorLink[]>();
-    if (bookIds.length === 0) return result;
+    if (bookIds.length === 0) return new Map();
 
     const rows = await this.db
       .select({ bookId: bookAuthors.bookId, role: bookAuthors.role, author: authors })
@@ -197,17 +190,15 @@ export class BookRepository {
       .where(inArray(bookAuthors.bookId, bookIds))
       .orderBy(bookAuthors.position, authors.name);
 
-    for (const row of rows) {
-      const links = result.get(row.bookId) ?? [];
-      links.push({ author: row.author, role: row.role });
-      result.set(row.bookId, links);
-    }
-    return result;
+    return groupBy(
+      rows,
+      (row) => row.bookId,
+      (row) => ({ author: row.author, role: row.role }),
+    );
   }
 
   async genresByBookIds(bookIds: string[]): Promise<Map<string, GenreRow[]>> {
-    const result = new Map<string, GenreRow[]>();
-    if (bookIds.length === 0) return result;
+    if (bookIds.length === 0) return new Map();
 
     const rows = await this.db
       .select({ bookId: bookGenres.bookId, genre: genres })
@@ -216,17 +207,11 @@ export class BookRepository {
       .where(inArray(bookGenres.bookId, bookIds))
       .orderBy(genres.name);
 
-    for (const row of rows) {
-      const list = result.get(row.bookId) ?? [];
-      list.push(row.genre);
-      result.set(row.bookId, list);
-    }
-    return result;
-  }
-
-  async publishersByIds(ids: string[]): Promise<PublisherRow[]> {
-    if (ids.length === 0) return [];
-    return this.db.select().from(publishers).where(inArray(publishers.id, ids));
+    return groupBy(
+      rows,
+      (row) => row.bookId,
+      (row) => row.genre,
+    );
   }
 
   async listByAuthor(authorId: string, limit: number): Promise<BookRow[]> {

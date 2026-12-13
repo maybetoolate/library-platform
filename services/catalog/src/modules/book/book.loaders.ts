@@ -88,11 +88,14 @@ export function createCatalogLoaders(deps: CatalogLoaderDeps): CatalogLoaders {
 
       if (missing.length > 0) {
         const rows = await deps.bookRepository.findByIds(missing);
-        for (const row of rows) {
-          found.set(row.id, row);
-          if (useCache) {
-            await deps.cache.set(bookCacheKey(row.id), cacheBook(row), deps.cacheTtlSeconds);
-          }
+        for (const row of rows) found.set(row.id, row);
+
+        if (useCache) {
+          await Promise.all(
+            rows.map((row) =>
+              deps.cache.set(bookCacheKey(row.id), cacheBook(row), deps.cacheTtlSeconds),
+            ),
+          );
         }
       }
 
@@ -103,7 +106,7 @@ export function createCatalogLoaders(deps: CatalogLoaderDeps): CatalogLoaders {
 
   const bookAuthors = groupedLoader((ids) => deps.bookRepository.authorsByBookIds(ids));
   const bookGenres = groupedLoader((ids) => deps.bookRepository.genresByBookIds(ids));
-  const publisherById = byIdLoader((ids) => deps.bookRepository.publishersByIds(ids));
+  const publisherById = byIdLoader((ids) => deps.publisherRepository.findByIds(ids));
 
   return { bookById, bookAuthors, bookGenres, publisherById };
 }

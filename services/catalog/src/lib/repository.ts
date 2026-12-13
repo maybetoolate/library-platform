@@ -1,8 +1,8 @@
 /**
- * Keyset page helpers for catalog repositories.
+ * Repository helpers for the catalog.
  *
- * Repositories describe the table and filter; counting, cursor predicates,
- * ordering and the `limit + 1` window live here.
+ * Repositories describe the table, filter and query; unwrapping single rows,
+ * grouping joined rows and keyset pagination live here.
  */
 import { and, count, ilike, type InferSelectModel, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
@@ -19,6 +19,28 @@ interface KeysetTable {
 /** A table whose `name` column supports a simple case-insensitive search. */
 interface SearchableTable extends KeysetTable {
   name: AnyPgColumn;
+}
+
+/** Resolves a single-row query to its row, or `null` when nothing matched. */
+export async function firstOrNull<TRow>(rows: PromiseLike<TRow[]>): Promise<TRow | null> {
+  const [row] = await rows;
+  return row ?? null;
+}
+
+/** Groups rows by a key, preserving row order within each group. */
+export function groupBy<TRow, TKey, TValue>(
+  rows: TRow[],
+  key: (row: TRow) => TKey,
+  value: (row: TRow) => TValue,
+): Map<TKey, TValue[]> {
+  const groups = new Map<TKey, TValue[]>();
+  for (const row of rows) {
+    const groupKey = key(row);
+    const group = groups.get(groupKey);
+    if (group) group.push(value(row));
+    else groups.set(groupKey, [value(row)]);
+  }
+  return groups;
 }
 
 /** Fetches one keyset page with an optional filter. */
