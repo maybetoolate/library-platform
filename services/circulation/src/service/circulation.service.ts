@@ -6,7 +6,16 @@
  * I/O live behind the repository and directory clients, which keeps the rules
  * readable and independently testable.
  */
-import { AppError, Errors, paginate, parseInput, type Logger, type PageArgs } from '@lib/core';
+import {
+  AppError,
+  DAY_MS,
+  Errors,
+  HOUR_MS,
+  paginate,
+  parseInput,
+  type Logger,
+  type PageArgs,
+} from '@lib/core';
 import { z } from 'zod';
 import {
   calculateDueDate,
@@ -34,9 +43,6 @@ import type {
 import type { BookDirectory } from '../clients/book-directory.js';
 import type { MemberDirectory } from '../clients/member-directory.js';
 import type { CirculationEventPublisher } from '../events/publisher.js';
-
-const HOUR_MS = 60 * 60 * 1_000;
-const DAY_MS = 24 * HOUR_MS;
 
 export interface CirculationPolicy {
   loanPeriodDays: number;

@@ -2,6 +2,7 @@
  * BullMQ worker for notification delivery and retention cleanup.
  */
 import type { Logger } from '@lib/core';
+import { MINUTE_MS } from '@lib/core';
 import { createWorker, redisOptionsFromUrl, scheduleRepeatableJob } from '@lib/messaging';
 import type { DeliveryQueue } from './queue.js';
 import type { NotificationsService } from '../service/notifications.service.js';
@@ -62,7 +63,7 @@ export async function startNotificationWorkers(options: {
 
   await scheduleRepeatableJob(options.queue, {
     name: TASK_SWEEP,
-    everyMs: 10 * 60 * 1_000,
+    everyMs: 10 * MINUTE_MS,
   });
 
   return {

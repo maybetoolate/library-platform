@@ -2,6 +2,7 @@
  * BullMQ wiring for circulation background work.
  */
 import type { Logger } from '@lib/core';
+import { MINUTE_MS } from '@lib/core';
 import {
   createQueue,
   createWorker,
@@ -10,8 +11,6 @@ import {
 } from '@lib/messaging';
 import { CIRCULATION_QUEUE, TASK_DUE_SOON, TASK_HOLD_EXPIRY, TASK_OVERDUE } from './tasks.js';
 import type { CirculationTasks } from './tasks.js';
-
-const MINUTE = 60 * 1_000;
 
 export interface CirculationWorkersOptions {
   redisUrl: string;
@@ -39,9 +38,9 @@ export async function startCirculationWorkers(
   });
 
   // Repeatable jobs are deduplicated by name, so re-registering on boot is safe.
-  await scheduleRepeatableJob(queue, { name: TASK_DUE_SOON, everyMs: 15 * MINUTE });
-  await scheduleRepeatableJob(queue, { name: TASK_OVERDUE, everyMs: 30 * MINUTE });
-  await scheduleRepeatableJob(queue, { name: TASK_HOLD_EXPIRY, everyMs: 5 * MINUTE });
+  await scheduleRepeatableJob(queue, { name: TASK_DUE_SOON, everyMs: 15 * MINUTE_MS });
+  await scheduleRepeatableJob(queue, { name: TASK_OVERDUE, everyMs: 30 * MINUTE_MS });
+  await scheduleRepeatableJob(queue, { name: TASK_HOLD_EXPIRY, everyMs: 5 * MINUTE_MS });
 
   return {
     close: async () => {

@@ -7,8 +7,10 @@
  * retries without blocking other events.
  */
 import {
+  DAY_MS,
   Errors,
   isStaff,
+  MINUTE_MS,
   paginate,
   parseInput,
   type AuthUser,
@@ -123,7 +125,7 @@ export class NotificationsService {
    * between the database insert and the queue write).
    */
   async requeueStale(): Promise<number> {
-    const cutoff = new Date(Date.now() - 10 * 60 * 1_000);
+    const cutoff = new Date(Date.now() - 10 * MINUTE_MS);
     const ids = await this.repository.findStalePending(cutoff, 200);
     let queued = 0;
     for (const id of ids) {
@@ -272,7 +274,7 @@ export class NotificationsService {
 
   /** Deletes delivered notifications older than the retention window. */
   async cleanup(now = new Date()): Promise<number> {
-    const cutoff = new Date(now.getTime() - this.retentionDays * 24 * 60 * 60 * 1_000);
+    const cutoff = new Date(now.getTime() - this.retentionDays * DAY_MS);
     return this.repository.deleteOlderThan(cutoff);
   }
 

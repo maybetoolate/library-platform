@@ -2,6 +2,7 @@
  * BullMQ wiring for files maintenance.
  */
 import type { Logger } from '@lib/core';
+import { MINUTE_MS } from '@lib/core';
 import {
   createQueue,
   createWorker,
@@ -10,8 +11,6 @@ import {
 } from '@lib/messaging';
 import { FILES_QUEUE, TASK_UPLOAD_GC } from './tasks.js';
 import type { FilesTasks } from './tasks.js';
-
-const MINUTE = 60 * 1_000;
 
 export interface FilesWorkers {
   close: () => Promise<void>;
@@ -37,7 +36,7 @@ export async function startFilesWorkers(options: {
 
   await scheduleRepeatableJob(queue, {
     name: TASK_UPLOAD_GC,
-    everyMs: options.gcIntervalMinutes * MINUTE,
+    everyMs: options.gcIntervalMinutes * MINUTE_MS,
   });
 
   return {

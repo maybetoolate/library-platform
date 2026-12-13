@@ -9,7 +9,7 @@
  * freshness rather than stopping circulation.
  */
 import type { Logger, ServiceClient } from '@lib/core';
-import { Errors } from '@lib/core';
+import { Errors, SECOND_MS } from '@lib/core';
 import type { MembershipStatus, MembershipTier } from '@lib/messaging';
 import type { CirculationRepository } from '../repository/circulation.repository.js';
 import type { MemberSnapshotRow, NewMemberSnapshotRow } from '../db/schema.js';
@@ -85,7 +85,7 @@ export class MemberDirectory {
   private isFresh(snapshot: MemberSnapshotRow): boolean {
     if (this.options.cacheTtlSeconds <= 0) return false;
     const ageMs = Date.now() - snapshot.syncedAt.getTime();
-    return ageMs < this.options.cacheTtlSeconds * 1_000;
+    return ageMs < this.options.cacheTtlSeconds * SECOND_MS;
   }
 
   /** Returns the freshest snapshot available for a member. */

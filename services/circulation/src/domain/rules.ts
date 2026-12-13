@@ -5,12 +5,11 @@
  * pure makes the policy unit-testable and prevents date arithmetic from being
  * duplicated across resolvers, jobs and the domain service.
  */
-
-const MS_PER_DAY = 24 * 60 * 60 * 1_000;
+import { DAY_MS } from '@lib/core';
 
 /** Adds whole days to a date without mutating the input. */
 export function addDays(date: Date, days: number): Date {
-  return new Date(date.getTime() + days * MS_PER_DAY);
+  return new Date(date.getTime() + days * DAY_MS);
 }
 
 /** Due date for a loan that starts now (or at `borrowedAt`). */
@@ -22,7 +21,7 @@ export function calculateDueDate(borrowedAt: Date, loanPeriodDays: number): Date
 export function calculateLateDays(dueAt: Date, returnedAt: Date): number {
   const diff = returnedAt.getTime() - dueAt.getTime();
   if (diff <= 0) return 0;
-  return Math.ceil(diff / MS_PER_DAY);
+  return Math.ceil(diff / DAY_MS);
 }
 
 /** Fine amount in cents for a number of late days. */
@@ -33,7 +32,7 @@ export function calculateFineCents(lateDays: number, dailyFineCents: number): nu
 
 /** Days remaining until the due date, rounded up (negative when overdue). */
 export function daysUntil(dueAt: Date, now: Date): number {
-  return Math.ceil((dueAt.getTime() - now.getTime()) / MS_PER_DAY);
+  return Math.ceil((dueAt.getTime() - now.getTime()) / DAY_MS);
 }
 
 export function isOverdue(dueAt: Date, now: Date): boolean {

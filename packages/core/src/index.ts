@@ -7,6 +7,7 @@
  */
 export * from './env.js';
 export * from './collections.js';
+export * from './duration.js';
 export * from './logger.js';
 export * from './errors.js';
 export * from './redis.js';

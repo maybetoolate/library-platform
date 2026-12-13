@@ -10,6 +10,7 @@ import {
   isStaffOrService,
   paginate,
   parseInput,
+  SECOND_MS,
   type AuthUser,
   type Logger,
   type PageArgs,
@@ -134,7 +135,7 @@ export class FilesService {
       fileName: validated.fileName,
       contentType: validated.contentType,
     });
-    const expiresAt = new Date(Date.now() + this.uploadUrlTtlSeconds * 1_000);
+    const expiresAt = new Date(Date.now() + this.uploadUrlTtlSeconds * SECOND_MS);
 
     const values: NewFileAssetRow = {
       ownerAccountId,

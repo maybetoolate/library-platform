@@ -2,7 +2,13 @@
  * Notifications service entrypoint.
  */
 import { fileURLToPath } from 'node:url';
-import { createLogger, createRedis, startSubgraphServer, operationLimitsFromEnv } from '@lib/core';
+import {
+  createLogger,
+  createRedis,
+  DAY_MS,
+  startSubgraphServer,
+  operationLimitsFromEnv,
+} from '@lib/core';
 import { runMigrationsIfEnabled } from '@lib/db';
 import { RabbitEventBus } from '@lib/messaging';
 import { env, tokenConfig } from './env.js';
@@ -73,7 +79,7 @@ if (env.RUN_WORKERS) {
       queue,
       service: notifications,
       logger,
-      cleanupIntervalMs: 24 * 60 * 60 * 1_000,
+      cleanupIntervalMs: DAY_MS,
     });
   } catch (error) {
     logger.error({ err: error }, 'could not start notification workers');

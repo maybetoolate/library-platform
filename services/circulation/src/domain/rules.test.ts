@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DAY_MS } from '@lib/core';
 import {
   addDays,
   calculateDueDate,
@@ -8,8 +9,6 @@ import {
   evaluateRenewal,
   isOverdue,
 } from './rules.js';
-
-const DAY = 24 * 60 * 60 * 1_000;
 
 describe('circulation rules', () => {
   it('adds days without mutating the input', () => {
@@ -25,10 +24,10 @@ describe('circulation rules', () => {
 
   it('rounds late days up and never returns a negative value', () => {
     const due = new Date('2026-01-15T00:00:00Z');
-    expect(calculateLateDays(due, new Date(due.getTime() - DAY))).toBe(0);
+    expect(calculateLateDays(due, new Date(due.getTime() - DAY_MS))).toBe(0);
     expect(calculateLateDays(due, new Date(due.getTime() + 1))).toBe(1);
-    expect(calculateLateDays(due, new Date(due.getTime() + DAY))).toBe(1);
-    expect(calculateLateDays(due, new Date(due.getTime() + DAY + 1))).toBe(2);
+    expect(calculateLateDays(due, new Date(due.getTime() + DAY_MS))).toBe(1);
+    expect(calculateLateDays(due, new Date(due.getTime() + DAY_MS + 1))).toBe(2);
   });
 
   it('computes fines from late days', () => {

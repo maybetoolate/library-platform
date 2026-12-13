@@ -6,6 +6,7 @@
  * resolved through per-request loaders to avoid N+1 queries.
  */
 import {
+  DAY_MS,
   Errors,
   isStaffOrService,
   requireAuth,
@@ -291,7 +292,7 @@ export const circulationResolvers = {
       loan.status === 'overdue' || (loan.status === 'active' && loan.dueAt.getTime() < Date.now()),
     daysRemaining: (loan: LoanRow) => {
       const ms = loan.dueAt.getTime() - Date.now();
-      return Math.ceil(ms / (24 * 60 * 60 * 1_000));
+      return Math.ceil(ms / DAY_MS);
     },
     copy: async (loan: LoanRow, _args, context) => {
       const copy = await context.loaders.copyById.load(loan.copyId);
