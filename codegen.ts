@@ -80,6 +80,19 @@ const config: CodegenConfig = {
         Member: '../modules/notification/notification.types.js#MemberReference',
       },
     }),
+
+    'services/circulation/src/generated/graphql.ts': subgraph({
+      federation: 'services/circulation/codegen-federation.graphql',
+      contextType: '../context.js#CirculationContext',
+      mappers: {
+        Copy: '../db/schema.js#CopyRow',
+        Loan: '../db/schema.js#LoanRow',
+        Hold: '../db/schema.js#HoldRow',
+        Fine: '../db/schema.js#FineRow',
+        Book: '../modules/circulation/circulation.types.js#BookReference',
+        Member: '../modules/circulation/circulation.types.js#MemberReference',
+      },
+    }),
   },
 };
 

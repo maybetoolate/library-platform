@@ -13,96 +13,76 @@ import {
   requireStaffOrService,
   requireVerified,
 } from '@lib/core';
-import type { AuthUser, PageArgs } from '@lib/core';
+import type { AuthUser } from '@lib/core';
 import type { CirculationContext } from '../../context.js';
 import type { CopyRow, FineRow, HoldRow, LoanRow } from '../../db/schema.js';
 import type {
+  GqlCopyFilterInput,
+  GqlFineFilterInput,
+  GqlFineStatus,
+  GqlHoldFilterInput,
+  GqlHoldStatus,
+  GqlLoanFilterInput,
+  GqlResolvers,
+} from '../../generated/graphql.js';
+import type {
+  ListCopiesFilter,
   ListFinesFilter,
   ListHoldsFilter,
   ListLoansFilter,
 } from '../../repository/circulation.repository.js';
 import {
+  COPY_CONDITION_TO_GRAPHQL,
   COPY_STATUS_FROM_GRAPHQL,
-  type AddCopyInput,
-  type BorrowInput,
-  type UpdateCopyInput,
-} from '../../service/circulation.service.js';
+  COPY_STATUS_TO_GRAPHQL,
+  FINE_REASON_TO_GRAPHQL,
+  FINE_STATUS_FROM_GRAPHQL,
+  FINE_STATUS_TO_GRAPHQL,
+  HOLD_STATUS_FROM_GRAPHQL,
+  HOLD_STATUS_TO_GRAPHQL,
+  LOAN_STATUS_FROM_GRAPHQL,
+  LOAN_STATUS_TO_GRAPHQL,
+} from './circulation.enums.js';
+import type { BookReference, MemberReference } from './circulation.types.js';
 
-interface GraphQLCopyFilter {
-  bookId?: string | null;
-  status?: string | null;
-  search?: string | null;
+function toCopyFilter(filter?: GqlCopyFilterInput | null): ListCopiesFilter {
+  return {
+    bookId: filter?.bookId ?? null,
+    status: filter?.status ? COPY_STATUS_FROM_GRAPHQL[filter.status] : null,
+    search: filter?.search ?? null,
+  };
 }
 
-interface GraphQLLoanFilter {
-  memberId?: string | null;
-  bookId?: string | null;
-  copyId?: string | null;
-  status?: string | null;
-}
-
-interface GraphQLHoldFilter {
-  memberId?: string | null;
-  bookId?: string | null;
-  status?: string | null;
-}
-
-interface GraphQLFineFilter {
-  memberId?: string | null;
-  loanId?: string | null;
-  status?: string | null;
-}
-
-const LOAN_STATUS_FROM_GRAPHQL: Record<string, ListLoansFilter['status']> = {
-  ACTIVE: 'active',
-  RETURNED: 'returned',
-  OVERDUE: 'overdue',
-};
-
-const HOLD_STATUS_FROM_GRAPHQL: Record<string, ListHoldsFilter['status']> = {
-  PENDING: 'pending',
-  READY: 'ready',
-  FULFILLED: 'fulfilled',
-  CANCELLED: 'cancelled',
-  EXPIRED: 'expired',
-};
-
-const FINE_STATUS_FROM_GRAPHQL: Record<string, ListFinesFilter['status']> = {
-  UNPAID: 'unpaid',
-  PAID: 'paid',
-  WAIVED: 'waived',
-};
-
-function toLoanFilter(filter?: GraphQLLoanFilter | null): ListLoansFilter {
+function toLoanFilter(filter?: GqlLoanFilterInput | null): ListLoansFilter {
   return {
     memberId: filter?.memberId ?? null,
     bookId: filter?.bookId ?? null,
     copyId: filter?.copyId ?? null,
-    status: filter?.status ? (LOAN_STATUS_FROM_GRAPHQL[filter.status] ?? null) : null,
+    status: filter?.status ? LOAN_STATUS_FROM_GRAPHQL[filter.status] : null,
   };
 }
 
 function toHoldFilter(
-  filter?: GraphQLHoldFilter | null,
-  statusOverride?: string | null,
+  filter?: GqlHoldFilterInput | null,
+  statusOverride?: GqlHoldStatus | null,
 ): ListHoldsFilter {
   const status = statusOverride ?? filter?.status ?? null;
   return {
     memberId: filter?.memberId ?? null,
     bookId: filter?.bookId ?? null,
-    status: status ? (HOLD_STATUS_FROM_GRAPHQL[status] ?? null) : null,
+    status: status ? HOLD_STATUS_FROM_GRAPHQL[status] : null,
   };
 }
 
 function toFineFilter(
-  filter?: GraphQLFineFilter | null,
-  statusOverride?: string | null,
+  filter?: GqlFineFilterInput | null,
+  statusOverride?: GqlFineStatus | null,
 ): ListFinesFilter {
   const status = statusOverride ?? filter?.status ?? null;
   return {
     memberId: filter?.memberId ?? null,
     loanId: filter?.loanId ?? null,
-    status: status ? (FINE_STATUS_FROM_GRAPHQL[status] ?? null) : null,
+    status: status ? FINE_STATUS_FROM_GRAPHQL[status] : null,
   };
 }
 
@@ -139,48 +119,34 @@ function assertSelfOrStaff(context: CirculationContext, memberId: string): AuthU
 
 export const circulationResolvers = {
   Query: {
-    copy: (_parent: unknown, args: { id: string }, context: CirculationContext) => {
+    copy: (_parent, args, context) => {
       requireAuth(context);
       return context.loaders.copyById.load(args.id);
     },
 
-    copyByBarcode: (_parent: unknown, args: { barcode: string }, context: CirculationContext) => {
+    copyByBarcode: (_parent, args, context) => {
       requireStaffOrService(context);
       return context.services.circulation.findCopyByBarcode(args.barcode.trim());
     },
 
-    copies: (
-      _parent: unknown,
-      args: PageArgs & { filter?: GraphQLCopyFilter | null },
-      context: CirculationContext,
-    ) => {
+    copies: (_parent, args, context) => {
       // Copy listings are an inventory view; they expose barcodes and notes.
       requireStaffOrService(context);
       return context.services.circulation.listCopies({
         first: args.first,
         after: args.after,
-        filter: {
-          bookId: args.filter?.bookId ?? null,
-          status: args.filter?.status
-            ? (COPY_STATUS_FROM_GRAPHQL[args.filter.status] ?? null)
-            : null,
-          search: args.filter?.search ?? null,
-        },
+        filter: toCopyFilter(args.filter),
       });
     },
 
-    loan: async (_parent: unknown, args: { id: string }, context: CirculationContext) => {
+    loan: async (_parent, args, context) => {
       const loan = await context.loaders.loanById.load(args.id);
       if (!loan) return null;
       assertSelfOrStaff(context, loan.memberId);
       return loan;
     },
 
-    loans: (
-      _parent: unknown,
-      args: PageArgs & { filter?: GraphQLLoanFilter | null },
-      context: CirculationContext,
-    ) => {
+    loans: (_parent, args, context) => {
       requireStaffOrService(context);
       return context.services.circulation.listLoans({
         first: args.first,
@@ -189,31 +155,23 @@ export const circulationResolvers = {
       });
     },
 
-    myLoans: (
-      _parent: unknown,
-      args: PageArgs & { status?: string | null },
-      context: CirculationContext,
-    ) => {
+    myLoans: (_parent, args, context) => {
       const user = requireAuth(context);
       return context.services.circulation.listLoans({
         first: args.first,
         after: args.after,
-        filter: toLoanFilter({ memberId: user.accountId, status: args.status ?? null }),
+        filter: toLoanFilter({ memberId: user.accountId, status: args.status }),
       });
     },
 
-    hold: async (_parent: unknown, args: { id: string }, context: CirculationContext) => {
+    hold: async (_parent, args, context) => {
       const hold = await context.services.circulation.findHold(args.id);
       if (!hold) return null;
       assertSelfOrStaff(context, hold.memberId);
       return hold;
     },
 
-    holds: (
-      _parent: unknown,
-      args: PageArgs & { filter?: GraphQLHoldFilter | null },
-      context: CirculationContext,
-    ) => {
+    holds: (_parent, args, context) => {
       requireStaffOrService(context);
       return context.services.circulation.listHolds({
         first: args.first,
@@ -222,11 +180,7 @@ export const circulationResolvers = {
       });
     },
 
-    myHolds: (
-      _parent: unknown,
-      args: PageArgs & { status?: string | null },
-      context: CirculationContext,
-    ) => {
+    myHolds: (_parent, args, context) => {
       const user = requireAuth(context);
       return context.services.circulation.listHolds({
         first: args.first,
@@ -235,18 +189,14 @@ export const circulationResolvers = {
       });
     },
 
-    fine: async (_parent: unknown, args: { id: string }, context: CirculationContext) => {
+    fine: async (_parent, args, context) => {
       const fine = await context.services.circulation.findFine(args.id);
       if (!fine) return null;
       assertSelfOrStaff(context, fine.memberId);
       return fine;
     },
 
-    fines: (
-      _parent: unknown,
-      args: PageArgs & { filter?: GraphQLFineFilter | null },
-      context: CirculationContext,
-    ) => {
+    fines: (_parent, args, context) => {
       requireStaffOrService(context);
       return context.services.circulation.listFines({
         first: args.first,
@@ -255,11 +205,7 @@ export const circulationResolvers = {
       });
     },
 
-    myFines: (
-      _parent: unknown,
-      args: PageArgs & { status?: string | null },
-      context: CirculationContext,
-    ) => {
+    myFines: (_parent, args, context) => {
       const user = requireAuth(context);
       return context.services.circulation.listFines({
         first: args.first,
@@ -270,37 +216,28 @@ export const circulationResolvers = {
   },
 
   Mutation: {
-    addCopy: (_parent: unknown, args: { input: AddCopyInput }, context: CirculationContext) => {
+    addCopy: (_parent, args, context) => {
       requireStaff(context);
       return context.services.circulation.addCopy(args.input);
     },
 
-    updateCopy: (
-      _parent: unknown,
-      args: { id: string; input: UpdateCopyInput },
-      context: CirculationContext,
-    ) => {
+    updateCopy: (_parent, args, context) => {
       requireStaff(context);
       return context.services.circulation.updateCopy(args.id, args.input);
     },
 
-    deleteCopy: (_parent: unknown, args: { id: string }, context: CirculationContext) => {
+    deleteCopy: (_parent, args, context) => {
       requireStaff(context);
       return context.services.circulation.deleteCopy(args.id);
     },
 
-    borrowBook: (_parent: unknown, args: { input: BorrowInput }, context: CirculationContext) => {
+    borrowBook: (_parent, args, context) => {
       requireVerified(context);
       const memberId = resolveBorrower(context, args.input.memberId);
-      const input: BorrowInput = { barcode: args.input.barcode, memberId };
-      return context.services.circulation.borrow(input);
+      return context.services.circulation.borrow({ barcode: args.input.barcode, memberId });
     },
 
-    returnLoan: async (
-      _parent: unknown,
-      args: { input: { loanId?: string | null; barcode?: string | null } },
-      context: CirculationContext,
-    ) => {
+    returnLoan: async (_parent, args, context) => {
       const user = requireAuth(context);
 
       if (args.input.loanId) {
@@ -314,121 +251,110 @@ export const circulationResolvers = {
       return context.services.circulation.returnLoan(args.input);
     },
 
-    renewLoan: async (_parent: unknown, args: { loanId: string }, context: CirculationContext) => {
+    renewLoan: async (_parent, args, context) => {
       const loan = await context.services.circulation.findLoan(args.loanId);
       if (!loan) throw Errors.notFound('Loan', args.loanId);
       assertSelfOrStaff(context, loan.memberId);
       return context.services.circulation.renewLoan(args.loanId);
     },
 
-    placeHold: (_parent: unknown, args: { bookId: string }, context: CirculationContext) => {
+    placeHold: (_parent, args, context) => {
       const user = requireVerified(context);
       return context.services.circulation.placeHold(user.accountId, args.bookId);
     },
 
-    cancelHold: async (_parent: unknown, args: { holdId: string }, context: CirculationContext) => {
+    cancelHold: async (_parent, args, context) => {
       const hold = await context.services.circulation.findHold(args.holdId);
       if (!hold) throw Errors.notFound('Hold', args.holdId);
       assertSelfOrStaff(context, hold.memberId);
       return context.services.circulation.cancelHold(args.holdId);
     },
 
-    payFine: (_parent: unknown, args: { fineId: string }, context: CirculationContext) => {
+    payFine: (_parent, args, context) => {
       requireStaff(context);
       return context.services.circulation.payFine(args.fineId);
     },
 
-    waiveFine: (
-      _parent: unknown,
-      args: { fineId: string; notes?: string | null },
-      context: CirculationContext,
-    ) => {
+    waiveFine: (_parent, args, context) => {
       requireStaff(context);
       return context.services.circulation.waiveFine(args.fineId, args.notes);
     },
   },
 
   Copy: {
-    status: (copy: CopyRow) => copy.status.toUpperCase(),
-    condition: (copy: CopyRow) => copy.condition.toUpperCase(),
-    book: (copy: CopyRow) => ({ __typename: 'Book', id: copy.bookId }),
-    __resolveReference: (reference: { id: string }, context: CirculationContext) =>
-      context.loaders.copyById.load(reference.id),
+    status: (copy: CopyRow) => COPY_STATUS_TO_GRAPHQL[copy.status],
+    condition: (copy: CopyRow) => COPY_CONDITION_TO_GRAPHQL[copy.condition],
+    book: (copy: CopyRow): BookReference => ({ __typename: 'Book', id: copy.bookId }),
+    __resolveReference: (reference, context) => context.loaders.copyById.load(reference.id),
   },
 
   Loan: {
-    status: (loan: LoanRow) => loan.status.toUpperCase(),
+    status: (loan: LoanRow) => LOAN_STATUS_TO_GRAPHQL[loan.status],
     isOverdue: (loan: LoanRow) =>
       loan.status === 'overdue' || (loan.status === 'active' && loan.dueAt.getTime() < Date.now()),
     daysRemaining: (loan: LoanRow) => {
       const ms = loan.dueAt.getTime() - Date.now();
       return Math.ceil(ms / (24 * 60 * 60 * 1_000));
     },
-    copy: (loan: LoanRow, _args: unknown, context: CirculationContext) =>
-      context.loaders.copyById.load(loan.copyId),
-    book: (loan: LoanRow) => ({ __typename: 'Book', id: loan.bookId }),
-    member: (loan: LoanRow) => ({ __typename: 'Member', id: loan.memberId }),
-    __resolveReference: (reference: { id: string }, context: CirculationContext) =>
-      context.loaders.loanById.load(reference.id),
+    copy: async (loan: LoanRow, _args, context) => {
+      const copy = await context.loaders.copyById.load(loan.copyId);
+      if (!copy) throw Errors.notFound('Copy', loan.copyId);
+      return copy;
+    },
+    book: (loan: LoanRow): BookReference => ({ __typename: 'Book', id: loan.bookId }),
+    member: (loan: LoanRow): MemberReference => ({ __typename: 'Member', id: loan.memberId }),
+    __resolveReference: (reference, context) => context.loaders.loanById.load(reference.id),
   },
 
   Hold: {
-    status: (hold: HoldRow) => hold.status.toUpperCase(),
-    position: (hold: HoldRow, _args: unknown, context: CirculationContext) =>
-      context.services.circulation.holdPosition(hold),
-    book: (hold: HoldRow) => ({ __typename: 'Book', id: hold.bookId }),
-    member: (hold: HoldRow) => ({ __typename: 'Member', id: hold.memberId }),
-    __resolveReference: (reference: { id: string }, context: CirculationContext) =>
-      context.services.circulation.findHold(reference.id),
+    status: (hold: HoldRow) => HOLD_STATUS_TO_GRAPHQL[hold.status],
+    position: (hold: HoldRow, _args, context) => context.services.circulation.holdPosition(hold),
+    book: (hold: HoldRow): BookReference => ({ __typename: 'Book', id: hold.bookId }),
+    member: (hold: HoldRow): MemberReference => ({ __typename: 'Member', id: hold.memberId }),
+    __resolveReference: (reference, context) => context.services.circulation.findHold(reference.id),
   },
 
   Fine: {
-    status: (fine: FineRow) => fine.status.toUpperCase(),
-    reason: (fine: FineRow) => fine.reason.toUpperCase(),
-    loan: (fine: FineRow) => ({ __typename: 'Loan', id: fine.loanId }),
-    member: (fine: FineRow) => ({ __typename: 'Member', id: fine.memberId }),
-    __resolveReference: (reference: { id: string }, context: CirculationContext) =>
-      context.services.circulation.findFine(reference.id),
+    status: (fine: FineRow) => FINE_STATUS_TO_GRAPHQL[fine.status],
+    reason: (fine: FineRow) => FINE_REASON_TO_GRAPHQL[fine.reason],
+    loan: async (fine: FineRow, _args, context) => {
+      const loan = await context.loaders.loanById.load(fine.loanId);
+      if (!loan) throw Errors.notFound('Loan', fine.loanId);
+      return loan;
+    },
+    member: (fine: FineRow): MemberReference => ({ __typename: 'Member', id: fine.memberId }),
+    __resolveReference: (reference, context) => context.services.circulation.findFine(reference.id),
   },
 
   Book: {
-    copies: (book: { id: string }, _args: unknown, context: CirculationContext) =>
-      context.loaders.copiesByBookId.load(book.id),
+    copies: (book: BookReference, _args, context) => context.loaders.copiesByBookId.load(book.id),
 
-    totalCopyCount: (book: { id: string }, _args: unknown, context: CirculationContext) =>
+    totalCopyCount: (book: BookReference, _args, context) =>
       context.loaders.bookStats.load(book.id).then((stats) => stats.totalCopies),
 
-    availableCopyCount: (book: { id: string }, _args: unknown, context: CirculationContext) =>
+    availableCopyCount: (book: BookReference, _args, context) =>
       context.loaders.bookStats.load(book.id).then((stats) => stats.availableCopies),
 
-    onLoanCopyCount: (book: { id: string }, _args: unknown, context: CirculationContext) =>
+    onLoanCopyCount: (book: BookReference, _args, context) =>
       context.loaders.bookStats.load(book.id).then((stats) => stats.onLoanCopies),
 
-    activeHoldCount: (book: { id: string }, _args: unknown, context: CirculationContext) =>
+    activeHoldCount: (book: BookReference, _args, context) =>
       context.loaders.bookStats.load(book.id).then((stats) => stats.activeHolds),
 
-    __resolveReference: (reference: { id: string }) => ({ id: reference.id }),
+    __resolveReference: (reference) => ({ id: reference.id }),
   },
 
   Member: {
-    loans: (
-      member: { id: string },
-      args: PageArgs & { status?: string | null },
-      context: CirculationContext,
-    ) => {
+    loans: (member: MemberReference, args, context) => {
       assertSelfOrStaff(context, member.id);
       return context.services.circulation.listLoans({
         first: args.first,
         after: args.after,
-        filter: toLoanFilter({ memberId: member.id, status: args.status ?? null }),
+        filter: toLoanFilter({ memberId: member.id, status: args.status }),
       });
     },
 
-    holds: (
-      member: { id: string },
-      args: PageArgs & { status?: string | null },
-      context: CirculationContext,
-    ) => {
+    holds: (member: MemberReference, args, context) => {
       assertSelfOrStaff(context, member.id);
       return context.services.circulation.listHolds({
         first: args.first,
@@ -437,11 +363,7 @@ export const circulationResolvers = {
       });
     },
 
-    fines: (
-      member: { id: string },
-      args: PageArgs & { status?: string | null },
-      context: CirculationContext,
-    ) => {
+    fines: (member: MemberReference, args, context) => {
       assertSelfOrStaff(context, member.id);
       return context.services.circulation.listFines({
         first: args.first,
@@ -450,18 +372,21 @@ export const circulationResolvers = {
       });
     },
 
-    activeLoanCount: (member: { id: string }, _args: unknown, context: CirculationContext) =>
+    activeLoanCount: (member: MemberReference, _args, context) =>
       context.loaders.memberStats.load(member.id).then((stats) => stats.activeLoans),
 
-    activeHoldCount: (member: { id: string }, _args: unknown, context: CirculationContext) =>
+    activeHoldCount: (member: MemberReference, _args, context) =>
       context.loaders.memberStats.load(member.id).then((stats) => stats.activeHolds),
 
-    unpaidFineTotalCents: (member: { id: string }, _args: unknown, context: CirculationContext) =>
+    unpaidFineTotalCents: (member: MemberReference, _args, context) =>
       context.loaders.memberStats.load(member.id).then((stats) => stats.unpaidFineCents),
 
-    canBorrow: (member: { id: string }, _args: unknown, context: CirculationContext) =>
+    canBorrow: (member: MemberReference, _args, context) =>
       context.services.circulation.canBorrow(member.id),
 
-    __resolveReference: (reference: { id: string }) => ({ id: reference.id }),
+    __resolveReference: (reference) => ({ id: reference.id }),
   },
-};
+} satisfies Pick<
+  GqlResolvers,
+  'Query' | 'Mutation' | 'Copy' | 'Loan' | 'Hold' | 'Fine' | 'Book' | 'Member'
+>;

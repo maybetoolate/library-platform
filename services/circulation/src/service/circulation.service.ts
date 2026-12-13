@@ -17,16 +17,11 @@ import {
   isOverdue,
 } from '../domain/rules.js';
 import { mapDatabaseError, withDatabaseErrors } from '../lib/db-errors.js';
-import type {
-  CopyCondition,
-  CopyRow,
-  CopyStatus,
-  FineRow,
-  HoldRow,
-  LoanRow,
-  NewCopyRow,
-  NewLoanRow,
-} from '../db/schema.js';
+import type { CopyRow, FineRow, HoldRow, LoanRow, NewCopyRow, NewLoanRow } from '../db/schema.js';
+import {
+  COPY_CONDITION_FROM_GRAPHQL,
+  COPY_STATUS_FROM_GRAPHQL,
+} from '../modules/circulation/circulation.enums.js';
 import type {
   BookStats,
   CirculationRepository,
@@ -51,22 +46,6 @@ export interface CirculationPolicy {
   holdReadyTtlHours: number;
   dueSoonDays: number;
 }
-
-/** GraphQL enums are upper-case; database enums are lower-case. */
-export const COPY_STATUS_FROM_GRAPHQL: Record<string, CopyStatus> = {
-  AVAILABLE: 'available',
-  ON_LOAN: 'on_loan',
-  RESERVED: 'reserved',
-  LOST: 'lost',
-  DAMAGED: 'damaged',
-};
-
-export const COPY_CONDITION_FROM_GRAPHQL: Record<string, CopyCondition> = {
-  NEW: 'new',
-  GOOD: 'good',
-  FAIR: 'fair',
-  POOR: 'poor',
-};
 
 const addCopySchema = z.object({
   bookId: z.string().uuid(),
@@ -96,8 +75,8 @@ const returnSchema = z
     message: 'Provide either a loan id or a copy barcode',
   });
 
-export type AddCopyInput = z.infer<typeof addCopySchema>;
-export type UpdateCopyInput = z.infer<typeof updateCopySchema>;
+export type AddCopyInput = z.input<typeof addCopySchema>;
+export type UpdateCopyInput = z.input<typeof updateCopySchema>;
 export type BorrowInput = z.infer<typeof borrowSchema>;
 export type ReturnInput = z.infer<typeof returnSchema>;
 
@@ -233,7 +212,7 @@ export class CirculationService {
     const values: NewCopyRow = {
       bookId: data.bookId,
       barcode: data.barcode,
-      condition: COPY_CONDITION_FROM_GRAPHQL[data.condition] ?? 'good',
+      condition: COPY_CONDITION_FROM_GRAPHQL[data.condition],
       notes: data.notes ?? null,
     };
 
@@ -246,12 +225,12 @@ export class CirculationService {
 
     if (data.barcode !== undefined) values.barcode = data.barcode;
     if (data.condition !== undefined) {
-      values.condition = COPY_CONDITION_FROM_GRAPHQL[data.condition] ?? 'good';
+      values.condition = COPY_CONDITION_FROM_GRAPHQL[data.condition];
     }
     if (data.notes !== undefined) values.notes = data.notes ?? null;
 
     if (data.status !== undefined) {
-      const nextStatus = COPY_STATUS_FROM_GRAPHQL[data.status] ?? 'available';
+      const nextStatus = COPY_STATUS_FROM_GRAPHQL[data.status];
       const existing = await this.repository.findCopyById(id);
       if (!existing) throw Errors.notFound('Copy', id);
 
