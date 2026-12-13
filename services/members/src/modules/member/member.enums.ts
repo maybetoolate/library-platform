@@ -24,6 +24,12 @@ export const STATUS_TO_GRAPHQL = {
   closed: 'CLOSED',
 } satisfies Record<AccountStatus, GqlAccountStatus>;
 
+export const STATUS_FROM_GRAPHQL = {
+  ACTIVE: 'active',
+  SUSPENDED: 'suspended',
+  CLOSED: 'closed',
+} satisfies Record<GqlAccountStatus, AccountStatus>;
+
 export const TIER_TO_GRAPHQL = {
   basic: 'BASIC',
   student: 'STUDENT',

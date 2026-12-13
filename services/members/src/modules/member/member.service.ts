@@ -3,16 +3,12 @@
  */
 import { Errors, paginate, parseInput, type AuthUser } from '@lib/core';
 import { z } from 'zod';
-import type {
-  AccountRow,
-  AccountStatus,
-  MemberRow,
-  MembershipTier,
-  NewMemberRow,
-} from '../../db/schema.js';
+import type { AccountRow, MemberRow, NewMemberRow } from '../../db/schema.js';
+import type { GqlAccountStatus } from '../../generated/graphql.js';
 import type { MembersRepository } from '../../repository/members.repository.js';
 import type { MembersEventPublisher } from '../../events.js';
 import { addressInputSchema } from '../../domain/address.js';
+import { STATUS_FROM_GRAPHQL } from './member.enums.js';
 
 const updateProfileSchema = z.object({
   displayName: z.string().trim().min(1).max(200).optional(),
@@ -54,9 +50,9 @@ export class MemberService {
     first?: number | null;
     after?: string | null;
     search?: string | null;
-    status?: string | null;
+    status?: GqlAccountStatus | null;
   }) {
-    const status = args.status ? (args.status.toLowerCase() as AccountStatus) : null;
+    const status = args.status ? STATUS_FROM_GRAPHQL[args.status] : null;
     return paginate(args, (page) =>
       this.repository.listMembers({ ...page, search: args.search, status }),
     );
@@ -109,7 +105,7 @@ export class MemberService {
     }
 
     const account = await this.repository.updateAccount(data.accountId, {
-      status: data.status.toLowerCase() as AccountStatus,
+      status: STATUS_FROM_GRAPHQL[data.status],
     });
     if (!account) throw Errors.notFound('Account', data.accountId);
 
@@ -151,10 +147,5 @@ export class MemberService {
     const account = await this.repository.findAccountById(member.id);
     if (account) await this.events.memberUpdated(account, member);
     return member;
-  }
-
-  /** Used by the mapper layer to keep enum conversion in one place. */
-  static tierToGraphQL(tier: MembershipTier): string {
-    return tier.toUpperCase();
   }
 }
