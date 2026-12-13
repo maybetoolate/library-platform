@@ -5,7 +5,14 @@
  * business rules live in `CirculationService`. Federation entity references are
  * resolved through per-request loaders to avoid N+1 queries.
  */
-import { Errors, isStaff, requireAuth, requireRole, requireVerified } from '@lib/core';
+import {
+  Errors,
+  isStaff,
+  requireAuth,
+  requireRole,
+  requireStaff,
+  requireVerified,
+} from '@lib/core';
 import type { AuthUser, PageArgs } from '@lib/core';
 import type { CirculationContext } from '../../context.js';
 import type { CopyRow, FineRow, HoldRow, LoanRow } from '../../db/schema.js';
@@ -264,7 +271,7 @@ export const circulationResolvers = {
 
   Mutation: {
     addCopy: (_parent: unknown, args: { input: AddCopyInput }, context: CirculationContext) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.circulation.addCopy(args.input);
     },
 
@@ -273,12 +280,12 @@ export const circulationResolvers = {
       args: { id: string; input: UpdateCopyInput },
       context: CirculationContext,
     ) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.circulation.updateCopy(args.id, args.input);
     },
 
     deleteCopy: (_parent: unknown, args: { id: string }, context: CirculationContext) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.circulation.deleteCopy(args.id);
     },
 
@@ -327,7 +334,7 @@ export const circulationResolvers = {
     },
 
     payFine: (_parent: unknown, args: { fineId: string }, context: CirculationContext) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.circulation.payFine(args.fineId);
     },
 
@@ -336,7 +343,7 @@ export const circulationResolvers = {
       args: { fineId: string; notes?: string | null },
       context: CirculationContext,
     ) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.circulation.waiveFine(args.fineId, args.notes);
     },
   },

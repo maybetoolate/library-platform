@@ -1,7 +1,7 @@
 /**
  * Member and authentication resolvers.
  */
-import { requireAuth, requireRole, isStaff, Errors } from '@lib/core';
+import { requireAuth, requireRole, requireStaff, isStaff, Errors } from '@lib/core';
 import type { MembersContext } from '../../context.js';
 import type { AccountRow, MemberRow } from '../../db/schema.js';
 import type { RegisterMemberInput } from '../../auth/auth.service.js';
@@ -60,7 +60,7 @@ export const memberResolvers = {
       },
       context: MembersContext,
     ) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.member.list(args);
     },
   },
@@ -112,7 +112,7 @@ export const memberResolvers = {
     },
 
     setAccountStatus: (_parent: unknown, args: SetAccountStatusInput, context: MembersContext) => {
-      const user = requireRole(context, 'LIBRARIAN', 'ADMIN');
+      const user = requireStaff(context);
       return context.services.member.setAccountStatus(user, args);
     },
 

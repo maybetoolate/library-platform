@@ -1,6 +1,8 @@
 /**
  * Members subgraph SDL.
  */
+import { connectionTypeDefs } from '@lib/core';
+
 export const membersTypeDefs = /* GraphQL */ `
   enum AccountRole {
     MEMBER
@@ -97,16 +99,7 @@ export const membersTypeDefs = /* GraphQL */ `
     address: AddressInput
   }
 
-  type MemberEdge {
-    cursor: String!
-    node: Member!
-  }
-
-  type MemberConnection {
-    edges: [MemberEdge!]!
-    pageInfo: PageInfo!
-    totalCount: Int!
-  }
+  ${connectionTypeDefs('Member')}
 
   extend type Query {
     "The authenticated account."

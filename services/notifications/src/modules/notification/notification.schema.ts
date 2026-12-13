@@ -1,6 +1,8 @@
 /**
  * Notifications subgraph SDL.
  */
+import { connectionTypeDefs } from '@lib/core';
+
 export const notificationsTypeDefs = /* GraphQL */ `
   enum NotificationChannel {
     EMAIL
@@ -40,16 +42,7 @@ export const notificationsTypeDefs = /* GraphQL */ `
     updatedAt: DateTime
   }
 
-  type NotificationEdge {
-    cursor: String!
-    node: Notification!
-  }
-
-  type NotificationConnection {
-    edges: [NotificationEdge!]!
-    pageInfo: PageInfo!
-    totalCount: Int!
-  }
+  ${connectionTypeDefs('Notification')}
 
   input NotificationFilterInput {
     recipientAccountId: ID

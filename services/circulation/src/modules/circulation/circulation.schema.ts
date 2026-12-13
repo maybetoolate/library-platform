@@ -5,6 +5,8 @@
  * contributes copy, loan, hold and fine fields. IDs cross service boundaries,
  * never rows, which keeps the subgraphs independently deployable.
  */
+import { connectionTypeDefs } from '@lib/core';
+
 export const circulationTypeDefs = /* GraphQL */ `
   enum CopyStatus {
     AVAILABLE
@@ -140,49 +142,10 @@ export const circulationTypeDefs = /* GraphQL */ `
     updatedAt: DateTime!
   }
 
-  type CopyEdge {
-    cursor: String!
-    node: Copy!
-  }
-
-  type CopyConnection {
-    edges: [CopyEdge!]!
-    pageInfo: PageInfo!
-    totalCount: Int!
-  }
-
-  type LoanEdge {
-    cursor: String!
-    node: Loan!
-  }
-
-  type LoanConnection {
-    edges: [LoanEdge!]!
-    pageInfo: PageInfo!
-    totalCount: Int!
-  }
-
-  type HoldEdge {
-    cursor: String!
-    node: Hold!
-  }
-
-  type HoldConnection {
-    edges: [HoldEdge!]!
-    pageInfo: PageInfo!
-    totalCount: Int!
-  }
-
-  type FineEdge {
-    cursor: String!
-    node: Fine!
-  }
-
-  type FineConnection {
-    edges: [FineEdge!]!
-    pageInfo: PageInfo!
-    totalCount: Int!
-  }
+  ${connectionTypeDefs('Copy')}
+  ${connectionTypeDefs('Loan')}
+  ${connectionTypeDefs('Hold')}
+  ${connectionTypeDefs('Fine')}
 
   type ReturnLoanPayload {
     loan: Loan!
