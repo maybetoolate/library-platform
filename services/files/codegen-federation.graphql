@@ -1,0 +1,10 @@
+# Federation entity metadata for GraphQL Code Generator.
+#
+# docs/api/schema.graphql is the client-facing supergraph and deliberately
+# omits federation internals. The files service owns FileAsset, so this overlay
+# tells codegen that the type has a resolvable @key. Keep it in sync with the
+# @key types in src/modules/**/*.schema.ts.
+directive @key(fields: _FieldSet!) repeatable on OBJECT | INTERFACE
+scalar _FieldSet
+
+extend type FileAsset @key(fields: "id")
