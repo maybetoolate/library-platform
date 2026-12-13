@@ -38,12 +38,23 @@ echo "==> Starting infrastructure containers"
 $COMPOSE up -d postgres redis rabbitmq garage
 
 echo "==> Waiting for Postgres"
-for _ in $(seq 1 60); do
-  if $COMPOSE exec -T postgres sh -c 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"' >/dev/null 2>&1; then
+# `pg_isready` alone is not enough on a fresh volume: the entrypoint starts a
+# temporary server to run init scripts, then restarts it, so readiness can
+# appear and disappear. Require a real authenticated query to succeed, and
+# retry the whole window instead of silently proceeding.
+POSTGRES_READY=0
+for _ in $(seq 1 90); do
+  if $COMPOSE exec -T postgres sh -c \
+    'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT 1"' >/dev/null 2>&1; then
+    POSTGRES_READY=1
     break
   fi
   sleep 1
 done
+if [ "$POSTGRES_READY" != "1" ]; then
+  echo "Postgres did not become ready. Check 'docker compose logs postgres'." >&2
+  exit 1
+fi
 
 # `infra/postgres/init.sh` provisions roles and databases on first boot. This
 # loop is a safety net for volumes created before that script existed.
