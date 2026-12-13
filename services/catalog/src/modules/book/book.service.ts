@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { parseIsbn13 } from '../../domain/isbn.js';
 import { bookCacheKey } from '../../lib/cache-keys.js';
 import { withDatabaseErrors } from '../../lib/db-errors.js';
+import { defined } from '../../lib/patch.js';
 import { MAX_YEAR } from '../../lib/schemas.js';
 import type { BookRow, NewBookRow } from '../../db/schema.js';
 import type { GqlAuthorRole } from '../../generated/graphql.js';
@@ -90,21 +91,16 @@ export class BookService {
 
   async update(id: string, input: UpdateBookInput): Promise<BookRow> {
     const data = parseInput(updateBookSchema, input);
-    const values: Partial<NewBookRow> = {};
+    const { authors, genreIds, isbn13, ...fields } = data;
+    const values = defined({
+      ...fields,
+      isbn13: isbn13 === undefined ? undefined : isbn13 ? parseIsbn13(isbn13) : null,
+    });
 
-    if (data.title !== undefined) values.title = data.title;
-    if (data.subtitle !== undefined) values.subtitle = data.subtitle ?? null;
-    if (data.isbn13 !== undefined) values.isbn13 = data.isbn13 ? parseIsbn13(data.isbn13) : null;
-    if (data.description !== undefined) values.description = data.description ?? null;
-    if (data.language !== undefined) values.language = data.language;
-    if (data.publishedYear !== undefined) values.publishedYear = data.publishedYear ?? null;
-    if (data.pageCount !== undefined) values.pageCount = data.pageCount ?? null;
-    if (data.publisherId !== undefined) values.publisherId = data.publisherId ?? null;
-
-    const authorLinks = data.authors ? this.toAuthorLinks(data.authors) : undefined;
+    const authorLinks = authors ? this.toAuthorLinks(authors) : undefined;
 
     const book = await withDatabaseErrors(() =>
-      this.repository.update(id, values, authorLinks, data.genreIds),
+      this.repository.update(id, values, authorLinks, genreIds),
     );
 
     if (!book) throw Errors.notFound('Book', id);

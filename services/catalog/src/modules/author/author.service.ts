@@ -4,8 +4,9 @@
 import { Errors, paginate, parseInput, type PageArgs } from '@lib/core';
 import { z } from 'zod';
 import { withDatabaseErrors } from '../../lib/db-errors.js';
+import { defined } from '../../lib/patch.js';
 import { MAX_YEAR, countryCode } from '../../lib/schemas.js';
-import type { AuthorRow, NewAuthorRow } from '../../db/schema.js';
+import type { AuthorRow } from '../../db/schema.js';
 import type { AuthorRepository } from './author.repository.js';
 
 const createAuthorSchema = z.object({
@@ -46,12 +47,12 @@ export class AuthorService {
 
   async update(id: string, input: UpdateAuthorInput): Promise<AuthorRow> {
     const data = parseInput(updateAuthorSchema, input);
-    const values: Partial<NewAuthorRow> = {};
-
-    if (data.name !== undefined) values.name = data.name;
-    if (data.bio !== undefined) values.bio = data.bio ?? null;
-    if (data.birthYear !== undefined) values.birthYear = data.birthYear ?? null;
-    if (data.nationality !== undefined) values.nationality = data.nationality ?? null;
+    const values = defined({
+      name: data.name,
+      bio: data.bio,
+      birthYear: data.birthYear,
+      nationality: data.nationality,
+    });
 
     const author = await withDatabaseErrors(() => this.repository.update(id, values));
     if (!author) throw Errors.notFound('Author', id);

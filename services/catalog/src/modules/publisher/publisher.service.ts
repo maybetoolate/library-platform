@@ -4,8 +4,9 @@
 import { Errors, paginate, parseInput, type PageArgs } from '@lib/core';
 import { z } from 'zod';
 import { withDatabaseErrors } from '../../lib/db-errors.js';
+import { defined } from '../../lib/patch.js';
 import { countryCode } from '../../lib/schemas.js';
-import type { NewPublisherRow, PublisherRow } from '../../db/schema.js';
+import type { PublisherRow } from '../../db/schema.js';
 import type { PublisherRepository } from './publisher.repository.js';
 
 const createPublisherSchema = z.object({
@@ -44,11 +45,11 @@ export class PublisherService {
 
   async update(id: string, input: UpdatePublisherInput): Promise<PublisherRow> {
     const data = parseInput(updatePublisherSchema, input);
-    const values: Partial<NewPublisherRow> = {};
-
-    if (data.name !== undefined) values.name = data.name;
-    if (data.website !== undefined) values.website = data.website ?? null;
-    if (data.country !== undefined) values.country = data.country ?? null;
+    const values = defined({
+      name: data.name,
+      website: data.website,
+      country: data.country,
+    });
 
     const publisher = await withDatabaseErrors(() => this.repository.update(id, values));
     if (!publisher) throw Errors.notFound('Publisher', id);

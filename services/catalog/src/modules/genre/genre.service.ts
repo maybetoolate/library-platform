@@ -4,8 +4,9 @@
 import { Errors, parseInput } from '@lib/core';
 import { z } from 'zod';
 import { withDatabaseErrors } from '../../lib/db-errors.js';
+import { defined } from '../../lib/patch.js';
 import { slugify } from '../../lib/slug.js';
-import type { GenreRow, NewGenreRow } from '../../db/schema.js';
+import type { GenreRow } from '../../db/schema.js';
 import type { GenreRepository } from './genre.repository.js';
 
 const createGenreSchema = z.object({
@@ -47,11 +48,11 @@ export class GenreService {
 
   async update(id: string, input: UpdateGenreInput): Promise<GenreRow> {
     const data = parseInput(updateGenreSchema, input);
-    const values: Partial<NewGenreRow> = {};
-
-    if (data.name !== undefined) values.name = data.name;
-    if (data.slug !== undefined && data.slug !== null) values.slug = slugify(data.slug);
-    if (data.description !== undefined) values.description = data.description ?? null;
+    const values = defined({
+      name: data.name,
+      slug: data.slug == null ? undefined : slugify(data.slug),
+      description: data.description,
+    });
 
     const genre = await withDatabaseErrors(() => this.repository.update(id, values));
     if (!genre) throw Errors.notFound('Genre', id);
