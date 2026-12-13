@@ -1,7 +1,7 @@
 /**
  * Member and authentication resolvers.
  */
-import { requireAuth, requireRole, requireStaff, isStaff, Errors } from '@lib/core';
+import { Errors, requireAuth, requireRole, requireSelfOrRole, requireStaff } from '@lib/core';
 import type { MembersContext } from '../../context.js';
 import type {
   AccountRole,
@@ -35,19 +35,7 @@ const TIER_TO_GRAPHQL = {
   premium: 'PREMIUM',
 } satisfies Record<MembershipTier, GqlMembershipTier>;
 
-function assertCanReadAccount(
-  context: MembersContext,
-  accountId: string,
-  options: { allowService: boolean },
-): void {
-  const user = requireAuth(context);
-  if (user.accountId === accountId) return;
-  if (isStaff(user)) return;
-  // Trusted services need the circulation projection (`member`), not arbitrary
-  // account lookups or contact details.
-  if (user.role === 'SERVICE' && options.allowService) return;
-  throw Errors.forbidden();
-}
+const STAFF_ROLES = ['LIBRARIAN', 'ADMIN'] as const;
 
 /** Contact details are never exposed to service tokens. */
 function assertNotService(context: MembersContext): void {
@@ -65,12 +53,14 @@ export const memberResolvers = {
     },
 
     account: (_parent, args, context) => {
-      assertCanReadAccount(context, args.id, { allowService: false });
+      requireSelfOrRole(context, args.id, ...STAFF_ROLES);
       return context.services.member.findAccount(args.id);
     },
 
     member: (_parent, args, context) => {
-      assertCanReadAccount(context, args.id, { allowService: true });
+      // Trusted services need the circulation projection (`member`), not
+      // arbitrary account lookups or contact details.
+      requireSelfOrRole(context, args.id, ...STAFF_ROLES, 'SERVICE');
       return context.services.member.findMember(args.id);
     },
 

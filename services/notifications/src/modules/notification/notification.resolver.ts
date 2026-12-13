@@ -1,7 +1,7 @@
 /**
  * Notification resolvers.
  */
-import { Errors, isStaff, requireAuth, requireStaffOrService } from '@lib/core';
+import { requireAuth, requireSelfOrRole, requireStaffOrService } from '@lib/core';
 import type { NotificationsContext } from '../../context.js';
 import type { NotificationChannel, NotificationRow, NotificationStatus } from '../../db/schema.js';
 import type {
@@ -30,10 +30,10 @@ const CHANNEL_TO_GRAPHQL = {
   in_app: 'IN_APP',
 } satisfies Record<NotificationChannel, GqlNotificationChannel>;
 
+const STAFF_OR_SERVICE = ['LIBRARIAN', 'ADMIN', 'SERVICE'] as const;
+
 function assertSelfOrStaff(context: NotificationsContext, accountId: string): void {
-  const user = requireAuth(context);
-  if (user.accountId === accountId || isStaff(user) || user.role === 'SERVICE') return;
-  throw Errors.forbidden();
+  requireSelfOrRole(context, accountId, ...STAFF_OR_SERVICE);
 }
 
 export const notificationResolvers = {

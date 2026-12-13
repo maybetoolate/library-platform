@@ -9,11 +9,11 @@ import {
   Errors,
   isStaff,
   requireAuth,
+  requireSelfOrRole,
   requireStaff,
   requireStaffOrService,
   requireVerified,
 } from '@lib/core';
-import type { AuthUser } from '@lib/core';
 import type { CirculationContext } from '../../context.js';
 import type { CopyRow, FineRow, HoldRow, LoanRow } from '../../db/schema.js';
 import type {
@@ -86,6 +86,8 @@ function toFineFilter(
   };
 }
 
+const STAFF_OR_SERVICE = ['LIBRARIAN', 'ADMIN', 'SERVICE'] as const;
+
 /**
  * Resolves the member a checkout applies to. Members can only borrow for
  * themselves; staff and internal services must name the member explicitly.
@@ -109,12 +111,8 @@ function resolveBorrower(
   return requested;
 }
 
-function assertSelfOrStaff(context: CirculationContext, memberId: string): AuthUser {
-  const user = requireAuth(context);
-  if (user.accountId !== memberId && !isStaff(user) && user.role !== 'SERVICE') {
-    throw Errors.forbidden();
-  }
-  return user;
+function assertSelfOrStaff(context: CirculationContext, memberId: string): void {
+  requireSelfOrRole(context, memberId, ...STAFF_OR_SERVICE);
 }
 
 export const circulationResolvers = {
