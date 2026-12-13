@@ -7,12 +7,13 @@
  */
 import {
   Errors,
-  isStaff,
+  isStaffOrService,
   requireAuth,
   requireSelfOrRole,
   requireStaff,
   requireStaffOrService,
   requireVerified,
+  STAFF_OR_SERVICE_ROLES,
 } from '@lib/core';
 import type { CirculationContext } from '../../context.js';
 import type { CopyRow, FineRow, HoldRow, LoanRow } from '../../db/schema.js';
@@ -86,8 +87,6 @@ function toFineFilter(
   };
 }
 
-const STAFF_OR_SERVICE = ['LIBRARIAN', 'ADMIN', 'SERVICE'] as const;
-
 /**
  * Resolves the member a checkout applies to. Members can only borrow for
  * themselves; staff and internal services must name the member explicitly.
@@ -112,7 +111,7 @@ function resolveBorrower(
 }
 
 function assertSelfOrStaff(context: CirculationContext, memberId: string): void {
-  requireSelfOrRole(context, memberId, ...STAFF_OR_SERVICE);
+  requireSelfOrRole(context, memberId, ...STAFF_OR_SERVICE_ROLES);
 }
 
 export const circulationResolvers = {
@@ -242,7 +241,7 @@ export const circulationResolvers = {
         const loan = await context.services.circulation.findLoan(args.input.loanId);
         if (!loan) throw Errors.notFound('Loan', args.input.loanId);
         assertSelfOrStaff(context, loan.memberId);
-      } else if (!isStaff(user) && user.role !== 'SERVICE') {
+      } else if (!isStaffOrService(user)) {
         throw Errors.forbidden('Staff assistance is required to return a copy by barcode');
       }
 

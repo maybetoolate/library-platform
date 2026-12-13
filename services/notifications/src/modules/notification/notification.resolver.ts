@@ -1,7 +1,12 @@
 /**
  * Notification resolvers.
  */
-import { requireAuth, requireSelfOrRole, requireStaffOrService } from '@lib/core';
+import {
+  requireAuth,
+  requireSelfOrRole,
+  requireStaffOrService,
+  STAFF_OR_SERVICE_ROLES,
+} from '@lib/core';
 import type { NotificationsContext } from '../../context.js';
 import type { NotificationRow } from '../../db/schema.js';
 import type { GqlResolvers } from '../../generated/graphql.js';
@@ -12,10 +17,8 @@ import {
 } from './notification.enums.js';
 import type { MemberReference } from './notification.types.js';
 
-const STAFF_OR_SERVICE = ['LIBRARIAN', 'ADMIN', 'SERVICE'] as const;
-
 function assertSelfOrStaff(context: NotificationsContext, accountId: string): void {
-  requireSelfOrRole(context, accountId, ...STAFF_OR_SERVICE);
+  requireSelfOrRole(context, accountId, ...STAFF_OR_SERVICE_ROLES);
 }
 
 export const notificationResolvers = {

@@ -13,6 +13,12 @@ export interface AuthContextLike {
   auth: AuthUser | null;
 }
 
+/** Staff roles, in the order used by `requireStaff()`. */
+export const STAFF_ROLES = ['LIBRARIAN', 'ADMIN'] as const;
+
+/** Staff plus inter-service callers. */
+export const STAFF_OR_SERVICE_ROLES = [...STAFF_ROLES, 'SERVICE'] as const;
+
 /** Requires any authenticated principal. */
 export function requireAuth(context: AuthContextLike): AuthUser {
   if (!context.auth) throw Errors.unauthenticated();
@@ -60,12 +66,17 @@ export function isStaff(user: AuthUser): boolean {
   return user.role === 'LIBRARIAN' || user.role === 'ADMIN';
 }
 
+/** True when the principal is staff or an inter-service caller. */
+export function isStaffOrService(user: AuthUser): boolean {
+  return isStaff(user) || user.role === 'SERVICE';
+}
+
 /** Requires a staff principal (librarian or admin). */
 export function requireStaff(context: AuthContextLike): AuthUser {
-  return requireRole(context, 'LIBRARIAN', 'ADMIN');
+  return requireRole(context, ...STAFF_ROLES);
 }
 
 /** Requires a staff principal or an inter-service caller. */
 export function requireStaffOrService(context: AuthContextLike): AuthUser {
-  return requireRole(context, 'LIBRARIAN', 'ADMIN', 'SERVICE');
+  return requireRole(context, ...STAFF_OR_SERVICE_ROLES);
 }

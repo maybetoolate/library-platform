@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   isStaff,
+  isStaffOrService,
   requireAuth,
   requireRole,
   requireSelfOrRole,
   requireStaff,
   requireStaffOrService,
   requireVerified,
+  STAFF_OR_SERVICE_ROLES,
+  STAFF_ROLES,
 } from './guards.js';
 import type { AuthUser } from './jwt.js';
 
@@ -58,6 +61,17 @@ describe('auth guards', () => {
     expect(isStaff(librarian)).toBe(true);
     expect(isStaff(member)).toBe(false);
     expect(isStaff(service)).toBe(false);
+  });
+
+  it('recognizes staff or service callers', () => {
+    expect(isStaffOrService(librarian)).toBe(true);
+    expect(isStaffOrService(service)).toBe(true);
+    expect(isStaffOrService(member)).toBe(false);
+  });
+
+  it('exposes the role groups used by resolvers', () => {
+    expect(STAFF_ROLES).toEqual(['LIBRARIAN', 'ADMIN']);
+    expect(STAFF_OR_SERVICE_ROLES).toEqual(['LIBRARIAN', 'ADMIN', 'SERVICE']);
   });
 
   it('requires staff', () => {

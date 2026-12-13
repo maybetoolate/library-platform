@@ -1,13 +1,18 @@
 /**
  * Member and authentication resolvers.
  */
-import { Errors, requireAuth, requireRole, requireSelfOrRole, requireStaff } from '@lib/core';
+import {
+  Errors,
+  requireAuth,
+  requireRole,
+  requireSelfOrRole,
+  requireStaff,
+  STAFF_ROLES,
+} from '@lib/core';
 import type { MembersContext } from '../../context.js';
 import type { AccountRow, MemberRow } from '../../db/schema.js';
 import type { GqlResolvers } from '../../generated/graphql.js';
 import { ROLE_TO_GRAPHQL, STATUS_TO_GRAPHQL, TIER_TO_GRAPHQL } from './member.enums.js';
-
-const STAFF_ROLES = ['LIBRARIAN', 'ADMIN'] as const;
 
 /** Contact details are never exposed to service tokens. */
 function assertNotService(context: MembersContext): void {
