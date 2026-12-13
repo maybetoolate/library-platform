@@ -38,14 +38,15 @@ echo "==> Starting infrastructure containers"
 $COMPOSE up -d postgres redis rabbitmq garage
 
 echo "==> Waiting for Postgres"
-# `pg_isready` alone is not enough on a fresh volume: the entrypoint starts a
-# temporary server to run init scripts, then restarts it, so readiness can
-# appear and disappear. Require a real authenticated query to succeed, and
-# retry the whole window instead of silently proceeding.
+# A fresh volume is deceptive: the entrypoint starts a temporary server on the
+# Unix socket to run init scripts, then shuts it down and starts the real one.
+# `pg_isready` and socket connections therefore succeed during initialization
+# and then fail mid-query. The temporary server sets `listen_addresses=''`, so
+# requiring a TCP connection is a reliable "initialization is over" signal.
 POSTGRES_READY=0
 for _ in $(seq 1 90); do
   if $COMPOSE exec -T postgres sh -c \
-    'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT 1"' >/dev/null 2>&1; then
+    'psql -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT 1"' >/dev/null 2>&1; then
     POSTGRES_READY=1
     break
   fi
