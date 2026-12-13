@@ -9,7 +9,7 @@
 import {
   DAY_MS,
   Errors,
-  isStaff,
+  isStaffOrService,
   MINUTE_MS,
   paginate,
   parseInput,
@@ -57,6 +57,14 @@ const preferencesSchema = z.object({
 });
 
 export type UpdatePreferencesInput = z.infer<typeof preferencesSchema>;
+
+/** New members receive every notification category by email. */
+const DEFAULT_PREFERENCES = {
+  emailEnabled: true,
+  loanReminders: true,
+  holdAlerts: true,
+  fineAlerts: true,
+} as const;
 
 export interface NotificationsServiceDeps {
   repository: NotificationsRepository;
@@ -214,11 +222,7 @@ export class NotificationsService {
   async markRead(actor: AuthUser, notificationId: string): Promise<NotificationRow> {
     const notification = await this.repository.findById(notificationId);
     if (!notification) throw Errors.notFound('Notification', notificationId);
-    if (
-      notification.recipientAccountId !== actor.accountId &&
-      !isStaff(actor) &&
-      actor.role !== 'SERVICE'
-    ) {
+    if (notification.recipientAccountId !== actor.accountId && !isStaffOrService(actor)) {
       throw Errors.forbidden();
     }
 
@@ -247,10 +251,7 @@ export class NotificationsService {
 
     return {
       memberId,
-      emailEnabled: true,
-      loanReminders: true,
-      holdAlerts: true,
-      fineAlerts: true,
+      ...DEFAULT_PREFERENCES,
       updatedAt: null,
     };
   }
@@ -263,10 +264,11 @@ export class NotificationsService {
     const existing = await this.repository.getPreferences(memberId);
 
     const row: NotificationPreferencesRow = await this.repository.upsertPreferences(memberId, {
-      emailEnabled: data.emailEnabled ?? existing?.emailEnabled ?? true,
-      loanReminders: data.loanReminders ?? existing?.loanReminders ?? true,
-      holdAlerts: data.holdAlerts ?? existing?.holdAlerts ?? true,
-      fineAlerts: data.fineAlerts ?? existing?.fineAlerts ?? true,
+      emailEnabled: data.emailEnabled ?? existing?.emailEnabled ?? DEFAULT_PREFERENCES.emailEnabled,
+      loanReminders:
+        data.loanReminders ?? existing?.loanReminders ?? DEFAULT_PREFERENCES.loanReminders,
+      holdAlerts: data.holdAlerts ?? existing?.holdAlerts ?? DEFAULT_PREFERENCES.holdAlerts,
+      fineAlerts: data.fineAlerts ?? existing?.fineAlerts ?? DEFAULT_PREFERENCES.fineAlerts,
     });
 
     return row;
