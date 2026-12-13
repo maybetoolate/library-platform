@@ -3,7 +3,7 @@
  */
 import { and, eq, lt, sql, type SQL } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
-import { listByIds, listKeysetPage } from '@lib/db';
+import { listByIds, listKeysetPage, requireRow } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   fileAssets,
@@ -51,8 +51,7 @@ export class FilesRepository {
 
   async create(values: NewFileAssetRow): Promise<FileAssetRow> {
     const [row] = await this.db.insert(fileAssets).values(values).returning();
-    if (!row) throw new Error('File insert returned no row');
-    return row;
+    return requireRow(row, 'File insert');
   }
 
   async update(id: string, values: Partial<NewFileAssetRow>): Promise<FileAssetRow | null> {

@@ -3,6 +3,7 @@
  */
 import { eq } from 'drizzle-orm';
 import { firstOrNull, type PageQuery, type PageResult } from '@lib/core';
+import { requireRow } from '@lib/db';
 import type { Db } from '../../db/client.js';
 import { listByName } from '../../lib/repository.js';
 import { authors, type AuthorRow, type NewAuthorRow } from '../../db/schema.js';
@@ -20,8 +21,7 @@ export class AuthorRepository {
 
   async create(values: NewAuthorRow): Promise<AuthorRow> {
     const [row] = await this.db.insert(authors).values(values).returning();
-    if (!row) throw new Error('Author insert returned no row');
-    return row;
+    return requireRow(row, 'Author insert');
   }
 
   async update(id: string, values: Partial<NewAuthorRow>): Promise<AuthorRow | null> {

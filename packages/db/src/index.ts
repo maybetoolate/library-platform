@@ -10,3 +10,4 @@ export * from './columns.js';
 export * from './migrations.js';
 export * from './keyset.js';
 export * from './lookup.js';
+export * from './mutations.js';

@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { and, count, eq, ilike, or, type SQL } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
-import { listByIds, keysetOrder, keysetPredicate } from '@lib/db';
+import { listByIds, keysetOrder, keysetPredicate, requireRow } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   accounts,
@@ -77,7 +77,7 @@ export class MembersRepository {
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       try {
         return await this.db.transaction(async (tx) => {
-          const [account] = await tx
+          const [insertedAccount] = await tx
             .insert(accounts)
             .values({
               email: input.email,
@@ -86,9 +86,9 @@ export class MembersRepository {
               role: 'member',
             })
             .returning();
-          if (!account) throw new Error('Account insert returned no row');
+          const account = requireRow(insertedAccount, 'Account insert');
 
-          const [member] = await tx
+          const [insertedMember] = await tx
             .insert(members)
             .values({
               id: account.id,
@@ -105,7 +105,7 @@ export class MembersRepository {
               maxHolds: limits.maxHolds,
             })
             .returning();
-          if (!member) throw new Error('Member insert returned no row');
+          const member = requireRow(insertedMember, 'Member insert');
 
           return { account, member };
         });
@@ -122,8 +122,7 @@ export class MembersRepository {
 
   async createStaffAccount(values: NewAccountRow): Promise<AccountRow> {
     const [row] = await this.db.insert(accounts).values(values).returning();
-    if (!row) throw new Error('Account insert returned no row');
-    return row;
+    return requireRow(row, 'Account insert');
   }
 
   async updateAccount(id: string, values: Partial<NewAccountRow>): Promise<AccountRow | null> {

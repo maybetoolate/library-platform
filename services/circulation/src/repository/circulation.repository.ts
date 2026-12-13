@@ -23,7 +23,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { groupBy, firstOrNull } from '@lib/core';
-import { listByIds, listKeysetPage } from '@lib/db';
+import { listByIds, listKeysetPage, requireRow } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   copies,
@@ -215,8 +215,7 @@ export class CirculationRepository {
 
   async createCopy(values: NewCopyRow): Promise<CopyRow> {
     const [row] = await this.db.insert(copies).values(values).returning();
-    if (!row) throw new Error('Copy insert returned no row');
-    return row;
+    return requireRow(row, 'Copy insert');
   }
 
   async updateCopy(id: string, values: Partial<NewCopyRow>): Promise<CopyRow | null> {
@@ -308,8 +307,7 @@ export class CirculationRepository {
         },
       })
       .returning();
-    if (!row) throw new Error('Member snapshot upsert returned no row');
-    return row;
+    return requireRow(row, 'Member snapshot upsert');
   }
 
   async updateMemberSnapshotStatus(
@@ -537,8 +535,8 @@ export class CirculationRepository {
         }
       }
 
-      const [loan] = await tx.insert(loans).values(input.values).returning();
-      if (!loan) throw new Error('Loan insert returned no row');
+      const [inserted] = await tx.insert(loans).values(input.values).returning();
+      const loan = requireRow(inserted, 'Loan insert');
 
       if (input.fulfillHoldId) {
         await tx
@@ -601,14 +599,16 @@ export class CirculationRepository {
       );
       if (!loan) return null;
 
-      const copy = await firstOrNull(
-        tx
-          .update(copies)
-          .set({ status: 'available' })
-          .where(eq(copies.id, loan.copyId))
-          .returning(),
+      const copy = requireRow(
+        await firstOrNull(
+          tx
+            .update(copies)
+            .set({ status: 'available' })
+            .where(eq(copies.id, loan.copyId))
+            .returning(),
+        ),
+        'Copy update',
       );
-      if (!copy) throw new Error('Copy update returned no row');
 
       let fine: FineRow | null = null;
       if (input.fineCents > 0) {
@@ -711,8 +711,7 @@ export class CirculationRepository {
       }
 
       const [row] = await tx.insert(holds).values(values).returning();
-      if (!row) throw new Error('Hold insert returned no row');
-      return { outcome: 'created', hold: row } as const;
+      return { outcome: 'created', hold: requireRow(row, 'Hold insert') } as const;
     });
   }
 
@@ -912,8 +911,7 @@ export class CirculationRepository {
 
   async createFine(values: NewFineRow): Promise<FineRow> {
     const [row] = await this.db.insert(fines).values(values).returning();
-    if (!row) throw new Error('Fine insert returned no row');
-    return row;
+    return requireRow(row, 'Fine insert');
   }
 
   /**

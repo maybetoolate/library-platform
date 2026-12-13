@@ -6,7 +6,7 @@
  * pagination and transactions in one place.
  */
 import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import { keysetOrder, listByIds, listKeysetPage } from '@lib/db';
+import { keysetOrder, listByIds, listKeysetPage, requireRow } from '@lib/db';
 import { firstOrNull, groupBy, type PageQuery, type PageResult } from '@lib/core';
 import type { Db } from '../../db/client.js';
 import {
@@ -125,8 +125,8 @@ export class BookRepository {
     genreIds: string[],
   ): Promise<BookRow> {
     return this.db.transaction(async (tx) => {
-      const [book] = await tx.insert(books).values(values).returning();
-      if (!book) throw new Error('Book insert returned no row');
+      const [inserted] = await tx.insert(books).values(values).returning();
+      const book = requireRow(inserted, 'Book insert');
 
       if (authorLinks.length > 0) {
         await tx.insert(bookAuthors).values(authorLinkRows(book.id, authorLinks));

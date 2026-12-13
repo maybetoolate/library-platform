@@ -3,7 +3,7 @@
  */
 import { eq } from 'drizzle-orm';
 import { firstOrNull, type PageQuery, type PageResult } from '@lib/core';
-import { listByIds } from '@lib/db';
+import { listByIds, requireRow } from '@lib/db';
 import type { Db } from '../../db/client.js';
 import { listByName } from '../../lib/repository.js';
 import { publishers, type NewPublisherRow, type PublisherRow } from '../../db/schema.js';
@@ -25,8 +25,7 @@ export class PublisherRepository {
 
   async create(values: NewPublisherRow): Promise<PublisherRow> {
     const [row] = await this.db.insert(publishers).values(values).returning();
-    if (!row) throw new Error('Publisher insert returned no row');
-    return row;
+    return requireRow(row, 'Publisher insert');
   }
 
   async update(id: string, values: Partial<NewPublisherRow>): Promise<PublisherRow | null> {

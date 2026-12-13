@@ -3,7 +3,7 @@
  */
 import { and, count, eq, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
-import { listByIds, listKeysetPage } from '@lib/db';
+import { listByIds, listKeysetPage, requireRow } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   notificationPreferences,
@@ -43,8 +43,7 @@ export class NotificationsRepository {
 
   async create(values: NewNotificationRow): Promise<NotificationRow> {
     const [row] = await this.db.insert(notifications).values(values).returning();
-    if (!row) throw new Error('Notification insert returned no row');
-    return row;
+    return requireRow(row, 'Notification insert');
   }
 
   /**
@@ -173,8 +172,7 @@ export class NotificationsRepository {
         set: { ...values, updatedAt: new Date() },
       })
       .returning();
-    if (!row) throw new Error('Notification preferences upsert returned no row');
-    return row;
+    return requireRow(row, 'Notification preferences upsert');
   }
 
   async ping(): Promise<void> {

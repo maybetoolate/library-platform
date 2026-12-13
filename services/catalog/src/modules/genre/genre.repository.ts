@@ -3,6 +3,7 @@
  */
 import { eq } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
+import { requireRow } from '@lib/db';
 import type { Db } from '../../db/client.js';
 import { genres, type GenreRow, type NewGenreRow } from '../../db/schema.js';
 
@@ -23,8 +24,7 @@ export class GenreRepository {
 
   async create(values: NewGenreRow): Promise<GenreRow> {
     const [row] = await this.db.insert(genres).values(values).returning();
-    if (!row) throw new Error('Genre insert returned no row');
-    return row;
+    return requireRow(row, 'Genre insert');
   }
 
   async update(id: string, values: Partial<NewGenreRow>): Promise<GenreRow | null> {
