@@ -70,6 +70,16 @@ const config: CodegenConfig = {
         Member: '../db/schema.js#MemberRow',
       },
     }),
+
+    'services/notifications/src/generated/graphql.ts': subgraph({
+      federation: 'services/notifications/codegen-federation.graphql',
+      contextType: '../context.js#NotificationsContext',
+      mappers: {
+        Notification: '../db/schema.js#NotificationRow',
+        NotificationPreferences: '../service/notifications.service.js#NotificationPreferencesView',
+        Member: '../modules/notification/notification.types.js#MemberReference',
+      },
+    }),
   },
 };
 
