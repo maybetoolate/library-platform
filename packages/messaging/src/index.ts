@@ -6,5 +6,6 @@
  *   - BullMQ: internal, retryable work owned by a single service.
  */
 export * from './events.js';
+export * from './membership.js';
 export * from './rabbitmq.js';
 export * from './queues.js';

@@ -1,21 +1,16 @@
 /**
  * Membership tiers define borrowing entitlements.
  *
- * Limits are copied onto the member row at creation time so changing the policy
- * does not silently alter existing members; staff can override per member.
+ * The defaults live in `@lib/messaging` because circulation also projects the
+ * `member.registered` event, which carries a tier but not the limits.
  */
+import type { MembershipLimits } from '@lib/messaging';
+import { DEFAULT_MEMBERSHIP_LIMITS } from '@lib/messaging';
 import type { MembershipTier } from '../db/schema.js';
 
-export interface MemberLimits {
-  maxActiveLoans: number;
-  maxHolds: number;
-}
+export type MemberLimits = MembershipLimits;
 
-export const TIER_LIMITS: Record<MembershipTier, MemberLimits> = {
-  basic: { maxActiveLoans: 5, maxHolds: 3 },
-  student: { maxActiveLoans: 10, maxHolds: 5 },
-  premium: { maxActiveLoans: 20, maxHolds: 10 },
-};
+export const TIER_LIMITS: Record<MembershipTier, MemberLimits> = DEFAULT_MEMBERSHIP_LIMITS;
 
 export function limitsForTier(tier: MembershipTier): MemberLimits {
   return TIER_LIMITS[tier];

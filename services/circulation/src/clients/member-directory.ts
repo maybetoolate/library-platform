@@ -11,6 +11,7 @@
 import type { Logger, ServiceClient } from '@lib/core';
 import { Errors, SECOND_MS } from '@lib/core';
 import type { MembershipStatus, MembershipTier } from '@lib/messaging';
+import { defaultLimitsForTier } from '@lib/messaging';
 import type { CirculationRepository } from '../repository/circulation.repository.js';
 import type { MemberSnapshotRow, NewMemberSnapshotRow } from '../db/schema.js';
 
@@ -43,13 +44,6 @@ const MEMBER_QUERY = /* GraphQL */ `
     }
   }
 `;
-
-/** Mirrors the members service tier defaults for the `member.registered` event. */
-const TIER_LIMITS: Record<MembershipTier, { maxActiveLoans: number; maxHolds: number }> = {
-  basic: { maxActiveLoans: 5, maxHolds: 3 },
-  student: { maxActiveLoans: 10, maxHolds: 5 },
-  premium: { maxActiveLoans: 20, maxHolds: 10 },
-};
 
 const STATUS_MAP: Record<string, MembershipStatus> = {
   active: 'active',
@@ -180,7 +174,7 @@ export class MemberDirectory {
     membershipNumber: string;
     tier: MembershipTier;
   }): Promise<void> {
-    const limits = TIER_LIMITS[payload.tier];
+    const limits = defaultLimitsForTier(payload.tier);
     await this.options.repository.upsertMemberSnapshot({
       memberId: payload.memberId,
       email: payload.email,
