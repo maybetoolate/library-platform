@@ -4,10 +4,9 @@
 import type DataLoader from 'dataloader';
 import {
   createByIdLoader,
-  createContextBuilder,
+  createServiceContextFactory,
   type BaseContext,
   type Logger,
-  type RequestLike,
   type TokenConfig,
 } from '@lib/core';
 import type { AccountRow, MemberRow } from './db/schema.js';
@@ -37,25 +36,14 @@ export interface MembersContextDeps {
   tokenConfig: TokenConfig;
 }
 
-function createLoaders(repository: MembersRepository): MembersLoaders {
-  return {
-    accountById: createByIdLoader((ids) => repository.findAccountsByIds(ids)),
-    memberById: createByIdLoader((ids) => repository.findMembersByIds(ids)),
-  };
-}
-
 export function createMembersContextFactory(deps: MembersContextDeps) {
-  const buildBaseContext = createContextBuilder({
+  return createServiceContextFactory({
     logger: deps.logger,
     tokenConfig: deps.tokenConfig,
+    services: deps.services,
+    createLoaders: () => ({
+      accountById: createByIdLoader((ids) => deps.repository.findAccountsByIds(ids)),
+      memberById: createByIdLoader((ids) => deps.repository.findMembersByIds(ids)),
+    }),
   });
-
-  return async (request: RequestLike): Promise<MembersContext> => {
-    const base = await buildBaseContext(request);
-    return {
-      ...base,
-      services: deps.services,
-      loaders: createLoaders(deps.repository),
-    };
-  };
 }

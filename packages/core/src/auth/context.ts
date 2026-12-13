@@ -52,3 +52,32 @@ export function createContextBuilder(deps: { logger: Logger; tokenConfig: TokenC
     return { auth, requestId, logger };
   };
 }
+
+export interface ServiceContextOptions<TLoaders, TServices> {
+  logger: Logger;
+  tokenConfig: TokenConfig;
+  /** Process-wide service objects; safe to reuse across requests. */
+  services: TServices;
+  /** Per-request DataLoaders. Called once for every request. */
+  createLoaders: () => TLoaders;
+}
+
+/**
+ * Builds a subgraph context factory.
+ *
+ * Auth verification and the request-scoped logger are identical everywhere;
+ * each service only contributes its service objects and per-request loaders.
+ */
+export function createServiceContextFactory<TLoaders, TServices>(
+  deps: ServiceContextOptions<TLoaders, TServices>,
+): (request: RequestLike) => Promise<BaseContext & { loaders: TLoaders; services: TServices }> {
+  const buildBaseContext = createContextBuilder({
+    logger: deps.logger,
+    tokenConfig: deps.tokenConfig,
+  });
+
+  return async (request) => {
+    const base = await buildBaseContext(request);
+    return { ...base, loaders: deps.createLoaders(), services: deps.services };
+  };
+}

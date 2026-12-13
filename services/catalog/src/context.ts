@@ -2,11 +2,10 @@
  * Per-request catalog context.
  */
 import {
-  createContextBuilder,
+  createServiceContextFactory,
   type JsonCache,
   type BaseContext,
   type Logger,
-  type RequestLike,
   type TokenConfig,
 } from '@lib/core';
 import { db } from './db/client.js';
@@ -56,22 +55,18 @@ export function createCatalogContextFactory(deps: CatalogContextDeps) {
     genre: new GenreService(repositories.genre),
   };
 
-  const buildBaseContext = createContextBuilder({
+  const buildLoaders = () =>
+    createCatalogLoaders({
+      bookRepository: repositories.book,
+      publisherRepository: repositories.publisher,
+      cache: deps.cache,
+      cacheTtlSeconds: deps.bookCacheTtlSeconds,
+    });
+
+  return createServiceContextFactory({
     logger: deps.logger,
     tokenConfig: deps.tokenConfig,
+    services,
+    createLoaders: buildLoaders,
   });
-
-  return async (request: RequestLike): Promise<CatalogContext> => {
-    const base = await buildBaseContext(request);
-    return {
-      ...base,
-      services,
-      loaders: createCatalogLoaders({
-        bookRepository: repositories.book,
-        publisherRepository: repositories.publisher,
-        cache: deps.cache,
-        cacheTtlSeconds: deps.bookCacheTtlSeconds,
-      }),
-    };
-  };
 }

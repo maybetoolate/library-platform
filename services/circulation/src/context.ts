@@ -7,11 +7,10 @@
 import DataLoader from 'dataloader';
 import {
   createByIdLoader,
-  createContextBuilder,
   createGroupedLoader,
+  createServiceContextFactory,
   type BaseContext,
   type Logger,
-  type RequestLike,
   type TokenConfig,
 } from '@lib/core';
 import type {
@@ -77,17 +76,10 @@ function createLoaders(repository: CirculationRepository): CirculationLoaders {
 }
 
 export function createCirculationContextFactory(deps: CirculationContextDeps) {
-  const buildBaseContext = createContextBuilder({
+  return createServiceContextFactory({
     logger: deps.logger,
     tokenConfig: deps.tokenConfig,
+    services: deps.services,
+    createLoaders: () => createLoaders(deps.repository),
   });
-
-  return async (request: RequestLike): Promise<CirculationContext> => {
-    const base = await buildBaseContext(request);
-    return {
-      ...base,
-      services: deps.services,
-      loaders: createLoaders(deps.repository),
-    };
-  };
 }

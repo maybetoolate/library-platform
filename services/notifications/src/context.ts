@@ -4,10 +4,9 @@
 import type DataLoader from 'dataloader';
 import {
   createByIdLoader,
-  createContextBuilder,
+  createServiceContextFactory,
   type BaseContext,
   type Logger,
-  type RequestLike,
   type TokenConfig,
 } from '@lib/core';
 import type { NotificationRow } from './db/schema.js';
@@ -34,22 +33,13 @@ export interface NotificationsContextDeps {
   tokenConfig: TokenConfig;
 }
 
-function createLoaders(repository: NotificationsRepository): NotificationsLoaders {
-  return { notificationById: createByIdLoader((ids) => repository.findByIds(ids)) };
-}
-
 export function createNotificationsContextFactory(deps: NotificationsContextDeps) {
-  const buildBaseContext = createContextBuilder({
+  return createServiceContextFactory({
     logger: deps.logger,
     tokenConfig: deps.tokenConfig,
+    services: deps.services,
+    createLoaders: () => ({
+      notificationById: createByIdLoader((ids) => deps.repository.findByIds(ids)),
+    }),
   });
-
-  return async (request: RequestLike): Promise<NotificationsContext> => {
-    const base = await buildBaseContext(request);
-    return {
-      ...base,
-      services: deps.services,
-      loaders: createLoaders(deps.repository),
-    };
-  };
 }

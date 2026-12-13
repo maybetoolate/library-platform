@@ -4,10 +4,9 @@
 import type DataLoader from 'dataloader';
 import {
   createByIdLoader,
-  createContextBuilder,
+  createServiceContextFactory,
   type BaseContext,
   type Logger,
-  type RequestLike,
   type TokenConfig,
 } from '@lib/core';
 import type { FileAssetRow } from './db/schema.js';
@@ -34,22 +33,13 @@ export interface FilesContextDeps {
   tokenConfig: TokenConfig;
 }
 
-function createLoaders(repository: FilesRepository): FilesLoaders {
-  return { fileById: createByIdLoader((ids) => repository.findByIds(ids)) };
-}
-
 export function createFilesContextFactory(deps: FilesContextDeps) {
-  const buildBaseContext = createContextBuilder({
+  return createServiceContextFactory({
     logger: deps.logger,
     tokenConfig: deps.tokenConfig,
+    services: deps.services,
+    createLoaders: () => ({
+      fileById: createByIdLoader((ids) => deps.repository.findByIds(ids)),
+    }),
   });
-
-  return async (request: RequestLike): Promise<FilesContext> => {
-    const base = await buildBaseContext(request);
-    return {
-      ...base,
-      services: deps.services,
-      loaders: createLoaders(deps.repository),
-    };
-  };
 }
