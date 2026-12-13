@@ -1,9 +1,9 @@
 /**
  * File metadata persistence.
  */
-import { and, count, eq, inArray, lt, sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, lt, sql, type SQL } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
-import { keysetOrder, keysetPredicate } from '@lib/db';
+import { listKeysetPage } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   fileAssets,
@@ -47,17 +47,7 @@ export class FilesRepository {
     if (params.filter.status) filters.push(eq(fileAssets.status, params.filter.status));
 
     const where = filters.length > 0 ? and(...filters) : undefined;
-    const totalResult = await this.db.select({ value: count() }).from(fileAssets).where(where);
-    const keyset = keysetPredicate(fileAssets.createdAt, fileAssets.id, params.boundary);
-
-    const rows = await this.db
-      .select()
-      .from(fileAssets)
-      .where(keyset ? and(where, keyset) : where)
-      .orderBy(...keysetOrder(fileAssets.createdAt, fileAssets.id))
-      .limit(params.first + 1);
-
-    return { rows, totalCount: Number(totalResult[0]?.value ?? 0) };
+    return listKeysetPage(this.db, fileAssets, params, where);
   }
 
   async create(values: NewFileAssetRow): Promise<FileAssetRow> {

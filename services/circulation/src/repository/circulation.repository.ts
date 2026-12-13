@@ -23,7 +23,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { groupBy, firstOrNull } from '@lib/core';
-import { keysetOrder, keysetPredicate } from '@lib/db';
+import { listKeysetPage } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   copies,
@@ -175,18 +175,7 @@ export class CirculationRepository {
     }
 
     const where = filters.length > 0 ? and(...filters) : undefined;
-
-    const totalResult = await this.db.select({ value: count() }).from(copies).where(where);
-    const keyset = keysetPredicate(copies.createdAt, copies.id, params.boundary);
-
-    const rows = await this.db
-      .select()
-      .from(copies)
-      .where(keyset ? and(where, keyset) : where)
-      .orderBy(...keysetOrder(copies.createdAt, copies.id))
-      .limit(params.first + 1);
-
-    return { rows, totalCount: Number(totalResult[0]?.value ?? 0) };
+    return listKeysetPage(this.db, copies, params, where);
   }
 
   async listCopiesByBookId(bookId: string): Promise<CopyRow[]> {
@@ -393,17 +382,7 @@ export class CirculationRepository {
     if (params.filter.status) filters.push(eq(loans.status, params.filter.status));
 
     const where = filters.length > 0 ? and(...filters) : undefined;
-    const totalResult = await this.db.select({ value: count() }).from(loans).where(where);
-    const keyset = keysetPredicate(loans.createdAt, loans.id, params.boundary);
-
-    const rows = await this.db
-      .select()
-      .from(loans)
-      .where(keyset ? and(where, keyset) : where)
-      .orderBy(...keysetOrder(loans.createdAt, loans.id))
-      .limit(params.first + 1);
-
-    return { rows, totalCount: Number(totalResult[0]?.value ?? 0) };
+    return listKeysetPage(this.db, loans, params, where);
   }
 
   async countOpenLoans(memberId: string): Promise<number> {
@@ -751,17 +730,7 @@ export class CirculationRepository {
     if (params.filter.status) filters.push(eq(holds.status, params.filter.status));
 
     const where = filters.length > 0 ? and(...filters) : undefined;
-    const totalResult = await this.db.select({ value: count() }).from(holds).where(where);
-    const keyset = keysetPredicate(holds.createdAt, holds.id, params.boundary);
-
-    const rows = await this.db
-      .select()
-      .from(holds)
-      .where(keyset ? and(where, keyset) : where)
-      .orderBy(...keysetOrder(holds.createdAt, holds.id))
-      .limit(params.first + 1);
-
-    return { rows, totalCount: Number(totalResult[0]?.value ?? 0) };
+    return listKeysetPage(this.db, holds, params, where);
   }
 
   async countPendingHoldsAhead(bookId: string, placedAt: Date, holdId: string): Promise<number> {
@@ -941,17 +910,7 @@ export class CirculationRepository {
     if (params.filter.loanId) filters.push(eq(fines.loanId, params.filter.loanId));
 
     const where = filters.length > 0 ? and(...filters) : undefined;
-    const totalResult = await this.db.select({ value: count() }).from(fines).where(where);
-    const keyset = keysetPredicate(fines.createdAt, fines.id, params.boundary);
-
-    const rows = await this.db
-      .select()
-      .from(fines)
-      .where(keyset ? and(where, keyset) : where)
-      .orderBy(...keysetOrder(fines.createdAt, fines.id))
-      .limit(params.first + 1);
-
-    return { rows, totalCount: Number(totalResult[0]?.value ?? 0) };
+    return listKeysetPage(this.db, fines, params, where);
   }
 
   async createFine(values: NewFineRow): Promise<FineRow> {

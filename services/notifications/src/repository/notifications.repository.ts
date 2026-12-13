@@ -3,7 +3,7 @@
  */
 import { and, count, eq, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
-import { keysetOrder, keysetPredicate } from '@lib/db';
+import { listKeysetPage } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   notificationPreferences,
@@ -98,17 +98,7 @@ export class NotificationsRepository {
     if (params.filter.unreadOnly) filters.push(isNull(notifications.readAt));
 
     const where = filters.length > 0 ? and(...filters) : undefined;
-    const totalResult = await this.db.select({ value: count() }).from(notifications).where(where);
-    const keyset = keysetPredicate(notifications.createdAt, notifications.id, params.boundary);
-
-    const rows = await this.db
-      .select()
-      .from(notifications)
-      .where(keyset ? and(where, keyset) : where)
-      .orderBy(...keysetOrder(notifications.createdAt, notifications.id))
-      .limit(params.first + 1);
-
-    return { rows, totalCount: Number(totalResult[0]?.value ?? 0) };
+    return listKeysetPage(this.db, notifications, params, where);
   }
 
   async markRead(

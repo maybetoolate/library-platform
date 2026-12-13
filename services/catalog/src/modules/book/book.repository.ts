@@ -6,10 +6,9 @@
  * pagination and transactions in one place.
  */
 import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import { keysetOrder } from '@lib/db';
+import { keysetOrder, listKeysetPage } from '@lib/db';
 import { firstOrNull, groupBy, type PageQuery, type PageResult } from '@lib/core';
 import type { Db } from '../../db/client.js';
-import { listPage } from '../../lib/repository.js';
 import {
   authors,
   bookAuthors,
@@ -73,7 +72,7 @@ export class BookRepository {
   async list(params: ListBooksParams): Promise<PageResult<BookRow>> {
     const filters = this.buildFilters(params.filter);
     const where = filters.length > 0 ? and(...filters) : undefined;
-    return listPage(this.db, books, params, where);
+    return listKeysetPage(this.db, books, params, where);
   }
 
   private buildFilters(filter: BookFilter): SQL[] {
