@@ -2,6 +2,7 @@
  * File metadata persistence.
  */
 import { and, count, eq, inArray, lt, sql, type SQL } from 'drizzle-orm';
+import { firstOrNull } from '@lib/core';
 import { keysetOrder, keysetPredicate } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
@@ -28,8 +29,7 @@ export class FilesRepository {
   constructor(private readonly db: Db) {}
 
   async findById(id: string): Promise<FileAssetRow | null> {
-    const [row] = await this.db.select().from(fileAssets).where(eq(fileAssets.id, id)).limit(1);
-    return row ?? null;
+    return firstOrNull(this.db.select().from(fileAssets).where(eq(fileAssets.id, id)).limit(1));
   }
 
   async findByIds(ids: string[]): Promise<FileAssetRow[]> {
@@ -67,12 +67,9 @@ export class FilesRepository {
   }
 
   async update(id: string, values: Partial<NewFileAssetRow>): Promise<FileAssetRow | null> {
-    const [row] = await this.db
-      .update(fileAssets)
-      .set(values)
-      .where(eq(fileAssets.id, id))
-      .returning();
-    return row ?? null;
+    return firstOrNull(
+      this.db.update(fileAssets).set(values).where(eq(fileAssets.id, id)).returning(),
+    );
   }
 
   /** Pending tickets whose upload window elapsed; used by the GC worker. */

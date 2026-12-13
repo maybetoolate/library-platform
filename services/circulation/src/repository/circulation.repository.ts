@@ -22,7 +22,7 @@ import {
   sum,
   type SQL,
 } from 'drizzle-orm';
-import { groupBy } from '@lib/core';
+import { groupBy, firstOrNull } from '@lib/core';
 import { keysetOrder, keysetPredicate } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
@@ -150,8 +150,7 @@ export class CirculationRepository {
   // ---------------------------------------------------------------------------
 
   async findCopyById(id: string): Promise<CopyRow | null> {
-    const [row] = await this.db.select().from(copies).where(eq(copies.id, id)).limit(1);
-    return row ?? null;
+    return firstOrNull(this.db.select().from(copies).where(eq(copies.id, id)).limit(1));
   }
 
   async findCopiesByIds(ids: string[]): Promise<CopyRow[]> {
@@ -160,8 +159,7 @@ export class CirculationRepository {
   }
 
   async findCopyByBarcode(barcode: string): Promise<CopyRow | null> {
-    const [row] = await this.db.select().from(copies).where(eq(copies.barcode, barcode)).limit(1);
-    return row ?? null;
+    return firstOrNull(this.db.select().from(copies).where(eq(copies.barcode, barcode)).limit(1));
   }
 
   async listCopies(params: PagedParams<ListCopiesFilter>): Promise<{
@@ -218,12 +216,13 @@ export class CirculationRepository {
 
   /** Ready hold that currently reserves a specific copy, if any. */
   async findReadyHoldByCopy(copyId: string): Promise<HoldRow | null> {
-    const [row] = await this.db
-      .select()
-      .from(holds)
-      .where(and(eq(holds.reservedCopyId, copyId), eq(holds.status, 'ready')))
-      .limit(1);
-    return row ?? null;
+    return firstOrNull(
+      this.db
+        .select()
+        .from(holds)
+        .where(and(eq(holds.reservedCopyId, copyId), eq(holds.status, 'ready')))
+        .limit(1),
+    );
   }
 
   async createCopy(values: NewCopyRow): Promise<CopyRow> {
@@ -233,8 +232,7 @@ export class CirculationRepository {
   }
 
   async updateCopy(id: string, values: Partial<NewCopyRow>): Promise<CopyRow | null> {
-    const [row] = await this.db.update(copies).set(values).where(eq(copies.id, id)).returning();
-    return row ?? null;
+    return firstOrNull(this.db.update(copies).set(values).where(eq(copies.id, id)).returning());
   }
 
   async deleteCopy(id: string): Promise<boolean> {
@@ -296,12 +294,9 @@ export class CirculationRepository {
   // ---------------------------------------------------------------------------
 
   async findMemberSnapshot(memberId: string): Promise<MemberSnapshotRow | null> {
-    const [row] = await this.db
-      .select()
-      .from(memberSnapshots)
-      .where(eq(memberSnapshots.memberId, memberId))
-      .limit(1);
-    return row ?? null;
+    return firstOrNull(
+      this.db.select().from(memberSnapshots).where(eq(memberSnapshots.memberId, memberId)).limit(1),
+    );
   }
 
   async upsertMemberSnapshot(
@@ -333,12 +328,13 @@ export class CirculationRepository {
     memberId: string,
     status: MemberSnapshotRow['status'],
   ): Promise<MemberSnapshotRow | null> {
-    const [row] = await this.db
-      .update(memberSnapshots)
-      .set({ status, syncedAt: new Date() })
-      .where(eq(memberSnapshots.memberId, memberId))
-      .returning();
-    return row ?? null;
+    return firstOrNull(
+      this.db
+        .update(memberSnapshots)
+        .set({ status, syncedAt: new Date() })
+        .where(eq(memberSnapshots.memberId, memberId))
+        .returning(),
+    );
   }
 
   async findSnapshotsByIds(ids: string[]): Promise<MemberSnapshotRow[]> {
@@ -351,8 +347,7 @@ export class CirculationRepository {
   // ---------------------------------------------------------------------------
 
   async findLoanById(id: string): Promise<LoanRow | null> {
-    const [row] = await this.db.select().from(loans).where(eq(loans.id, id)).limit(1);
-    return row ?? null;
+    return firstOrNull(this.db.select().from(loans).where(eq(loans.id, id)).limit(1));
   }
 
   async findLoansByIds(ids: string[]): Promise<LoanRow[]> {
@@ -361,27 +356,29 @@ export class CirculationRepository {
   }
 
   async findOpenLoanForCopy(copyId: string): Promise<LoanRow | null> {
-    const [row] = await this.db
-      .select()
-      .from(loans)
-      .where(and(eq(loans.copyId, copyId), inArray(loans.status, ['active', 'overdue'])))
-      .limit(1);
-    return row ?? null;
+    return firstOrNull(
+      this.db
+        .select()
+        .from(loans)
+        .where(and(eq(loans.copyId, copyId), inArray(loans.status, ['active', 'overdue'])))
+        .limit(1),
+    );
   }
 
   async findOpenLoanForMemberBook(memberId: string, bookId: string): Promise<LoanRow | null> {
-    const [row] = await this.db
-      .select()
-      .from(loans)
-      .where(
-        and(
-          eq(loans.memberId, memberId),
-          eq(loans.bookId, bookId),
-          inArray(loans.status, ['active', 'overdue']),
-        ),
-      )
-      .limit(1);
-    return row ?? null;
+    return firstOrNull(
+      this.db
+        .select()
+        .from(loans)
+        .where(
+          and(
+            eq(loans.memberId, memberId),
+            eq(loans.bookId, bookId),
+            inArray(loans.status, ['active', 'overdue']),
+          ),
+        )
+        .limit(1),
+    );
   }
 
   async listLoans(params: PagedParams<ListLoansFilter>): Promise<{
@@ -479,28 +476,30 @@ export class CirculationRepository {
     now: Date,
     expiresAt: Date,
   ): Promise<HoldRow | null> {
-    const [readyHold] = await tx
-      .update(holds)
-      .set({
-        status: 'ready',
-        notifiedAt: now,
-        expiresAt,
-        reservedCopyId: copyId,
-      })
-      .where(
-        and(
-          eq(holds.bookId, bookId),
-          eq(holds.status, 'pending'),
-          sql`${holds.id} = (
-            select h.id from ${holds} h
-            where h.book_id = ${bookId} and h.status = 'pending'
-            order by h.placed_at asc, h.id asc
-            limit 1
-          )`,
-        ),
-      )
-      .returning();
-    return readyHold ?? null;
+    const readyHold = await firstOrNull(
+      tx
+        .update(holds)
+        .set({
+          status: 'ready',
+          notifiedAt: now,
+          expiresAt,
+          reservedCopyId: copyId,
+        })
+        .where(
+          and(
+            eq(holds.bookId, bookId),
+            eq(holds.status, 'pending'),
+            sql`${holds.id} = (
+              select h.id from ${holds} h
+              where h.book_id = ${bookId} and h.status = 'pending'
+              order by h.placed_at asc, h.id asc
+              limit 1
+            )`,
+          ),
+        )
+        .returning(),
+    );
+    return readyHold;
   }
 
   /**
@@ -528,19 +527,25 @@ export class CirculationRepository {
         return { outcome: 'limit_reached' } as const;
       }
 
-      const [copy] = await tx
-        .update(copies)
-        .set({ status: 'on_loan' })
-        .where(and(eq(copies.id, input.values.copyId), eq(copies.status, input.expectedCopyStatus)))
-        .returning();
+      const copy = await firstOrNull(
+        tx
+          .update(copies)
+          .set({ status: 'on_loan' })
+          .where(
+            and(eq(copies.id, input.values.copyId), eq(copies.status, input.expectedCopyStatus)),
+          )
+          .returning(),
+      );
       if (!copy) return { outcome: 'copy_unavailable' } as const;
 
       if (input.releaseCopyId && input.releaseCopyId !== copy.id) {
-        const [released] = await tx
-          .update(copies)
-          .set({ status: 'available' })
-          .where(and(eq(copies.id, input.releaseCopyId), eq(copies.status, 'reserved')))
-          .returning();
+        const released = await firstOrNull(
+          tx
+            .update(copies)
+            .set({ status: 'available' })
+            .where(and(eq(copies.id, input.releaseCopyId), eq(copies.status, 'reserved')))
+            .returning(),
+        );
 
         if (released) {
           const nextHold = await this.reserveCopyForOldestPendingHold(
@@ -581,18 +586,19 @@ export class CirculationRepository {
     expectedRenewedCount: number,
     values: Partial<NewLoanRow>,
   ): Promise<LoanRow | null> {
-    const [row] = await this.db
-      .update(loans)
-      .set(values)
-      .where(
-        and(
-          eq(loans.id, id),
-          inArray(loans.status, ['active', 'overdue']),
-          eq(loans.renewedCount, expectedRenewedCount),
-        ),
-      )
-      .returning();
-    return row ?? null;
+    return firstOrNull(
+      this.db
+        .update(loans)
+        .set(values)
+        .where(
+          and(
+            eq(loans.id, id),
+            inArray(loans.status, ['active', 'overdue']),
+            eq(loans.renewedCount, expectedRenewedCount),
+          ),
+        )
+        .returning(),
+    );
   }
 
   /**
@@ -601,44 +607,46 @@ export class CirculationRepository {
    */
   async returnLoan(input: ReturnLoanInput): Promise<ReturnLoanResult | null> {
     return this.db.transaction(async (tx) => {
-      const [existing] = await tx
-        .select()
-        .from(loans)
-        .where(eq(loans.id, input.loanId))
-        .for('update')
-        .limit(1);
+      const existing = await firstOrNull(
+        tx.select().from(loans).where(eq(loans.id, input.loanId)).for('update').limit(1),
+      );
       if (!existing) return null;
 
-      const [loan] = await tx
-        .update(loans)
-        .set({
-          returnedAt: input.returnedAt,
-          status: 'returned',
-          dueReminderSentAt: existing.dueReminderSentAt,
-        })
-        .where(and(eq(loans.id, input.loanId), inArray(loans.status, ['active', 'overdue'])))
-        .returning();
+      const loan = await firstOrNull(
+        tx
+          .update(loans)
+          .set({
+            returnedAt: input.returnedAt,
+            status: 'returned',
+            dueReminderSentAt: existing.dueReminderSentAt,
+          })
+          .where(and(eq(loans.id, input.loanId), inArray(loans.status, ['active', 'overdue'])))
+          .returning(),
+      );
       if (!loan) return null;
 
-      const [copy] = await tx
-        .update(copies)
-        .set({ status: 'available' })
-        .where(eq(copies.id, loan.copyId))
-        .returning();
+      const copy = await firstOrNull(
+        tx
+          .update(copies)
+          .set({ status: 'available' })
+          .where(eq(copies.id, loan.copyId))
+          .returning(),
+      );
       if (!copy) throw new Error('Copy update returned no row');
 
       let fine: FineRow | null = null;
       if (input.fineCents > 0) {
-        const [row] = await tx
-          .insert(fines)
-          .values({
-            loanId: loan.id,
-            memberId: loan.memberId,
-            amountCents: input.fineCents,
-            reason: input.fineReason,
-          })
-          .returning();
-        fine = row ?? null;
+        fine = await firstOrNull(
+          tx
+            .insert(fines)
+            .values({
+              loanId: loan.id,
+              memberId: loan.memberId,
+              amountCents: input.fineCents,
+              reason: input.fineReason,
+            })
+            .returning(),
+        );
       }
 
       const readyHold = await this.reserveCopyForOldestPendingHold(
@@ -663,33 +671,36 @@ export class CirculationRepository {
   // ---------------------------------------------------------------------------
 
   async findHoldById(id: string): Promise<HoldRow | null> {
-    const [row] = await this.db.select().from(holds).where(eq(holds.id, id)).limit(1);
-    return row ?? null;
+    return firstOrNull(this.db.select().from(holds).where(eq(holds.id, id)).limit(1));
   }
 
   async findOpenHoldForMemberBook(memberId: string, bookId: string): Promise<HoldRow | null> {
-    const [row] = await this.db
-      .select()
-      .from(holds)
-      .where(
-        and(
-          eq(holds.memberId, memberId),
-          eq(holds.bookId, bookId),
-          inArray(holds.status, ['pending', 'ready']),
-        ),
-      )
-      .limit(1);
-    return row ?? null;
+    return firstOrNull(
+      this.db
+        .select()
+        .from(holds)
+        .where(
+          and(
+            eq(holds.memberId, memberId),
+            eq(holds.bookId, bookId),
+            inArray(holds.status, ['pending', 'ready']),
+          ),
+        )
+        .limit(1),
+    );
   }
 
   /** Ready hold reserved for this member/book, used when claiming a copy. */
   async findReadyHoldForMemberBook(memberId: string, bookId: string): Promise<HoldRow | null> {
-    const [row] = await this.db
-      .select()
-      .from(holds)
-      .where(and(eq(holds.memberId, memberId), eq(holds.bookId, bookId), eq(holds.status, 'ready')))
-      .limit(1);
-    return row ?? null;
+    return firstOrNull(
+      this.db
+        .select()
+        .from(holds)
+        .where(
+          and(eq(holds.memberId, memberId), eq(holds.bookId, bookId), eq(holds.status, 'ready')),
+        )
+        .limit(1),
+    );
   }
 
   async hasOutstandingHolds(bookId: string): Promise<boolean> {
@@ -770,8 +781,7 @@ export class CirculationRepository {
   }
 
   async updateHold(id: string, values: Partial<NewHoldRow>): Promise<HoldRow | null> {
-    const [row] = await this.db.update(holds).set(values).where(eq(holds.id, id)).returning();
-    return row ?? null;
+    return firstOrNull(this.db.update(holds).set(values).where(eq(holds.id, id)).returning());
   }
 
   /**
@@ -786,32 +796,38 @@ export class CirculationRepository {
     expiresAt: Date,
   ): Promise<HoldRow | null> {
     return this.db.transaction(async (tx) => {
-      const [copy] = await tx
-        .select()
-        .from(copies)
-        .where(and(eq(copies.bookId, bookId), eq(copies.status, 'available')))
-        .orderBy(asc(copies.createdAt))
-        .for('update', { skipLocked: true })
-        .limit(1);
+      const copy = await firstOrNull(
+        tx
+          .select()
+          .from(copies)
+          .where(and(eq(copies.bookId, bookId), eq(copies.status, 'available')))
+          .orderBy(asc(copies.createdAt))
+          .for('update', { skipLocked: true })
+          .limit(1),
+      );
       if (!copy) return null;
 
-      const [reserved] = await tx
-        .update(copies)
-        .set({ status: 'reserved' })
-        .where(and(eq(copies.id, copy.id), eq(copies.status, 'available')))
-        .returning();
+      const reserved = await firstOrNull(
+        tx
+          .update(copies)
+          .set({ status: 'reserved' })
+          .where(and(eq(copies.id, copy.id), eq(copies.status, 'available')))
+          .returning(),
+      );
       if (!reserved) return null;
 
-      const [hold] = await tx
-        .update(holds)
-        .set({
-          status: 'ready',
-          notifiedAt: now,
-          expiresAt,
-          reservedCopyId: reserved.id,
-        })
-        .where(and(eq(holds.id, holdId), eq(holds.status, 'pending')))
-        .returning();
+      const hold = await firstOrNull(
+        tx
+          .update(holds)
+          .set({
+            status: 'ready',
+            notifiedAt: now,
+            expiresAt,
+            reservedCopyId: reserved.id,
+          })
+          .where(and(eq(holds.id, holdId), eq(holds.status, 'pending')))
+          .returning(),
+      );
 
       if (!hold) return null;
       return hold;
@@ -820,22 +836,26 @@ export class CirculationRepository {
 
   async cancelHold(id: string, now: Date, nextHoldExpiresAt: Date): Promise<HoldRow | null> {
     return this.db.transaction(async (tx) => {
-      const [hold] = await tx
-        .update(holds)
-        .set({ status: 'cancelled', cancelledAt: now, reservedCopyId: null })
-        .where(and(eq(holds.id, id), inArray(holds.status, ['pending', 'ready'])))
-        .returning();
+      const hold = await firstOrNull(
+        tx
+          .update(holds)
+          .set({ status: 'cancelled', cancelledAt: now, reservedCopyId: null })
+          .where(and(eq(holds.id, id), inArray(holds.status, ['pending', 'ready'])))
+          .returning(),
+      );
       if (!hold) return null;
 
       // A cancelled ready hold frees its reserved copy; offer it to the next
       // pending hold instead of leaving it idle until another return happens.
       const reservedCopyId = hold.reservedCopyId;
       if (reservedCopyId) {
-        const [released] = await tx
-          .update(copies)
-          .set({ status: 'available' })
-          .where(and(eq(copies.id, reservedCopyId), eq(copies.status, 'reserved')))
-          .returning();
+        const released = await firstOrNull(
+          tx
+            .update(copies)
+            .set({ status: 'available' })
+            .where(and(eq(copies.id, reservedCopyId), eq(copies.status, 'reserved')))
+            .returning(),
+        );
 
         if (released) {
           const nextHold = await this.reserveCopyForOldestPendingHold(
@@ -871,11 +891,13 @@ export class CirculationRepository {
     nextHoldExpiresAt: Date,
   ): Promise<ExpiredHoldResult | null> {
     return this.db.transaction(async (tx) => {
-      const [expired] = await tx
-        .update(holds)
-        .set({ status: 'expired', reservedCopyId: null })
-        .where(and(eq(holds.id, holdId), eq(holds.status, 'ready')))
-        .returning();
+      const expired = await firstOrNull(
+        tx
+          .update(holds)
+          .set({ status: 'expired', reservedCopyId: null })
+          .where(and(eq(holds.id, holdId), eq(holds.status, 'ready')))
+          .returning(),
+      );
       if (!expired) return null;
 
       const copyId = expired.reservedCopyId;
@@ -896,7 +918,7 @@ export class CirculationRepository {
           .where(and(eq(copies.id, copyId), eq(copies.status, 'reserved')));
       }
 
-      return { expired, readyHold: readyHold ?? null };
+      return { expired, readyHold };
     });
   }
 
@@ -905,8 +927,7 @@ export class CirculationRepository {
   // ---------------------------------------------------------------------------
 
   async findFineById(id: string): Promise<FineRow | null> {
-    const [row] = await this.db.select().from(fines).where(eq(fines.id, id)).limit(1);
-    return row ?? null;
+    return firstOrNull(this.db.select().from(fines).where(eq(fines.id, id)).limit(1));
   }
 
   async listFines(params: PagedParams<ListFinesFilter>): Promise<{
@@ -944,12 +965,13 @@ export class CirculationRepository {
    * pay/waive requests cannot both succeed.
    */
   async updateFine(id: string, values: Partial<NewFineRow>): Promise<FineRow | null> {
-    const [row] = await this.db
-      .update(fines)
-      .set(values)
-      .where(and(eq(fines.id, id), eq(fines.status, 'unpaid')))
-      .returning();
-    return row ?? null;
+    return firstOrNull(
+      this.db
+        .update(fines)
+        .set(values)
+        .where(and(eq(fines.id, id), eq(fines.status, 'unpaid')))
+        .returning(),
+    );
   }
 
   async unpaidFineTotalCents(memberId: string): Promise<number> {

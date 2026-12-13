@@ -2,8 +2,8 @@
  * Genre persistence.
  */
 import { eq } from 'drizzle-orm';
+import { firstOrNull } from '@lib/core';
 import type { Db } from '../../db/client.js';
-import { firstOrNull } from '../../lib/repository.js';
 import { genres, type GenreRow, type NewGenreRow } from '../../db/schema.js';
 
 export class GenreRepository {

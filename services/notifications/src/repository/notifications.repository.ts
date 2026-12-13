@@ -2,6 +2,7 @@
  * Notification persistence.
  */
 import { and, count, eq, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
+import { firstOrNull } from '@lib/core';
 import { keysetOrder, keysetPredicate } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
@@ -31,12 +32,9 @@ export class NotificationsRepository {
   constructor(private readonly db: Db) {}
 
   async findById(id: string): Promise<NotificationRow | null> {
-    const [row] = await this.db
-      .select()
-      .from(notifications)
-      .where(eq(notifications.id, id))
-      .limit(1);
-    return row ?? null;
+    return firstOrNull(
+      this.db.select().from(notifications).where(eq(notifications.id, id)).limit(1),
+    );
   }
 
   async findByIds(ids: string[]): Promise<NotificationRow[]> {
@@ -55,12 +53,13 @@ export class NotificationsRepository {
    * Returns `null` for a duplicate delivery.
    */
   async createFromEvent(values: NewNotificationRow): Promise<NotificationRow | null> {
-    const [row] = await this.db
-      .insert(notifications)
-      .values(values)
-      .onConflictDoNothing({ target: notifications.sourceEventId })
-      .returning();
-    return row ?? null;
+    return firstOrNull(
+      this.db
+        .insert(notifications)
+        .values(values)
+        .onConflictDoNothing({ target: notifications.sourceEventId })
+        .returning(),
+    );
   }
 
   /** Pending rows that were never queued (e.g. the enqueue call failed). */
@@ -80,12 +79,9 @@ export class NotificationsRepository {
   }
 
   async update(id: string, values: Partial<NewNotificationRow>): Promise<NotificationRow | null> {
-    const [row] = await this.db
-      .update(notifications)
-      .set(values)
-      .where(eq(notifications.id, id))
-      .returning();
-    return row ?? null;
+    return firstOrNull(
+      this.db.update(notifications).set(values).where(eq(notifications.id, id)).returning(),
+    );
   }
 
   async list(params: ListNotificationsParams): Promise<{
@@ -120,14 +116,15 @@ export class NotificationsRepository {
     recipientAccountId: string,
     readAt: Date,
   ): Promise<NotificationRow | null> {
-    const [row] = await this.db
-      .update(notifications)
-      .set({ readAt })
-      .where(
-        and(eq(notifications.id, id), eq(notifications.recipientAccountId, recipientAccountId)),
-      )
-      .returning();
-    return row ?? null;
+    return firstOrNull(
+      this.db
+        .update(notifications)
+        .set({ readAt })
+        .where(
+          and(eq(notifications.id, id), eq(notifications.recipientAccountId, recipientAccountId)),
+        )
+        .returning(),
+    );
   }
 
   async markAllRead(recipientAccountId: string, readAt: Date): Promise<number> {
@@ -166,12 +163,13 @@ export class NotificationsRepository {
   }
 
   async getPreferences(memberId: string): Promise<NotificationPreferencesRow | null> {
-    const [row] = await this.db
-      .select()
-      .from(notificationPreferences)
-      .where(eq(notificationPreferences.memberId, memberId))
-      .limit(1);
-    return row ?? null;
+    return firstOrNull(
+      this.db
+        .select()
+        .from(notificationPreferences)
+        .where(eq(notificationPreferences.memberId, memberId))
+        .limit(1),
+    );
   }
 
   async upsertPreferences(

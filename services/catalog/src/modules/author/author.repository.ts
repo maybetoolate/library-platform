@@ -2,9 +2,9 @@
  * Author persistence.
  */
 import { eq } from 'drizzle-orm';
-import type { PageQuery, PageResult } from '@lib/core';
+import { firstOrNull, type PageQuery, type PageResult } from '@lib/core';
 import type { Db } from '../../db/client.js';
-import { firstOrNull, listByName } from '../../lib/repository.js';
+import { listByName } from '../../lib/repository.js';
 import { authors, type AuthorRow, type NewAuthorRow } from '../../db/schema.js';
 
 export class AuthorRepository {

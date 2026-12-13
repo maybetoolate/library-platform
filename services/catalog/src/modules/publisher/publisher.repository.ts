@@ -2,9 +2,9 @@
  * Publisher persistence.
  */
 import { eq, inArray } from 'drizzle-orm';
-import type { PageQuery, PageResult } from '@lib/core';
+import { firstOrNull, type PageQuery, type PageResult } from '@lib/core';
 import type { Db } from '../../db/client.js';
-import { firstOrNull, listByName } from '../../lib/repository.js';
+import { listByName } from '../../lib/repository.js';
 import { publishers, type NewPublisherRow, type PublisherRow } from '../../db/schema.js';
 
 export class PublisherRepository {

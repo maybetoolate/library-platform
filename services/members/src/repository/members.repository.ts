@@ -3,6 +3,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { and, count, eq, ilike, inArray, or, type SQL } from 'drizzle-orm';
+import { firstOrNull } from '@lib/core';
 import { keysetOrder, keysetPredicate } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
@@ -47,8 +48,7 @@ export class MembersRepository {
   constructor(private readonly db: Db) {}
 
   async findAccountById(id: string): Promise<AccountRow | null> {
-    const [row] = await this.db.select().from(accounts).where(eq(accounts.id, id)).limit(1);
-    return row ?? null;
+    return firstOrNull(this.db.select().from(accounts).where(eq(accounts.id, id)).limit(1));
   }
 
   async findAccountsByIds(ids: string[]): Promise<AccountRow[]> {
@@ -57,13 +57,11 @@ export class MembersRepository {
   }
 
   async findAccountByEmail(email: string): Promise<AccountRow | null> {
-    const [row] = await this.db.select().from(accounts).where(eq(accounts.email, email)).limit(1);
-    return row ?? null;
+    return firstOrNull(this.db.select().from(accounts).where(eq(accounts.email, email)).limit(1));
   }
 
   async findMemberById(id: string): Promise<MemberRow | null> {
-    const [row] = await this.db.select().from(members).where(eq(members.id, id)).limit(1);
-    return row ?? null;
+    return firstOrNull(this.db.select().from(members).where(eq(members.id, id)).limit(1));
   }
 
   async findMembersByIds(ids: string[]): Promise<MemberRow[]> {
@@ -131,13 +129,11 @@ export class MembersRepository {
   }
 
   async updateAccount(id: string, values: Partial<NewAccountRow>): Promise<AccountRow | null> {
-    const [row] = await this.db.update(accounts).set(values).where(eq(accounts.id, id)).returning();
-    return row ?? null;
+    return firstOrNull(this.db.update(accounts).set(values).where(eq(accounts.id, id)).returning());
   }
 
   async updateMember(id: string, values: Partial<NewMemberRow>): Promise<MemberRow | null> {
-    const [row] = await this.db.update(members).set(values).where(eq(members.id, id)).returning();
-    return row ?? null;
+    return firstOrNull(this.db.update(members).set(values).where(eq(members.id, id)).returning());
   }
 
   async touchLastLogin(id: string): Promise<void> {
@@ -156,18 +152,20 @@ export class MembersRepository {
    */
   async anonymizeAccount(id: string): Promise<AccountRow | null> {
     return this.db.transaction(async (tx) => {
-      const [account] = await tx
-        .update(accounts)
-        .set({
-          email: `deleted+${id}@anonymized.invalid`,
-          displayName: 'Deleted member',
-          passwordHash: `erased$${randomBytes(32).toString('hex')}`,
-          status: 'closed',
-          emailVerified: false,
-          lastLoginAt: null,
-        })
-        .where(eq(accounts.id, id))
-        .returning();
+      const account = await firstOrNull(
+        tx
+          .update(accounts)
+          .set({
+            email: `deleted+${id}@anonymized.invalid`,
+            displayName: 'Deleted member',
+            passwordHash: `erased$${randomBytes(32).toString('hex')}`,
+            status: 'closed',
+            emailVerified: false,
+            lastLoginAt: null,
+          })
+          .where(eq(accounts.id, id))
+          .returning(),
+      );
 
       if (!account) return null;
 

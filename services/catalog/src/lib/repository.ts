@@ -1,8 +1,8 @@
 /**
  * Repository helpers for the catalog.
  *
- * Repositories describe the table, filter and query; single-row unwrapping and
- * keyset pagination live here.
+ * Repositories describe the table, filter and query; keyset pagination lives
+ * here.
  */
 import { and, count, ilike, type InferSelectModel, type SQL } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
@@ -19,12 +19,6 @@ interface KeysetTable {
 /** A table whose `name` column supports a simple case-insensitive search. */
 interface SearchableTable extends KeysetTable {
   name: AnyPgColumn;
-}
-
-/** Resolves a single-row query to its row, or `null` when nothing matched. */
-export async function firstOrNull<TRow>(rows: PromiseLike<TRow[]>): Promise<TRow | null> {
-  const [row] = await rows;
-  return row ?? null;
 }
 
 /** Fetches one keyset page with an optional filter. */
