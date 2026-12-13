@@ -16,7 +16,7 @@ import {
   evaluateRenewal,
   isOverdue,
 } from '../domain/rules.js';
-import { mapDatabaseError } from '../lib/db-errors.js';
+import { mapDatabaseError, withDatabaseErrors } from '../lib/db-errors.js';
 import type {
   CopyCondition,
   CopyRow,
@@ -30,7 +30,6 @@ import type {
 import type {
   BookStats,
   CirculationRepository,
-  CreateLoanOutcome,
   ListCopiesFilter,
   ListFinesFilter,
   ListHoldsFilter,
@@ -238,11 +237,7 @@ export class CirculationService {
       notes: data.notes ?? null,
     };
 
-    try {
-      return await this.repository.createCopy(values);
-    } catch (error) {
-      throw mapDatabaseError(error);
-    }
+    return withDatabaseErrors(() => this.repository.createCopy(values));
   }
 
   async updateCopy(id: string, input: UpdateCopyInput): Promise<CopyRow> {
@@ -274,12 +269,7 @@ export class CirculationService {
       values.status = nextStatus;
     }
 
-    let copy: CopyRow | null;
-    try {
-      copy = await this.repository.updateCopy(id, values);
-    } catch (error) {
-      throw mapDatabaseError(error);
-    }
+    const copy = await withDatabaseErrors(() => this.repository.updateCopy(id, values));
     if (!copy) throw Errors.notFound('Copy', id);
     return copy;
   }
@@ -379,9 +369,8 @@ export class CirculationService {
       status: 'active',
     };
 
-    let result: CreateLoanOutcome;
-    try {
-      result = await this.repository.createLoan({
+    const result = await withDatabaseErrors(() =>
+      this.repository.createLoan({
         values,
         expectedCopyStatus,
         // The limit is re-checked inside the transaction; the pre-check above
@@ -394,10 +383,8 @@ export class CirculationService {
             ? readyHold.reservedCopyId
             : null,
         holdExpiresAt: this.holdExpiryAt(now),
-      });
-    } catch (error) {
-      throw mapDatabaseError(error);
-    }
+      }),
+    );
 
     if (result.outcome === 'limit_reached') {
       throw Errors.badInput(loanLimitMessage);
@@ -527,9 +514,8 @@ export class CirculationService {
     // Validates that the book exists in the catalog.
     await this.books.getTitle(parsed.bookId);
 
-    let hold: HoldRow;
-    try {
-      const created = await this.repository.createHold(
+    const created = await withDatabaseErrors(() =>
+      this.repository.createHold(
         {
           bookId: parsed.bookId,
           memberId: parsed.memberId,
@@ -537,14 +523,12 @@ export class CirculationService {
           status: 'pending',
         },
         member.maxHolds,
-      );
-      if (created.outcome === 'limit_reached') {
-        throw Errors.badInput(holdLimitMessage);
-      }
-      hold = created.hold;
-    } catch (error) {
-      throw mapDatabaseError(error);
+      ),
+    );
+    if (created.outcome === 'limit_reached') {
+      throw Errors.badInput(holdLimitMessage);
     }
+    const hold = created.hold;
 
     // If a copy is on the shelf, reserve it immediately instead of waiting for
     // a return that may never happen.

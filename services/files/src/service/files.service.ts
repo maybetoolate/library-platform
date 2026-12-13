@@ -26,7 +26,7 @@ import {
   type FilePurpose,
   type UploadLimits,
 } from '../domain/upload-policy.js';
-import { mapDatabaseError } from '../lib/db-errors.js';
+import { withDatabaseErrors } from '../lib/db-errors.js';
 import type { FileAssetRow, NewFileAssetRow } from '../db/schema.js';
 import type { FilesRepository, ListFilesFilter } from '../repository/files.repository.js';
 import type { FilesEventPublisher } from '../events/publisher.js';
@@ -147,12 +147,7 @@ export class FilesService {
       expiresAt,
     };
 
-    let file: FileAssetRow;
-    try {
-      file = await this.repository.create(values);
-    } catch (error) {
-      throw mapDatabaseError(error);
-    }
+    const file = await withDatabaseErrors(() => this.repository.create(values));
 
     try {
       const uploadUrl = await this.storage.presignPut({

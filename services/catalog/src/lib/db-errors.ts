@@ -4,7 +4,7 @@
  * PostgreSQL error codes are mapped to domain-level GraphQL errors so clients
  * get actionable messages instead of `duplicate key value violates ...`.
  */
-import { Errors } from '@lib/core';
+import { Errors, withMappedErrors } from '@lib/core';
 
 interface PostgresError {
   code?: string;
@@ -42,9 +42,5 @@ export function mapDatabaseError(error: unknown): Error {
  * Use-cases describe the query; the error mapping and `try`/`catch` stay here.
  */
 export async function withDatabaseErrors<T>(operation: () => Promise<T>): Promise<T> {
-  try {
-    return await operation();
-  } catch (error) {
-    throw mapDatabaseError(error);
-  }
+  return withMappedErrors(operation, mapDatabaseError);
 }

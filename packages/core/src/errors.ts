@@ -109,3 +109,20 @@ export const Errors = {
     );
   },
 };
+
+/**
+ * Runs an async operation, translating thrown failures through `translate`.
+ *
+ * Use-cases keep the operation; mapping framework/database errors stays in one
+ * place. The translator may return the original error or replace it.
+ */
+export async function withMappedErrors<T>(
+  operation: () => Promise<T>,
+  translate: (error: unknown) => unknown,
+): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    throw translate(error);
+  }
+}
