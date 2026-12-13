@@ -4,6 +4,15 @@
 # environment-specific hardening before starting.
 FROM ghcr.io/apollographql/router:v2.19.2
 
+# The upstream image ships Debian packages that regularly pick up security
+# fixes. Patch them at build time; the image defaults to the unprivileged
+# `router` user, so switch back afterwards.
+USER root
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+USER router
+
 COPY router.yaml /dist/config/router.yaml
 COPY --chmod=755 render-config.sh /dist/render-config.sh
 COPY --chmod=755 entrypoint.sh /dist/entrypoint.sh
