@@ -10,11 +10,11 @@ import {
   parseInput,
   signAccessToken,
   verifyPassword,
-  type Role,
   type TokenConfig,
 } from '@lib/core';
 import { z } from 'zod';
 import { addressInputSchema } from '../domain/address.js';
+import { ACCOUNT_ROLE_TO_JWT } from '../domain/roles.js';
 import type { AccountRow, MemberRow, MembershipTier } from '../db/schema.js';
 import type { MembersRepository } from '../repository/members.repository.js';
 import type { MembersEventPublisher } from '../events.js';
@@ -217,7 +217,7 @@ export class AuthService {
       {
         accountId: account.id,
         email: account.email,
-        role: account.role.toUpperCase() as Role,
+        role: ACCOUNT_ROLE_TO_JWT[account.role],
         emailVerified: account.emailVerified,
       },
       this.deps.tokenConfig,

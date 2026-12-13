@@ -11,12 +11,9 @@ import type {
   GqlAccountStatus,
   GqlMembershipTier,
 } from '../../generated/graphql.js';
+import { ACCOUNT_ROLE_TO_JWT } from '../../domain/roles.js';
 
-export const ROLE_TO_GRAPHQL = {
-  member: 'MEMBER',
-  librarian: 'LIBRARIAN',
-  admin: 'ADMIN',
-} satisfies Record<AccountRole, GqlAccountRole>;
+export const ROLE_TO_GRAPHQL: Record<AccountRole, GqlAccountRole> = ACCOUNT_ROLE_TO_JWT;
 
 export const STATUS_TO_GRAPHQL = {
   active: 'ACTIVE',
