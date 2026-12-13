@@ -1,0 +1,48 @@
+{
+  "name": "library-platform",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Microservice-based library backend: Apollo GraphQL Federation, Node.js, Drizzle, PostgreSQL, Redis, BullMQ, RabbitMQ and Garage object storage.",
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter './services/*' dev",
+    "build": "pnpm --filter './services/*' build",
+    "start": "pnpm --filter './services/*' start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm -r --filter './services/*' db:generate",
+    "db:migrate": "pnpm -r --filter './services/*' db:migrate",
+    "db:migrate:prod": "pnpm -r --filter './services/*' db:migrate:prod",
+    "smoke": "tsx scripts/smoke-test.ts",
+    "compose:supergraph": "node infra/supergraph/compose.mjs",
+    "infra:up": "docker compose up -d postgres redis rabbitmq garage",
+    "infra:down": "docker compose down",
+    "infra:reset": "docker compose down -v",
+    "infra:bootstrap": "sh scripts/bootstrap-infra.sh",
+    "compose:up": "docker compose --profile full up -d --build",
+    "compose:down": "docker compose --profile full down"
+  },
+  "devDependencies": {
+    "@apollo/composition": "2.14.5",
+    "@eslint/js": "9.17.0",
+    "@types/node": "22.10.2",
+    "eslint": "9.17.0",
+    "eslint-config-prettier": "9.1.0",
+    "graphql": "17.1.0",
+    "prettier": "3.4.2",
+    "tsup": "8.3.5",
+    "tsx": "4.19.2",
+    "typescript": "5.7.2",
+    "typescript-eslint": "8.18.1",
+    "vitest": "2.1.8"
+  }
+}

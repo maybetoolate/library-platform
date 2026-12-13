@@ -1,0 +1,2 @@
+# Mount tls.crt/tls.key here (or set TLS_CERTIFICATE/TLS_CERTIFICATE_KEY).
+# Certificates and keys are ignored by git.

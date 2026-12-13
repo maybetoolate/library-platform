@@ -1,0 +1,64 @@
+# ---------------------------------------------------------------------------
+# TLS edge. Port 80 keeps only the liveness probe and redirects everything else
+# to HTTPS; port 443 serves the GraphQL API with HSTS and modern TLS defaults.
+# ---------------------------------------------------------------------------
+
+map $http_origin $cors_origin {
+    default              "";
+    ~${CORS_ORIGIN_REGEX}  $http_origin;
+}
+
+limit_req_zone $binary_remote_addr zone=graphql:10m rate=${RATE_LIMIT_RATE};
+limit_req_status 429;
+
+upstream apollo_router {
+    server ${ROUTER_UPSTREAM};
+    keepalive 32;
+}
+
+server {
+    listen 80;
+    server_name _;
+
+    # Keep health checks reachable over HTTP for load balancers that probe the
+    # container directly, then force everything else to TLS.
+    location = /healthz {
+        include /etc/nginx/snippets/security-headers.conf;
+        default_type application/json;
+        return 200 '{"status":"ok","service":"nginx-edge"}';
+    }
+
+    # Readiness must stay reachable over HTTP for orchestrators and load
+    # balancers that probe the container directly.
+    location = /readyz {
+        include /etc/nginx/snippets/security-headers.conf;
+        proxy_pass http://${ROUTER_HEALTH_UPSTREAM}/health;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Request-Id $request_id;
+        proxy_connect_timeout 2s;
+        proxy_read_timeout 5s;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name _;
+
+    ssl_certificate ${TLS_CERTIFICATE};
+    ssl_certificate_key ${TLS_CERTIFICATE_KEY};
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:TLS:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    client_max_body_size ${MAX_REQUEST_BODY};
+    keepalive_timeout 65;
+
+    include /etc/nginx/snippets/locations.conf;
+}

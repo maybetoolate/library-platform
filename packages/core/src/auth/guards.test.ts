@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { isStaff, requireAuth, requireRole, requireSelfOrRole, requireVerified } from './guards.js';
+import type { AuthUser } from './jwt.js';
+
+const member: AuthUser = {
+  accountId: 'member-1',
+  email: 'member@example.com',
+  role: 'MEMBER',
+  emailVerified: false,
+};
+const verifiedMember: AuthUser = { ...member, emailVerified: true };
+const librarian: AuthUser = {
+  accountId: 'staff-1',
+  email: 'staff@example.com',
+  role: 'LIBRARIAN',
+  emailVerified: true,
+};
+const service: AuthUser = {
+  accountId: 'service:circulation',
+  email: 'circulation@internal',
+  role: 'SERVICE',
+  emailVerified: true,
+};
+
+describe('auth guards', () => {
+  it('requires a principal', () => {
+    expect(() => requireAuth({ auth: null })).toThrow(/Authentication is required/i);
+    expect(requireAuth({ auth: member })).toBe(member);
+  });
+
+  it('limits roles', () => {
+    expect(requireRole({ auth: librarian }, 'LIBRARIAN', 'ADMIN')).toBe(librarian);
+    expect(() => requireRole({ auth: member }, 'ADMIN')).toThrow(/not allowed/i);
+  });
+
+  it('blocks unverified members from obligations but not staff or services', () => {
+    expect(() => requireVerified({ auth: member })).toThrow(/Verify your email/i);
+    expect(requireVerified({ auth: verifiedMember })).toBe(verifiedMember);
+    expect(requireVerified({ auth: librarian })).toBe(librarian);
+    expect(requireVerified({ auth: service })).toBe(service);
+  });
+
+  it('allows self access or a privileged role', () => {
+    expect(requireSelfOrRole({ auth: member }, 'member-1')).toBe(member);
+    expect(requireSelfOrRole({ auth: librarian }, 'member-1', 'LIBRARIAN')).toBe(librarian);
+    expect(() => requireSelfOrRole({ auth: member }, 'member-2')).toThrow(/not allowed/i);
+  });
+
+  it('recognizes staff', () => {
+    expect(isStaff(librarian)).toBe(true);
+    expect(isStaff(member)).toBe(false);
+    expect(isStaff(service)).toBe(false);
+  });
+});

@@ -1,0 +1,18 @@
+# TLS override: serve HTTPS from the nginx edge.
+#
+#   TLS_CERTIFICATE=... TLS_CERTIFICATE_KEY=... \
+#     docker compose -f docker-compose.yml -f docker-compose.tls.yml --profile full up -d
+#
+# Mount certificates into ./infra/nginx/certs as tls.crt/tls.key, or set
+# TLS_CERTIFICATE/TLS_CERTIFICATE_KEY to absolute paths inside the container.
+# For local testing only, TLS_ALLOW_SELF_SIGNED=true generates a throwaway
+# certificate when none is mounted.
+services:
+  nginx:
+    environment:
+      TLS_ENABLED: 'true'
+      TLS_CERTIFICATE: ${TLS_CERTIFICATE:-/etc/nginx/certs/tls.crt}
+      TLS_CERTIFICATE_KEY: ${TLS_CERTIFICATE_KEY:-/etc/nginx/certs/tls.key}
+      TLS_ALLOW_SELF_SIGNED: ${TLS_ALLOW_SELF_SIGNED:-false}
+    ports:
+      - '${EDGE_TLS_PORT:-8443}:443'

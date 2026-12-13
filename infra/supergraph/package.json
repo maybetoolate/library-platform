@@ -1,0 +1,11 @@
+{
+  "name": "@library/supergraph-composer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Builds the Apollo Federation supergraph SDL consumed by Apollo Router.",
+  "dependencies": {
+    "@apollo/composition": "2.14.5",
+    "graphql": "17.1.0"
+  }
+}

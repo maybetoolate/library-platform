@@ -1,0 +1,35 @@
+# Garage single-node configuration template.
+#
+# The entrypoint renders this file with secrets from the environment, so no
+# token is committed to the repository. The values are substituted by
+# `infra/garage/render.sh` (run by the one-shot `garage-config` service)
+#
+# This is intentionally a one-node cluster with a single replica: it keeps local
+# development cheap while exercising the same S3 API (presigned PUT/GET, bucket
+# policies) used in production. For a real deployment use multiple nodes, a
+# durable metadata/data directory, and secrets from your secret manager.
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+
+replication_factor = 1
+
+rpc_bind_addr = "[::]:3901"
+rpc_public_addr = "127.0.0.1:3901"
+# 32 random bytes, hex encoded.
+rpc_secret = "__GARAGE_RPC_SECRET__"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "[::]:3900"
+root_domain = ".s3.garage.localhost"
+
+[s3_web]
+bind_addr = "[::]:3902"
+root_domain = ".web.garage.localhost"
+index = "index.html"
+
+[admin]
+api_bind_addr = "[::]:3903"
+admin_token = "__GARAGE_ADMIN_TOKEN__"
+metrics_token = "__GARAGE_METRICS_TOKEN__"

@@ -1,0 +1,44 @@
+# Starter alerts. Thresholds are intentionally conservative and should be
+# tuned against real traffic before paging anyone.
+groups:
+  - name: library-availability
+    rules:
+      - alert: SubgraphDown
+        expr: up{job="subgraphs"} == 0
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: 'Subgraph {{ $labels.instance }} is down'
+
+      - alert: GatewayDown
+        expr: up{job="gateway"} == 0
+        for: 2m
+        labels:
+          severity: page
+        annotations:
+          summary: 'Apollo Router metrics endpoint is down'
+
+      - alert: HighHttpErrorRate
+        expr: |
+          sum by (service) (rate(library_http_request_duration_seconds_count{status=~"5.."}[5m]))
+            /
+          clamp_min(sum by (service) (rate(library_http_request_duration_seconds_count[5m])), 1)
+            > 0.05
+        for: 10m
+        labels:
+          severity: page
+        annotations:
+          summary: '{{ $labels.service }} is returning more than 5% 5xx responses'
+
+      - alert: HighGraphQLErrorRate
+        expr: |
+          sum by (service) (rate(library_graphql_operations_total{outcome="error"}[5m]))
+            /
+          clamp_min(sum by (service) (rate(library_graphql_operations_total[5m])), 1)
+            > 0.1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: '{{ $labels.service }} GraphQL error rate is above 10%'

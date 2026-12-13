@@ -1,0 +1,550 @@
+# Full local/production-like stack.
+#
+#   cp .env.example .env          # then change the secrets for anything shared
+#   sh scripts/bootstrap-infra.sh # infra + databases + Garage bucket
+#   docker compose --profile full up -d --build
+#
+# Only nginx publishes a port. Everything else (subgraphs, router, databases)
+# communicates on the private compose network. For local tooling that needs
+# direct access to Postgres/Redis/RabbitMQ/Garage, layer the development
+# override, which binds those ports to loopback only:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile full up -d
+#
+# Infra-only commands:
+#
+#   docker compose up -d postgres redis rabbitmq garage
+#   sh scripts/bootstrap-infra.sh
+name: library
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+# Shared by every subgraph. Secrets are required: compose refuses to start if
+# they are missing instead of silently falling back to a known default.
+x-app-env: &app-env
+  NODE_ENV: ${NODE_ENV:-production}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  JWT_ISSUER: ${JWT_ISSUER:-library-platform}
+  JWT_AUDIENCE: ${JWT_AUDIENCE:-library-api}
+  JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?JWT_PUBLIC_KEY is required (see .env.example)}
+  SERVICE_JWT_SECRET: ${SERVICE_JWT_SECRET:?SERVICE_JWT_SECRET is required (see .env.example)}
+  SERVICE_JWT_AUDIENCE: ${SERVICE_JWT_AUDIENCE:-library-internal}
+  # Optional rotation state: comma-separated service secrets (newest first)
+  # and a JSON map of kid -> PEM for user token key rotation.
+  SERVICE_JWT_SECRETS: ${SERVICE_JWT_SECRETS:-}
+  JWT_PUBLIC_KEYS: ${JWT_PUBLIC_KEYS:-}
+  JWT_SIGNING_KID: ${JWT_SIGNING_KID:-}
+  GRAPHQL_MAX_DEPTH: ${GRAPHQL_MAX_DEPTH:-15}
+  GRAPHQL_MAX_ALIASES: ${GRAPHQL_MAX_ALIASES:-100}
+  GRAPHQL_MAX_ROOT_FIELDS: ${GRAPHQL_MAX_ROOT_FIELDS:-20}
+
+x-infra-deps: &infra-deps
+  postgres:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+  rabbitmq:
+    condition: service_healthy
+
+x-service-common: &service-common
+  restart: unless-stopped
+  # Long enough for in-flight GraphQL requests and BullMQ jobs to finish.
+  stop_grace_period: 20s
+  init: true
+  # Node services are stateless; the image and root filesystem stay immutable.
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=64m
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  pids_limit: 256
+  mem_limit: 512m
+  cpus: 1.0
+  logging: *logging
+  networks:
+    - backend
+  depends_on:
+    <<: *infra-deps
+
+services:
+  # -------------------------------------------------------------------------
+  # Infrastructure
+  # -------------------------------------------------------------------------
+  postgres:
+    image: postgres:17-alpine
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-library}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-library}
+      # Consumed by `infra/postgres/init.sh` to create one role per service.
+      CATALOG_DB_PASSWORD: ${CATALOG_DB_PASSWORD:?CATALOG_DB_PASSWORD is required}
+      MEMBERS_DB_PASSWORD: ${MEMBERS_DB_PASSWORD:?MEMBERS_DB_PASSWORD is required}
+      CIRCULATION_DB_PASSWORD: ${CIRCULATION_DB_PASSWORD:?CIRCULATION_DB_PASSWORD is required}
+      FILES_DB_PASSWORD: ${FILES_DB_PASSWORD:?FILES_DB_PASSWORD is required}
+      NOTIFICATIONS_DB_PASSWORD: ${NOTIFICATIONS_DB_PASSWORD:?NOTIFICATIONS_DB_PASSWORD is required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sh:/docker-entrypoint-initdb.d/001-init.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    mem_limit: 1g
+    cpus: 2.0
+    networks:
+      - backend
+
+  redis:
+    image: redis:7-alpine
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required}
+    command:
+      - redis-server
+      - --appendonly
+      - 'yes'
+      - --requirepass
+      - ${REDIS_PASSWORD}
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli --no-auth-warning -a "$${REDIS_PASSWORD}" ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    mem_limit: 512m
+    cpus: 1.0
+    networks:
+      - backend
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-library}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?RABBITMQ_DEFAULT_PASS is required}
+    volumes:
+      - rabbitdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    mem_limit: 1g
+    cpus: 1.0
+    networks:
+      - backend
+
+  # Garage's image is a single static binary with no shell, so configuration is
+  # rendered by a one-shot sidecar into a shared volume. Secrets come from the
+  # environment and never live in the repository.
+  garage-config:
+    security_opt:
+      - no-new-privileges:true
+    image: alpine:3.20
+    restart: 'no'
+    logging: *logging
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?GARAGE_RPC_SECRET is required}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:?GARAGE_ADMIN_TOKEN is required}
+      GARAGE_METRICS_TOKEN: ${GARAGE_METRICS_TOKEN:?GARAGE_METRICS_TOKEN is required}
+    entrypoint: ['/bin/sh', '/render.sh']
+    volumes:
+      - garageconfig:/etc/garage
+      - ./infra/garage/garage.toml.template:/template.toml:ro
+      - ./infra/garage/render.sh:/render.sh:ro
+    networks:
+      - backend
+
+  garage:
+    security_opt:
+      - no-new-privileges:true
+    image: dxflrs/garage:v2.6.0
+    restart: unless-stopped
+    logging: *logging
+    entrypoint: ['/garage']
+    command: ['-c', '/etc/garage/garage.toml', 'server']
+    depends_on:
+      garage-config:
+        condition: service_completed_successfully
+    volumes:
+      - garagedata:/var/lib/garage
+      - garageconfig:/etc/garage:ro
+    healthcheck:
+      # `garage status` works before the layout is assigned and needs no shell.
+      test: ['CMD', '/garage', '-c', '/etc/garage/garage.toml', 'status']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    mem_limit: 512m
+    cpus: 1.0
+    networks:
+      - backend
+
+  # ClamAV scans uploads before they are marked ready. Virus definitions are
+  # downloaded on first start, which is why the health check has a long grace
+  # period; the files service fails closed while the scanner is unavailable.
+  clamav:
+    profiles: ['full']
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    environment:
+      CLAMAV_NO_MILTERD: 'true'
+    volumes:
+      - clamdb:/var/lib/clamav
+    healthcheck:
+      test: ['CMD-SHELL', 'clamdcheck.sh']
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 300s
+    mem_limit: 2g
+    cpus: 2.0
+    networks:
+      - backend
+
+  # -------------------------------------------------------------------------
+  # Subgraphs
+  # -------------------------------------------------------------------------
+  catalog:
+    <<: *service-common
+    profiles: ['full']
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: catalog
+    environment:
+      <<: *app-env
+      CATALOG_PORT: 4001
+      CATALOG_DATABASE_URL: postgres://library_catalog:${CATALOG_DB_PASSWORD}@postgres:5432/library_catalog
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      BOOK_CACHE_TTL_SECONDS: ${BOOK_CACHE_TTL_SECONDS:-120}
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:4001/readyz >/dev/null']
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  members:
+    <<: *service-common
+    profiles: ['full']
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: members
+    environment:
+      <<: *app-env
+      # Only the members service signs user access tokens. Every other service
+      # receives the public key alone.
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?JWT_PRIVATE_KEY is required by the members service}
+      JWT_PRIVATE_KEYS: ${JWT_PRIVATE_KEYS:-}
+      MEMBERS_PORT: 4002
+      MEMBERS_DATABASE_URL: postgres://library_members:${MEMBERS_DB_PASSWORD}@postgres:5432/library_members
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-library}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-900}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-7}
+      EMAIL_VERIFICATION_TTL_HOURS: ${EMAIL_VERIFICATION_TTL_HOURS:-24}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:3000}
+      TURNSTILE_SECRET: ${TURNSTILE_SECRET:-}
+      TURNSTILE_VERIFY_URL: ${TURNSTILE_VERIFY_URL:-https://challenges.cloudflare.com/turnstile/v0/siteverify}
+      # Bootstrap is opt-in and has no default password.
+      ALLOW_ADMIN_BOOTSTRAP: ${ALLOW_ADMIN_BOOTSTRAP:-false}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_DISPLAY_NAME: ${ADMIN_DISPLAY_NAME:-Library Admin}
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:4002/readyz >/dev/null']
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  circulation:
+    <<: *service-common
+    profiles: ['full']
+    depends_on:
+      <<: *infra-deps
+      catalog:
+        condition: service_healthy
+      members:
+        condition: service_healthy
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: circulation
+    environment:
+      <<: *app-env
+      CIRCULATION_PORT: 4003
+      CIRCULATION_DATABASE_URL: postgres://library_circulation:${CIRCULATION_DB_PASSWORD}@postgres:5432/library_circulation
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-library}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672
+      MEMBERS_SERVICE_URL: http://members:4002/graphql
+      CATALOG_SERVICE_URL: http://catalog:4001/graphql
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      RUN_WORKERS: ${RUN_WORKERS:-true}
+      SERVICE_TOKEN_TTL: ${SERVICE_TOKEN_TTL:-60s}
+      LOAN_PERIOD_DAYS: ${LOAN_PERIOD_DAYS:-14}
+      MAX_RENEWALS: ${MAX_RENEWALS:-2}
+      DAILY_FINE_CENTS: ${DAILY_FINE_CENTS:-25}
+      FINE_BLOCK_THRESHOLD_CENTS: ${FINE_BLOCK_THRESHOLD_CENTS:-500}
+      HOLD_READY_TTL_HOURS: ${HOLD_READY_TTL_HOURS:-48}
+      DUE_SOON_DAYS: ${DUE_SOON_DAYS:-3}
+      MEMBER_SNAPSHOT_CACHE_TTL_SECONDS: ${MEMBER_SNAPSHOT_CACHE_TTL_SECONDS:-30}
+      BOOK_TITLE_CACHE_TTL_SECONDS: ${BOOK_TITLE_CACHE_TTL_SECONDS:-300}
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:4003/readyz >/dev/null']
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  files:
+    <<: *service-common
+    profiles: ['full']
+    depends_on:
+      <<: *infra-deps
+      garage:
+        condition: service_healthy
+      clamav:
+        # Do not block the API on virus-definition downloads; uploads fail
+        # closed until the scanner accepts connections.
+        condition: service_started
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: files
+    environment:
+      <<: *app-env
+      FILES_PORT: 4004
+      FILES_DATABASE_URL: postgres://library_files:${FILES_DB_PASSWORD}@postgres:5432/library_files
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-library}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      RUN_WORKERS: ${RUN_WORKERS:-true}
+      S3_ENDPOINT: http://garage:3900
+      # Address clients use for presigned uploads/downloads. Must be reachable
+      # from the browser; use the development override for a local garage.
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:?S3_PUBLIC_ENDPOINT is required}
+      S3_REGION: ${S3_REGION:-garage}
+      S3_BUCKET: ${S3_BUCKET:-library-assets}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID is required}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?S3_SECRET_ACCESS_KEY is required}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+      UPLOAD_URL_TTL_SECONDS: ${UPLOAD_URL_TTL_SECONDS:-900}
+      DOWNLOAD_URL_TTL_SECONDS: ${DOWNLOAD_URL_TTL_SECONDS:-900}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-26214400}
+      MAX_AVATAR_BYTES: ${MAX_AVATAR_BYTES:-2097152}
+      MAX_COVER_BYTES: ${MAX_COVER_BYTES:-5242880}
+      UPLOAD_GC_INTERVAL_MINUTES: ${UPLOAD_GC_INTERVAL_MINUTES:-30}
+      CLAMAV_HOST: ${CLAMAV_HOST-clamav}
+      CLAMAV_PORT: '3310'
+      CLAMAV_TIMEOUT_MS: ${CLAMAV_TIMEOUT_MS:-30000}
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:4004/readyz >/dev/null']
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  notifications:
+    <<: *service-common
+    profiles: ['full']
+    build:
+      context: .
+      dockerfile: services/Dockerfile
+      args:
+        SERVICE: notifications
+    environment:
+      <<: *app-env
+      NOTIFICATIONS_PORT: 4005
+      NOTIFICATIONS_DATABASE_URL: postgres://library_notifications:${NOTIFICATIONS_DB_PASSWORD}@postgres:5432/library_notifications
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-library}:${RABBITMQ_DEFAULT_PASS}@rabbitmq:5672
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+      RUN_WORKERS: ${RUN_WORKERS:-true}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-Library <no-reply@library.local>}
+      NOTIFICATION_RETENTION_DAYS: ${NOTIFICATION_RETENTION_DAYS:-90}
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:4005/readyz >/dev/null']
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  # -------------------------------------------------------------------------
+  # Federation edge
+  # -------------------------------------------------------------------------
+  # One-shot job: introspects every subgraph and writes a composed supergraph
+  # SDL into the shared volume. Re-run after changing a subgraph schema:
+  #   docker compose --profile full run --rm supergraph
+  #   docker compose restart router
+  supergraph:
+    profiles: ['full']
+    build:
+      context: ./infra/supergraph
+    restart: 'no'
+    logging: *logging
+    environment:
+      CATALOG_URL: http://catalog:4001/graphql
+      MEMBERS_URL: http://members:4002/graphql
+      CIRCULATION_URL: http://circulation:4003/graphql
+      FILES_URL: http://files:4004/graphql
+      NOTIFICATIONS_URL: http://notifications:4005/graphql
+      SUPERGRAPH_OUTPUT: /supergraph/supergraph.graphql
+    volumes:
+      - supergraph:/supergraph
+    depends_on:
+      catalog:
+        condition: service_healthy
+      members:
+        condition: service_healthy
+      circulation:
+        condition: service_healthy
+      files:
+        condition: service_healthy
+      notifications:
+        condition: service_healthy
+    networks:
+      - backend
+
+  router:
+    profiles: ['full']
+    build:
+      context: ./infra/router
+    restart: unless-stopped
+    stop_grace_period: 10s
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    environment:
+      APOLLO_ROUTER_SUPERGRAPH_PATH: /dist/schema/supergraph.graphql
+      APOLLO_TELEMETRY_DISABLED: 'true'
+      GRAPHQL_INTROSPECTION: ${GRAPHQL_INTROSPECTION:-false}
+      GRAPHQL_SANDBOX: ${GRAPHQL_SANDBOX:-false}
+      INCLUDE_SUBGRAPH_ERRORS: ${INCLUDE_SUBGRAPH_ERRORS:-false}
+      HTTP_MAX_REQUEST_BYTES: ${HTTP_MAX_REQUEST_BYTES:-2000000}
+      ROUTER_METRICS_LISTEN: ${ROUTER_METRICS_LISTEN:-0.0.0.0:9090}
+    volumes:
+      - supergraph:/dist/schema:ro
+    depends_on:
+      supergraph:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - 'exec 3<>/dev/tcp/127.0.0.1/8088; printf "GET /health HTTP/1.0\r\n\r\n" >&3; IFS= read -r line <&3; [[ "$$line" == *"200"* ]]'
+      interval: 10s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+    networks:
+      - backend
+
+  nginx:
+    profiles: ['full']
+    build:
+      context: ./infra/nginx
+    restart: unless-stopped
+    stop_grace_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    ports:
+      - '${EDGE_PORT:-8080}:80'
+    environment:
+      CORS_ORIGIN_REGEX: ${CORS_ORIGIN_REGEX:-^https?://(localhost|127\.0\.0\.1)(:[0-9]+)?$}
+      RATE_LIMIT_RATE: ${RATE_LIMIT_RATE:-20r/s}
+      RATE_LIMIT_BURST: ${RATE_LIMIT_BURST:-40}
+      ROUTER_UPSTREAM: router:4000
+      ROUTER_HEALTH_UPSTREAM: router:8088
+      MAX_REQUEST_BODY: ${MAX_REQUEST_BODY:-2m}
+      TLS_ENABLED: ${TLS_ENABLED:-false}
+      TLS_CERTIFICATE: /etc/nginx/certs/tls.crt
+      TLS_CERTIFICATE_KEY: /etc/nginx/certs/tls.key
+      TLS_ALLOW_SELF_SIGNED: ${TLS_ALLOW_SELF_SIGNED:-false}
+    volumes:
+      - ./infra/nginx/certs:/etc/nginx/certs
+    depends_on:
+      router:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1/healthz >/dev/null']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks:
+      - backend
+
+  # Optional observability stack (profile `observability`). It scrapes every
+  # subgraph and the router over the private network; nothing is published.
+  prometheus:
+    profiles: ['observability']
+    image: prom/prometheus:v3.1.0
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+    volumes:
+      - ./infra/prometheus:/etc/prometheus:ro
+      - prometheusdata:/prometheus
+    mem_limit: 512m
+    cpus: 1.0
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  pgdata:
+  redisdata:
+  rabbitdata:
+  garagedata:
+  garageconfig:
+  supergraph:
+  clamdb:
+  prometheusdata:

@@ -1,0 +1,29 @@
+# Development override: publish infrastructure ports on loopback only.
+#
+# Layering this file keeps the base compose file free of host ports, so a
+# production-like run exposes nothing but the nginx edge, while local tooling
+# (psql, redis-cli, RabbitMQ UI, S3 clients) can still connect on 127.0.0.1.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile full up -d
+#
+# The base file already requires the corresponding passwords from `.env`.
+services:
+  postgres:
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+
+  redis:
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+
+  rabbitmq:
+    ports:
+      - '127.0.0.1:${RABBITMQ_PORT:-5672}:5672'
+      - '127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672'
+
+  garage:
+    ports:
+      - '127.0.0.1:${GARAGE_S3_PORT:-3900}:3900'
+      - '127.0.0.1:${GARAGE_RPC_PORT:-3901}:3901'
+      - '127.0.0.1:${GARAGE_WEB_PORT:-3902}:3902'
+      - '127.0.0.1:${GARAGE_ADMIN_PORT:-3903}:3903'

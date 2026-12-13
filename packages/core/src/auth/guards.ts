@@ -1,0 +1,61 @@
+/**
+ * Resolver-level authorisation helpers.
+ *
+ * Guards are ordinary functions rather than schema directives so that the rules
+ * stay close to the business logic, are easy to unit test and work regardless of
+ * how the schema is composed.
+ */
+import type { AuthUser, Role } from './jwt.js';
+import { Errors } from '../errors.js';
+
+/** Minimal shape required by all guards; subgraph contexts extend it. */
+export interface AuthContextLike {
+  auth: AuthUser | null;
+}
+
+/** Requires any authenticated principal. */
+export function requireAuth(context: AuthContextLike): AuthUser {
+  if (!context.auth) throw Errors.unauthenticated();
+  return context.auth;
+}
+
+/** Requires one of the given roles. */
+export function requireRole(context: AuthContextLike, ...roles: Role[]): AuthUser {
+  const user = requireAuth(context);
+  if (!roles.includes(user.role)) throw Errors.forbidden();
+  return user;
+}
+
+/**
+ * Requires that the current principal is the given account or has one of the
+ * privileged roles. Used by "my profile" style resolvers.
+ */
+export function requireSelfOrRole(
+  context: AuthContextLike,
+  accountId: string,
+  ...roles: Role[]
+): AuthUser {
+  const user = requireAuth(context);
+  if (user.accountId !== accountId && !roles.includes(user.role)) {
+    throw Errors.forbidden();
+  }
+  return user;
+}
+
+/**
+ * Requires a verified email address. Staff and service identities bypass the
+ * check; unverified members can still read their profile and complete
+ * verification, but cannot create loans, holds or uploads.
+ */
+export function requireVerified(context: AuthContextLike): AuthUser {
+  const user = requireAuth(context);
+  if (user.role === 'MEMBER' && !user.emailVerified) {
+    throw Errors.forbidden('Verify your email address to continue');
+  }
+  return user;
+}
+
+/** True when the principal is staff (librarian or admin). */
+export function isStaff(user: AuthUser): boolean {
+  return user.role === 'LIBRARIAN' || user.role === 'ADMIN';
+}

@@ -1,0 +1,197 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level high
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Check formatting
+        run: pnpm format:check
+
+      - name: Test (includes Redis-backed token stores)
+        run: pnpm test
+        env:
+          REDIS_TEST_URL: redis://localhost:6379
+
+      - name: Build
+        run: pnpm build
+
+      - name: Validate compose configuration
+        run: |
+          cp .env.example .env
+          docker compose --profile full --profile observability config >/dev/null
+          docker compose -f docker-compose.yml -f docker-compose.dev.yml --profile full config >/dev/null
+          docker compose -f docker-compose.yml -f docker-compose.tls.yml --profile full config >/dev/null
+
+      - name: Validate router configuration
+        run: |
+          GRAPHQL_INTROSPECTION=false \
+          GRAPHQL_SANDBOX=false \
+          INCLUDE_SUBGRAPH_ERRORS=false \
+          HTTP_MAX_REQUEST_BYTES=2000000 \
+            sh infra/router/render-config.sh infra/router/router.yaml > "$RUNNER_TEMP/router.yaml"
+          docker run --rm \
+            --entrypoint /dist/router \
+            -v "$RUNNER_TEMP/router.yaml:/tmp/router.yaml:ro" \
+            ghcr.io/apollographql/router:v2.19.2 \
+            config validate /tmp/router.yaml
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [catalog, members, circulation, files, notifications]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build service image
+        run: |
+          docker build \
+            --build-arg SERVICE=${{ matrix.service }} \
+            --tag library-${{ matrix.service }}:ci \
+            --file services/Dockerfile .
+
+      - name: Scan image for vulnerabilities
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          image-ref: library-${{ matrix.service }}:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Generate SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: library-${{ matrix.service }}:ci
+          format: spdx-json
+          output-file: sbom-${{ matrix.service }}.spdx.json
+          upload-artifact: true
+
+  edge-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build edge images
+        run: |
+          docker build --tag library-nginx:ci ./infra/nginx
+          docker build --tag library-router:ci ./infra/router
+          docker build --tag library-supergraph:ci ./infra/supergraph
+
+      - name: Scan nginx and router images
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          image-ref: library-nginx:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Scan router image
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          image-ref: library-router:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Prepare environment
+        run: cp .env.example .env
+
+      - name: Start infrastructure and bootstrap
+        run: |
+          docker compose up -d postgres redis rabbitmq garage
+          sh scripts/bootstrap-infra.sh
+
+      - name: Build and start the full stack
+        # Include the dev override so Garage's S3 endpoint is published for
+        # presigned uploads from the test host.
+        env:
+          CLAMAV_HOST: clamav
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.dev.yml \
+            --profile full up -d --build
+
+      - name: Wait for the edge and run the smoke test
+        env:
+          EDGE_URL: http://localhost:8080
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl -fsS "$EDGE_URL/readyz" >/dev/null 2>&1; then
+              break
+            fi
+            sleep 5
+          done
+          pnpm smoke
+
+      - name: Dump logs on failure
+        if: failure()
+        run: docker compose --profile full logs --no-color --tail=200
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose --profile full down -v
