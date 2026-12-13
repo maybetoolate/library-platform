@@ -35,3 +35,16 @@ export function mapDatabaseError(error: unknown): Error {
       return error instanceof Error ? error : Errors.internal('Database operation failed', error);
   }
 }
+
+/**
+ * Runs a database operation and translates PostgreSQL failures.
+ *
+ * Use-cases describe the query; the error mapping and `try`/`catch` stay here.
+ */
+export async function withDatabaseErrors<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    throw mapDatabaseError(error);
+  }
+}

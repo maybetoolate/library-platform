@@ -5,9 +5,11 @@
  * they go through the service/repository pair, which keeps N+1 patterns,
  * pagination and transactions in one place.
  */
-import { and, count, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import { keysetOrder, keysetPredicate } from '@lib/db';
+import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
+import { keysetOrder } from '@lib/db';
+import type { PageQuery, PageResult } from '@lib/core';
 import type { Db } from '../../db/client.js';
+import { listPage } from '../../lib/list-page.js';
 import {
   authors,
   bookAuthors,
@@ -38,24 +40,28 @@ export interface BookFilter {
   publishedTo?: number | null;
 }
 
-export interface ListBooksParams {
-  first: number;
-  boundary: { createdAt: Date; id: string } | null;
-  filter: BookFilter;
-}
+export type ListBooksParams = PageQuery & { filter: BookFilter };
 
 export interface AuthorLinkInput {
   authorId: string;
   role: AuthorRole;
 }
 
+function authorLinkRows(bookId: string, links: AuthorLinkInput[]) {
+  return links.map((link, index) => ({
+    bookId,
+    authorId: link.authorId,
+    role: link.role,
+    position: index,
+  }));
+}
+
+function genreLinkRows(bookId: string, genreIds: string[]) {
+  return genreIds.map((genreId) => ({ bookId, genreId }));
+}
+
 export class BookRepository {
   constructor(private readonly db: Db) {}
-
-  async findById(id: string): Promise<BookRow | null> {
-    const [row] = await this.db.select().from(books).where(eq(books.id, id)).limit(1);
-    return row ?? null;
-  }
 
   async findByIds(ids: string[]): Promise<BookRow[]> {
     if (ids.length === 0) return [];
@@ -67,31 +73,18 @@ export class BookRepository {
     return row ?? null;
   }
 
-  async list(params: ListBooksParams): Promise<{ rows: BookRow[]; totalCount: number }> {
+  async list(params: ListBooksParams): Promise<PageResult<BookRow>> {
     const filters = this.buildFilters(params.filter);
-    const filterWhere = filters.length > 0 ? and(...filters) : undefined;
-
-    const totalRow = await this.db.select({ value: count() }).from(books).where(filterWhere);
-    const totalCount = Number(totalRow[0]?.value ?? 0);
-
-    const keyset = keysetPredicate(books.createdAt, books.id, params.boundary);
-    const rows = await this.db
-      .select()
-      .from(books)
-      .where(keyset ? and(filterWhere, keyset) : filterWhere)
-      .orderBy(...keysetOrder(books.createdAt, books.id))
-      .limit(params.first + 1);
-
-    return { rows, totalCount };
+    const where = filters.length > 0 ? and(...filters) : undefined;
+    return listPage(this.db, books, params, where);
   }
 
   private buildFilters(filter: BookFilter): SQL[] {
     const conditions: SQL[] = [];
+    const search = filter.search?.trim();
 
-    if (filter.search?.trim()) {
-      conditions.push(
-        sql`${books.searchVector} @@ websearch_to_tsquery('english', ${filter.search.trim()})`,
-      );
+    if (search) {
+      conditions.push(sql`${books.searchVector} @@ websearch_to_tsquery('english', ${search})`);
     }
     if (filter.language) {
       conditions.push(eq(books.language, filter.language));
@@ -141,19 +134,10 @@ export class BookRepository {
       if (!book) throw new Error('Book insert returned no row');
 
       if (authorLinks.length > 0) {
-        await tx.insert(bookAuthors).values(
-          authorLinks.map((link, index) => ({
-            bookId: book.id,
-            authorId: link.authorId,
-            role: link.role,
-            position: index,
-          })),
-        );
+        await tx.insert(bookAuthors).values(authorLinkRows(book.id, authorLinks));
       }
       if (genreIds.length > 0) {
-        await tx
-          .insert(bookGenres)
-          .values(genreIds.map((genreId) => ({ bookId: book.id, genreId })));
+        await tx.insert(bookGenres).values(genreLinkRows(book.id, genreIds));
       }
       return book;
     });
@@ -172,21 +156,14 @@ export class BookRepository {
       if (authorLinks !== undefined) {
         await tx.delete(bookAuthors).where(eq(bookAuthors.bookId, id));
         if (authorLinks.length > 0) {
-          await tx.insert(bookAuthors).values(
-            authorLinks.map((link, index) => ({
-              bookId: id,
-              authorId: link.authorId,
-              role: link.role,
-              position: index,
-            })),
-          );
+          await tx.insert(bookAuthors).values(authorLinkRows(id, authorLinks));
         }
       }
 
       if (genreIds !== undefined) {
         await tx.delete(bookGenres).where(eq(bookGenres.bookId, id));
         if (genreIds.length > 0) {
-          await tx.insert(bookGenres).values(genreIds.map((genreId) => ({ bookId: id, genreId })));
+          await tx.insert(bookGenres).values(genreLinkRows(id, genreIds));
         }
       }
 

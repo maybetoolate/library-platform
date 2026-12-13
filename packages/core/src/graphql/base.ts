@@ -30,3 +30,24 @@ export const baseTypeDefs = /* GraphQL */ `
     endCursor: String
   }
 `;
+
+/**
+ * Relay connection SDL for a node type.
+ *
+ * Every connection in the platform has the same edge/page-info shape, so it is
+ * generated here next to `PageInfo` instead of being repeated in each subgraph.
+ */
+export function connectionTypeDefs(nodeType: string): string {
+  return /* GraphQL */ `
+    type ${nodeType}Edge {
+      cursor: String!
+      node: ${nodeType}!
+    }
+
+    type ${nodeType}Connection {
+      edges: [${nodeType}Edge!]!
+      pageInfo: PageInfo!
+      totalCount: Int!
+    }
+  `;
+}

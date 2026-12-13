@@ -1,6 +1,8 @@
 /**
  * Book GraphQL SDL.
  */
+import { connectionTypeDefs } from '@lib/core';
+
 export const bookTypeDefs = /* GraphQL */ `
   type Book @key(fields: "id") {
     id: ID!
@@ -80,16 +82,7 @@ export const bookTypeDefs = /* GraphQL */ `
     genreIds: [ID!]
   }
 
-  type BookEdge {
-    cursor: String!
-    node: Book!
-  }
-
-  type BookConnection {
-    edges: [BookEdge!]!
-    pageInfo: PageInfo!
-    totalCount: Int!
-  }
+  ${connectionTypeDefs('Book')}
 
   extend type Query {
     book(id: ID!): Book

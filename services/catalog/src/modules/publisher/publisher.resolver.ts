@@ -1,7 +1,7 @@
 /**
  * Publisher resolvers.
  */
-import { requireRole } from '@lib/core';
+import { requireStaff } from '@lib/core';
 import type { GqlResolvers } from '../../generated/graphql.js';
 
 export const publisherResolvers = {
@@ -13,12 +13,12 @@ export const publisherResolvers = {
 
   Mutation: {
     createPublisher: (_parent, args, context) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.publisher.create(args.input);
     },
 
     updatePublisher: (_parent, args, context) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.publisher.update(args.id, args.input);
     },
   },

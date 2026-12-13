@@ -1,3 +1,5 @@
+import { connectionTypeDefs } from '@lib/core';
+
 export const publisherTypeDefs = /* GraphQL */ `
   type Publisher @key(fields: "id") {
     id: ID!
@@ -22,16 +24,7 @@ export const publisherTypeDefs = /* GraphQL */ `
     country: String
   }
 
-  type PublisherEdge {
-    cursor: String!
-    node: Publisher!
-  }
-
-  type PublisherConnection {
-    edges: [PublisherEdge!]!
-    pageInfo: PageInfo!
-    totalCount: Int!
-  }
+  ${connectionTypeDefs('Publisher')}
 
   extend type Query {
     publisher(id: ID!): Publisher

@@ -1,19 +1,11 @@
 /**
  * Book resolvers.
  */
-import { requireRole } from '@lib/core';
-import type { AuthorRole } from '../../db/schema.js';
-import type { GqlAuthorRole, GqlResolvers } from '../../generated/graphql.js';
+import { requireStaff } from '@lib/core';
+import type { GqlResolvers } from '../../generated/graphql.js';
 import type { BookAuthorLink } from './book.repository.js';
+import { toGraphqlRole } from './book.roles.js';
 import type { FileAssetReference } from './book.types.js';
-
-const GRAPHQL_ROLE: Record<AuthorRole, GqlAuthorRole> = {
-  author: 'AUTHOR',
-  coauthor: 'COAUTHOR',
-  translator: 'TRANSLATOR',
-  editor: 'EDITOR',
-  illustrator: 'ILLUSTRATOR',
-};
 
 export const bookResolvers = {
   Query: {
@@ -26,22 +18,22 @@ export const bookResolvers = {
 
   Mutation: {
     createBook: (_parent, args, context) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.book.create(args.input);
     },
 
     updateBook: (_parent, args, context) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.book.update(args.id, args.input);
     },
 
     deleteBook: (_parent, args, context) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.book.delete(args.id);
     },
 
     setBookCover: (_parent, args, context) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.book.setCover(args.bookId, args.fileId ?? null);
     },
   },
@@ -65,6 +57,6 @@ export const bookResolvers = {
   },
 
   BookAuthor: {
-    role: (link: BookAuthorLink): GqlAuthorRole => GRAPHQL_ROLE[link.role],
+    role: (link: BookAuthorLink) => toGraphqlRole(link.role),
   },
 } satisfies Pick<GqlResolvers, 'Query' | 'Mutation' | 'Book' | 'BookAuthor'>;

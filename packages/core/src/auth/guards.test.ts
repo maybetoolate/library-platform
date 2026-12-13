@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { isStaff, requireAuth, requireRole, requireSelfOrRole, requireVerified } from './guards.js';
+import {
+  isStaff,
+  requireAuth,
+  requireRole,
+  requireSelfOrRole,
+  requireStaff,
+  requireVerified,
+} from './guards.js';
 import type { AuthUser } from './jwt.js';
 
 const member: AuthUser = {
@@ -50,5 +57,10 @@ describe('auth guards', () => {
     expect(isStaff(librarian)).toBe(true);
     expect(isStaff(member)).toBe(false);
     expect(isStaff(service)).toBe(false);
+  });
+
+  it('requires staff', () => {
+    expect(requireStaff({ auth: librarian })).toBe(librarian);
+    expect(() => requireStaff({ auth: member })).toThrow(/not allowed/i);
   });
 });

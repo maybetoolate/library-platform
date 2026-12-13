@@ -1,7 +1,7 @@
 /**
  * Genre resolvers.
  */
-import { requireRole } from '@lib/core';
+import { requireStaff } from '@lib/core';
 import type { GqlResolvers } from '../../generated/graphql.js';
 
 export const genreResolvers = {
@@ -15,12 +15,12 @@ export const genreResolvers = {
 
   Mutation: {
     createGenre: (_parent, args, context) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.genre.create(args.input);
     },
 
     updateGenre: (_parent, args, context) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.genre.update(args.id, args.input);
     },
   },

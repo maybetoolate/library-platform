@@ -1,7 +1,7 @@
 /**
  * Author resolvers.
  */
-import { requireRole } from '@lib/core';
+import { requireStaff } from '@lib/core';
 import type { GqlResolvers } from '../../generated/graphql.js';
 
 export const authorResolvers = {
@@ -13,12 +13,12 @@ export const authorResolvers = {
 
   Mutation: {
     createAuthor: (_parent, args, context) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.author.create(args.input);
     },
 
     updateAuthor: (_parent, args, context) => {
-      requireRole(context, 'LIBRARIAN', 'ADMIN');
+      requireStaff(context);
       return context.services.author.update(args.id, args.input);
     },
   },

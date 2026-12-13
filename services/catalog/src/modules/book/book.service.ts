@@ -5,25 +5,17 @@ import { Errors, paginate, parseInput, type JsonCache, type PageArgs } from '@li
 import { z } from 'zod';
 import { parseIsbn13 } from '../../domain/isbn.js';
 import { bookCacheKey } from '../../lib/cache-keys.js';
-import { mapDatabaseError } from '../../lib/db-errors.js';
+import { withDatabaseErrors } from '../../lib/db-errors.js';
+import { MAX_YEAR } from '../../lib/schemas.js';
 import type { BookRow, NewBookRow, AuthorRole } from '../../db/schema.js';
+import type { GqlAuthorRole } from '../../generated/graphql.js';
 import type { BookFilter, BookRepository } from './book.repository.js';
-
-/** GraphQL enum values are upper-case; the database enum is lower-case. */
-const ROLE_FROM_GRAPHQL: Record<string, AuthorRole> = {
-  AUTHOR: 'author',
-  COAUTHOR: 'coauthor',
-  TRANSLATOR: 'translator',
-  EDITOR: 'editor',
-  ILLUSTRATOR: 'illustrator',
-};
+import { GRAPHQL_AUTHOR_ROLES, fromGraphqlRole } from './book.roles.js';
 
 const authorLinkSchema = z.object({
   authorId: z.string().uuid(),
-  role: z.enum(['AUTHOR', 'COAUTHOR', 'TRANSLATOR', 'EDITOR', 'ILLUSTRATOR']).default('AUTHOR'),
+  role: z.enum(GRAPHQL_AUTHOR_ROLES).default('AUTHOR'),
 });
-
-const MAX_YEAR = new Date().getFullYear() + 1;
 
 const bookFields = {
   title: z.string().trim().min(1, 'Title is required').max(500),
@@ -62,14 +54,6 @@ export class BookService {
     private readonly cacheTtlSeconds: number,
   ) {}
 
-  async findById(id: string): Promise<BookRow | null> {
-    return this.repository.findById(id);
-  }
-
-  async findByIds(ids: string[]): Promise<BookRow[]> {
-    return this.repository.findByIds(ids);
-  }
-
   async findByIsbn(isbn: string): Promise<BookRow | null> {
     return this.repository.findByIsbn(parseIsbn13(isbn));
   }
@@ -86,27 +70,21 @@ export class BookService {
 
   async create(input: CreateBookInput): Promise<BookRow> {
     const data = parseInput(createBookSchema, input);
-    const isbn13 = data.isbn13 ? parseIsbn13(data.isbn13) : null;
-    const authorLinks = this.toAuthorLinks(data.authors);
 
-    try {
-      return await this.repository.create(
-        {
-          title: data.title,
-          subtitle: data.subtitle ?? null,
-          isbn13,
-          description: data.description ?? null,
-          language: data.language,
-          publishedYear: data.publishedYear ?? null,
-          pageCount: data.pageCount ?? null,
-          publisherId: data.publisherId ?? null,
-        },
-        authorLinks,
-        data.genreIds ?? [],
-      );
-    } catch (error) {
-      throw mapDatabaseError(error);
-    }
+    const values: NewBookRow = {
+      title: data.title,
+      subtitle: data.subtitle ?? null,
+      isbn13: data.isbn13 ? parseIsbn13(data.isbn13) : null,
+      description: data.description ?? null,
+      language: data.language,
+      publishedYear: data.publishedYear ?? null,
+      pageCount: data.pageCount ?? null,
+      publisherId: data.publisherId ?? null,
+    };
+
+    return withDatabaseErrors(() =>
+      this.repository.create(values, this.toAuthorLinks(data.authors), data.genreIds ?? []),
+    );
   }
 
   async update(id: string, input: UpdateBookInput): Promise<BookRow> {
@@ -124,12 +102,9 @@ export class BookService {
 
     const authorLinks = data.authors ? this.toAuthorLinks(data.authors) : undefined;
 
-    let book: BookRow | null;
-    try {
-      book = await this.repository.update(id, values, authorLinks, data.genreIds);
-    } catch (error) {
-      throw mapDatabaseError(error);
-    }
+    const book = await withDatabaseErrors(() =>
+      this.repository.update(id, values, authorLinks, data.genreIds),
+    );
 
     if (!book) throw Errors.notFound('Book', id);
     await this.invalidate(id);
@@ -169,11 +144,11 @@ export class BookService {
   }
 
   private toAuthorLinks(
-    authors: Array<{ authorId: string; role: string }> | undefined,
+    authors: Array<{ authorId: string; role: GqlAuthorRole }> | undefined,
   ): Array<{ authorId: string; role: AuthorRole }> {
     return (authors ?? []).map((link) => ({
       authorId: link.authorId,
-      role: ROLE_FROM_GRAPHQL[link.role] ?? 'author',
+      role: fromGraphqlRole(link.role),
     }));
   }
 }

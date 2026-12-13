@@ -3,14 +3,15 @@
  */
 import { Errors, paginate, parseInput, type PageArgs } from '@lib/core';
 import { z } from 'zod';
-import { mapDatabaseError } from '../../lib/db-errors.js';
+import { withDatabaseErrors } from '../../lib/db-errors.js';
+import { countryCode } from '../../lib/schemas.js';
 import type { NewPublisherRow, PublisherRow } from '../../db/schema.js';
 import type { PublisherRepository } from './publisher.repository.js';
 
 const createPublisherSchema = z.object({
   name: z.string().trim().min(1).max(300),
   website: z.string().trim().url().max(2_000).nullish(),
-  country: z.string().trim().length(2).toUpperCase().nullish(),
+  country: countryCode.nullish(),
 });
 
 const updatePublisherSchema = createPublisherSchema.partial();
@@ -32,15 +33,13 @@ export class PublisherService {
 
   async create(input: CreatePublisherInput): Promise<PublisherRow> {
     const data = parseInput(createPublisherSchema, input);
-    try {
-      return await this.repository.create({
+    return withDatabaseErrors(() =>
+      this.repository.create({
         name: data.name,
         website: data.website ?? null,
         country: data.country ?? null,
-      });
-    } catch (error) {
-      throw mapDatabaseError(error);
-    }
+      }),
+    );
   }
 
   async update(id: string, input: UpdatePublisherInput): Promise<PublisherRow> {
@@ -51,13 +50,7 @@ export class PublisherService {
     if (data.website !== undefined) values.website = data.website ?? null;
     if (data.country !== undefined) values.country = data.country ?? null;
 
-    let publisher: PublisherRow | null;
-    try {
-      publisher = await this.repository.update(id, values);
-    } catch (error) {
-      throw mapDatabaseError(error);
-    }
-
+    const publisher = await withDatabaseErrors(() => this.repository.update(id, values));
     if (!publisher) throw Errors.notFound('Publisher', id);
     return publisher;
   }

@@ -59,3 +59,8 @@ export function requireVerified(context: AuthContextLike): AuthUser {
 export function isStaff(user: AuthUser): boolean {
   return user.role === 'LIBRARIAN' || user.role === 'ADMIN';
 }
+
+/** Requires a staff principal (librarian or admin). */
+export function requireStaff(context: AuthContextLike): AuthUser {
+  return requireRole(context, 'LIBRARIAN', 'ADMIN');
+}

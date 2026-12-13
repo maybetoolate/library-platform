@@ -1,3 +1,5 @@
+import { connectionTypeDefs } from '@lib/core';
+
 export const authorTypeDefs = /* GraphQL */ `
   type Author @key(fields: "id") {
     id: ID!
@@ -25,16 +27,7 @@ export const authorTypeDefs = /* GraphQL */ `
     nationality: String
   }
 
-  type AuthorEdge {
-    cursor: String!
-    node: Author!
-  }
-
-  type AuthorConnection {
-    edges: [AuthorEdge!]!
-    pageInfo: PageInfo!
-    totalCount: Int!
-  }
+  ${connectionTypeDefs('Author')}
 
   extend type Query {
     author(id: ID!): Author

@@ -3,17 +3,16 @@
  */
 import { Errors, paginate, parseInput, type PageArgs } from '@lib/core';
 import { z } from 'zod';
-import { mapDatabaseError } from '../../lib/db-errors.js';
+import { withDatabaseErrors } from '../../lib/db-errors.js';
+import { MAX_YEAR, countryCode } from '../../lib/schemas.js';
 import type { AuthorRow, NewAuthorRow } from '../../db/schema.js';
 import type { AuthorRepository } from './author.repository.js';
-
-const MAX_YEAR = new Date().getFullYear() + 1;
 
 const createAuthorSchema = z.object({
   name: z.string().trim().min(1).max(300),
   bio: z.string().max(20_000).nullish(),
   birthYear: z.number().int().min(0).max(MAX_YEAR).nullish(),
-  nationality: z.string().trim().length(2).toUpperCase().nullish(),
+  nationality: countryCode.nullish(),
 });
 
 const updateAuthorSchema = createAuthorSchema.partial();
@@ -35,16 +34,14 @@ export class AuthorService {
 
   async create(input: CreateAuthorInput): Promise<AuthorRow> {
     const data = parseInput(createAuthorSchema, input);
-    try {
-      return await this.repository.create({
+    return withDatabaseErrors(() =>
+      this.repository.create({
         name: data.name,
         bio: data.bio ?? null,
         birthYear: data.birthYear ?? null,
         nationality: data.nationality ?? null,
-      });
-    } catch (error) {
-      throw mapDatabaseError(error);
-    }
+      }),
+    );
   }
 
   async update(id: string, input: UpdateAuthorInput): Promise<AuthorRow> {
@@ -56,13 +53,7 @@ export class AuthorService {
     if (data.birthYear !== undefined) values.birthYear = data.birthYear ?? null;
     if (data.nationality !== undefined) values.nationality = data.nationality ?? null;
 
-    let author: AuthorRow | null;
-    try {
-      author = await this.repository.update(id, values);
-    } catch (error) {
-      throw mapDatabaseError(error);
-    }
-
+    const author = await withDatabaseErrors(() => this.repository.update(id, values));
     if (!author) throw Errors.notFound('Author', id);
     return author;
   }

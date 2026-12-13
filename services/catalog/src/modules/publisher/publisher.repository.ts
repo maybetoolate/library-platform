@@ -1,9 +1,10 @@
 /**
  * Publisher persistence.
  */
-import { and, count, eq, ilike, type SQL } from 'drizzle-orm';
-import { keysetOrder, keysetPredicate } from '@lib/db';
+import { eq } from 'drizzle-orm';
+import type { PageQuery, PageResult } from '@lib/core';
 import type { Db } from '../../db/client.js';
+import { listByName } from '../../lib/list-page.js';
 import { publishers, type NewPublisherRow, type PublisherRow } from '../../db/schema.js';
 
 export class PublisherRepository {
@@ -14,27 +15,8 @@ export class PublisherRepository {
     return row ?? null;
   }
 
-  async list(params: {
-    first: number;
-    boundary: { createdAt: Date; id: string } | null;
-    search?: string | null;
-  }): Promise<{ rows: PublisherRow[]; totalCount: number }> {
-    const filters: SQL[] = [];
-    if (params.search?.trim()) {
-      filters.push(ilike(publishers.name, `%${params.search.trim()}%`));
-    }
-    const where = filters.length > 0 ? and(...filters) : undefined;
-
-    const totalRow = await this.db.select({ value: count() }).from(publishers).where(where);
-    const keyset = keysetPredicate(publishers.createdAt, publishers.id, params.boundary);
-    const rows = await this.db
-      .select()
-      .from(publishers)
-      .where(keyset ? and(where, keyset) : where)
-      .orderBy(...keysetOrder(publishers.createdAt, publishers.id))
-      .limit(params.first + 1);
-
-    return { rows, totalCount: Number(totalRow[0]?.value ?? 0) };
+  async list(params: PageQuery & { search?: string | null }): Promise<PageResult<PublisherRow>> {
+    return listByName(this.db, publishers, params);
   }
 
   async create(values: NewPublisherRow): Promise<PublisherRow> {

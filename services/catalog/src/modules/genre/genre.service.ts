@@ -3,7 +3,7 @@
  */
 import { Errors, parseInput } from '@lib/core';
 import { z } from 'zod';
-import { mapDatabaseError } from '../../lib/db-errors.js';
+import { withDatabaseErrors } from '../../lib/db-errors.js';
 import { slugify } from '../../lib/slug.js';
 import type { GenreRow, NewGenreRow } from '../../db/schema.js';
 import type { GenreRepository } from './genre.repository.js';
@@ -36,15 +36,13 @@ export class GenreService {
 
   async create(input: CreateGenreInput): Promise<GenreRow> {
     const data = parseInput(createGenreSchema, input);
-    try {
-      return await this.repository.create({
+    return withDatabaseErrors(() =>
+      this.repository.create({
         name: data.name,
         slug: data.slug ? slugify(data.slug) : slugify(data.name),
         description: data.description ?? null,
-      });
-    } catch (error) {
-      throw mapDatabaseError(error);
-    }
+      }),
+    );
   }
 
   async update(id: string, input: UpdateGenreInput): Promise<GenreRow> {
@@ -55,12 +53,8 @@ export class GenreService {
     if (data.slug !== undefined && data.slug !== null) values.slug = slugify(data.slug);
     if (data.description !== undefined) values.description = data.description ?? null;
 
-    try {
-      const genre = await this.repository.update(id, values);
-      if (!genre) throw Errors.notFound('Genre', id);
-      return genre;
-    } catch (error) {
-      throw mapDatabaseError(error);
-    }
+    const genre = await withDatabaseErrors(() => this.repository.update(id, values));
+    if (!genre) throw Errors.notFound('Genre', id);
+    return genre;
   }
 }
