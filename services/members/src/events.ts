@@ -5,22 +5,14 @@
  * successful registration. Consumers (circulation, notifications) treat these
  * events as notifications and can recover from missed messages.
  */
-import type { DomainEventMap, EventBus, EventName } from '@lib/messaging';
+import type { DomainEventMap } from '@lib/messaging';
+import { BestEffortPublisher, type EventBus } from '@lib/messaging';
 import type { Logger } from '@lib/core';
 import type { AccountRow, MemberRow } from './db/schema.js';
 
-export class MembersEventPublisher {
-  constructor(
-    private readonly bus: EventBus,
-    private readonly logger: Logger,
-  ) {}
-
-  private async publish<K extends EventName>(name: K, payload: DomainEventMap[K]): Promise<void> {
-    try {
-      await this.bus.publish(name, payload);
-    } catch (error) {
-      this.logger.error({ err: error, event: name }, 'failed to publish member event');
-    }
+export class MembersEventPublisher extends BestEffortPublisher {
+  constructor(bus: EventBus, logger: Logger) {
+    super(bus, logger, 'member');
   }
 
   async memberRegistered(account: AccountRow, member: MemberRow): Promise<void> {

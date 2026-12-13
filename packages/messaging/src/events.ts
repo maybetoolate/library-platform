@@ -8,6 +8,7 @@
  * Naming convention: `<aggregate>.<past-tense fact>`.
  */
 import { randomUUID } from 'node:crypto';
+import type { Logger } from '@lib/core';
 
 export type MembershipStatus = 'active' | 'suspended' | 'closed';
 export type MembershipTier = 'basic' | 'student' | 'premium';
@@ -169,4 +170,27 @@ export interface EventBus {
   publish<K extends EventName>(name: K, payload: DomainEventMap[K]): Promise<void>;
   subscribe(options: SubscriptionOptions): Promise<void>;
   close(): Promise<void>;
+}
+
+/**
+ * Publishes events without letting a broker outage fail the use-case.
+ *
+ * Domain event publishers own payload construction; this owns the failure
+ * policy. A failed publish is logged with the event name so ops can replay it,
+ * while the already-committed business transaction still returns success.
+ */
+export class BestEffortPublisher {
+  constructor(
+    private readonly bus: EventBus,
+    private readonly logger: Logger,
+    private readonly label: string,
+  ) {}
+
+  async publish<K extends EventName>(name: K, payload: DomainEventMap[K]): Promise<void> {
+    try {
+      await this.bus.publish(name, payload);
+    } catch (error) {
+      this.logger.error({ err: error, event: name }, `failed to publish ${this.label} event`);
+    }
+  }
 }

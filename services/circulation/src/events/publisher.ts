@@ -6,21 +6,12 @@
  * Consumers (notifications) treat events as at-least-once notifications.
  */
 import type { Logger } from '@lib/core';
-import type { DomainEventMap, EventBus, EventName } from '@lib/messaging';
+import { BestEffortPublisher, type EventBus } from '@lib/messaging';
 import type { CopyRow, FineRow, HoldRow, LoanRow, MemberSnapshotRow } from '../db/schema.js';
 
-export class CirculationEventPublisher {
-  constructor(
-    private readonly bus: EventBus,
-    private readonly logger: Logger,
-  ) {}
-
-  private async publish<K extends EventName>(name: K, payload: DomainEventMap[K]): Promise<void> {
-    try {
-      await this.bus.publish(name, payload);
-    } catch (error) {
-      this.logger.error({ err: error, event: name }, 'failed to publish circulation event');
-    }
+export class CirculationEventPublisher extends BestEffortPublisher {
+  constructor(bus: EventBus, logger: Logger) {
+    super(bus, logger, 'circulation');
   }
 
   async loanCreated(
