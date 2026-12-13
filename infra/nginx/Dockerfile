@@ -3,8 +3,9 @@
 # CORS, rate limits and upstream ports configurable per environment.
 FROM nginx:1.30-alpine
 
-# openssl is only needed to generate a self-signed certificate for local TLS.
-RUN apk add --no-cache openssl
+# Patch base packages (e.g. busybox) to the latest Alpine revision and add
+# openssl, which is only needed for local self-signed TLS.
+RUN apk upgrade --no-cache && apk add --no-cache openssl
 
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY entrypoint.sh /entrypoint.sh
