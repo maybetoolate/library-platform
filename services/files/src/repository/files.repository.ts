@@ -1,9 +1,9 @@
 /**
  * File metadata persistence.
  */
-import { and, eq, inArray, lt, sql, type SQL } from 'drizzle-orm';
+import { and, eq, lt, sql, type SQL } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
-import { listKeysetPage } from '@lib/db';
+import { listByIds, listKeysetPage } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   fileAssets,
@@ -33,8 +33,7 @@ export class FilesRepository {
   }
 
   async findByIds(ids: string[]): Promise<FileAssetRow[]> {
-    if (ids.length === 0) return [];
-    return this.db.select().from(fileAssets).where(inArray(fileAssets.id, ids));
+    return listByIds(this.db, fileAssets, fileAssets.id, ids);
   }
 
   async list(params: ListFilesParams): Promise<{ rows: FileAssetRow[]; totalCount: number }> {

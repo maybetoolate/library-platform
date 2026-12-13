@@ -2,8 +2,9 @@
  * Account and member persistence.
  */
 import { randomBytes } from 'node:crypto';
-import { and, count, eq, ilike, inArray, or, type SQL } from 'drizzle-orm';
+import { and, count, eq, ilike, or, type SQL } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
+import { listByIds } from '@lib/db';
 import { keysetOrder, keysetPredicate } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
@@ -52,8 +53,7 @@ export class MembersRepository {
   }
 
   async findAccountsByIds(ids: string[]): Promise<AccountRow[]> {
-    if (ids.length === 0) return [];
-    return this.db.select().from(accounts).where(inArray(accounts.id, ids));
+    return listByIds(this.db, accounts, accounts.id, ids);
   }
 
   async findAccountByEmail(email: string): Promise<AccountRow | null> {
@@ -65,8 +65,7 @@ export class MembersRepository {
   }
 
   async findMembersByIds(ids: string[]): Promise<MemberRow[]> {
-    if (ids.length === 0) return [];
-    return this.db.select().from(members).where(inArray(members.id, ids));
+    return listByIds(this.db, members, members.id, ids);
   }
 
   async createMemberAccount(

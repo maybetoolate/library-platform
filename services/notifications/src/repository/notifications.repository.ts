@@ -3,7 +3,7 @@
  */
 import { and, count, eq, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
-import { listKeysetPage } from '@lib/db';
+import { listByIds, listKeysetPage } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   notificationPreferences,
@@ -38,8 +38,7 @@ export class NotificationsRepository {
   }
 
   async findByIds(ids: string[]): Promise<NotificationRow[]> {
-    if (ids.length === 0) return [];
-    return this.db.select().from(notifications).where(inArray(notifications.id, ids));
+    return listByIds(this.db, notifications, notifications.id, ids);
   }
 
   async create(values: NewNotificationRow): Promise<NotificationRow> {

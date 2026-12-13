@@ -1,8 +1,9 @@
 /**
  * Publisher persistence.
  */
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { firstOrNull, type PageQuery, type PageResult } from '@lib/core';
+import { listByIds } from '@lib/db';
 import type { Db } from '../../db/client.js';
 import { listByName } from '../../lib/repository.js';
 import { publishers, type NewPublisherRow, type PublisherRow } from '../../db/schema.js';
@@ -15,8 +16,7 @@ export class PublisherRepository {
   }
 
   async findByIds(ids: string[]): Promise<PublisherRow[]> {
-    if (ids.length === 0) return [];
-    return this.db.select().from(publishers).where(inArray(publishers.id, ids));
+    return listByIds(this.db, publishers, publishers.id, ids);
   }
 
   async list(params: PageQuery & { search?: string | null }): Promise<PageResult<PublisherRow>> {

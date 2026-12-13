@@ -23,7 +23,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { groupBy, firstOrNull } from '@lib/core';
-import { listKeysetPage } from '@lib/db';
+import { listByIds, listKeysetPage } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   copies,
@@ -154,8 +154,7 @@ export class CirculationRepository {
   }
 
   async findCopiesByIds(ids: string[]): Promise<CopyRow[]> {
-    if (ids.length === 0) return [];
-    return this.db.select().from(copies).where(inArray(copies.id, ids));
+    return listByIds(this.db, copies, copies.id, ids);
   }
 
   async findCopyByBarcode(barcode: string): Promise<CopyRow | null> {
@@ -327,8 +326,7 @@ export class CirculationRepository {
   }
 
   async findSnapshotsByIds(ids: string[]): Promise<MemberSnapshotRow[]> {
-    if (ids.length === 0) return [];
-    return this.db.select().from(memberSnapshots).where(inArray(memberSnapshots.memberId, ids));
+    return listByIds(this.db, memberSnapshots, memberSnapshots.memberId, ids);
   }
 
   // ---------------------------------------------------------------------------
@@ -340,8 +338,7 @@ export class CirculationRepository {
   }
 
   async findLoansByIds(ids: string[]): Promise<LoanRow[]> {
-    if (ids.length === 0) return [];
-    return this.db.select().from(loans).where(inArray(loans.id, ids));
+    return listByIds(this.db, loans, loans.id, ids);
   }
 
   async findOpenLoanForCopy(copyId: string): Promise<LoanRow | null> {

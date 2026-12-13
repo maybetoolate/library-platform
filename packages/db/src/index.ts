@@ -9,3 +9,4 @@ export * from './client.js';
 export * from './columns.js';
 export * from './migrations.js';
 export * from './keyset.js';
+export * from './lookup.js';
