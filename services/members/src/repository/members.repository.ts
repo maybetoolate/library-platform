@@ -18,15 +18,7 @@ import {
 } from '../db/schema.js';
 import { limitsForTier } from '../domain/tiers.js';
 import { generateMembershipNumber } from '../domain/membership-number.js';
-
-export interface AddressData {
-  line1?: string | null;
-  line2?: string | null;
-  city?: string | null;
-  region?: string | null;
-  postalCode?: string | null;
-  country?: string | null;
-}
+import { addressColumns, EMPTY_ADDRESS, type AddressInput } from '../domain/address.js';
 
 export interface CreateMemberAccountInput {
   email: string;
@@ -34,7 +26,7 @@ export interface CreateMemberAccountInput {
   displayName: string;
   tier: MembershipTier;
   phone?: string | null;
-  address?: AddressData | null;
+  address?: AddressInput | null;
 }
 
 export interface ListMembersParams {
@@ -95,12 +87,7 @@ export class MembersRepository {
               membershipNumber: generateMembershipNumber(),
               tier: input.tier,
               phone: input.phone ?? null,
-              addressLine1: input.address?.line1 ?? null,
-              addressLine2: input.address?.line2 ?? null,
-              city: input.address?.city ?? null,
-              region: input.address?.region ?? null,
-              postalCode: input.address?.postalCode ?? null,
-              country: input.address?.country ?? null,
+              ...addressColumns(input.address),
               maxActiveLoans: limits.maxActiveLoans,
               maxHolds: limits.maxHolds,
             })
@@ -170,12 +157,7 @@ export class MembersRepository {
         .update(members)
         .set({
           phone: null,
-          addressLine1: null,
-          addressLine2: null,
-          city: null,
-          region: null,
-          postalCode: null,
-          country: null,
+          ...EMPTY_ADDRESS,
           membershipNumber: `DELETED-${id.slice(0, 8)}`,
         })
         .where(eq(members.id, id));

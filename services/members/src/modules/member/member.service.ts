@@ -7,7 +7,7 @@ import type { AccountRow, MemberRow, NewMemberRow } from '../../db/schema.js';
 import type { GqlAccountStatus } from '../../generated/graphql.js';
 import type { MembersRepository } from '../../repository/members.repository.js';
 import type { MembersEventPublisher } from '../../events.js';
-import { addressInputSchema } from '../../domain/address.js';
+import { addressColumns, addressInputSchema } from '../../domain/address.js';
 import { STATUS_FROM_GRAPHQL } from './member.enums.js';
 
 const updateProfileSchema = z.object({
@@ -77,12 +77,7 @@ export class MemberService {
     const values: Partial<NewMemberRow> = {};
     if (data.phone !== undefined) values.phone = data.phone ?? null;
     if (data.address !== undefined) {
-      values.addressLine1 = data.address?.line1 ?? null;
-      values.addressLine2 = data.address?.line2 ?? null;
-      values.city = data.address?.city ?? null;
-      values.region = data.address?.region ?? null;
-      values.postalCode = data.address?.postalCode ?? null;
-      values.country = data.address?.country ?? null;
+      Object.assign(values, addressColumns(data.address));
     }
 
     const updated =

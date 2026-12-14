@@ -11,6 +11,7 @@ import {
 } from '@lib/core';
 import type { MembersContext } from '../../context.js';
 import type { AccountRow, MemberRow } from '../../db/schema.js';
+import { addressFromRow } from '../../domain/address.js';
 import type { GqlResolvers } from '../../generated/graphql.js';
 import { ROLE_TO_GRAPHQL, STATUS_TO_GRAPHQL, TIER_TO_GRAPHQL } from './member.enums.js';
 
@@ -113,16 +114,7 @@ export const memberResolvers = {
     },
     address: (member: MemberRow, _args, context) => {
       assertNotService(context);
-      return member.addressLine1
-        ? {
-            line1: member.addressLine1,
-            line2: member.addressLine2,
-            city: member.city,
-            region: member.region,
-            postalCode: member.postalCode,
-            country: member.country,
-          }
-        : null;
+      return addressFromRow(member);
     },
     __resolveReference: (reference: { id: string }, context: MembersContext) =>
       context.loaders.memberById.load(reference.id),
