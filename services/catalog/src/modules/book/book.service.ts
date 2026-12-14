@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { parseIsbn13 } from '../../domain/isbn.js';
 import { bookCacheKey } from '../../lib/cache-keys.js';
 import { withDatabaseErrors } from '../../lib/db-errors.js';
-import { defined } from '../../lib/patch.js';
+import { defined } from '@lib/db';
 import { MAX_YEAR } from '../../lib/schemas.js';
 import type { BookRow, NewBookRow } from '../../db/schema.js';
 import type { GqlAuthorRole } from '../../generated/graphql.js';

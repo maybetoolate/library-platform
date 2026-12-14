@@ -4,7 +4,7 @@
 import { Errors, parseInput } from '@lib/core';
 import { z } from 'zod';
 import { withDatabaseErrors } from '../../lib/db-errors.js';
-import { defined } from '../../lib/patch.js';
+import { defined } from '@lib/db';
 import { slugify } from '../../lib/slug.js';
 import type { GenreRow } from '../../db/schema.js';
 import type { GenreRepository } from './genre.repository.js';
