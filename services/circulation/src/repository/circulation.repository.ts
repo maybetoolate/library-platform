@@ -442,7 +442,9 @@ export class CirculationRepository {
    * Offsets a copy to the oldest pending hold for the same book.
    *
    * Runs inside the caller's transaction so a returned/released copy is never
-   * briefly visible as available while a hold is waiting.
+   * briefly visible as available while a hold is waiting. When a hold is
+   * promoted, the copy is marked reserved as part of the same transition; the
+   * two rows must never disagree about who owns the copy.
    */
   private async reserveCopyForOldestPendingHold(
     tx: Tx,
@@ -474,6 +476,9 @@ export class CirculationRepository {
         )
         .returning(),
     );
+    if (!readyHold) return null;
+
+    await tx.update(copies).set({ status: 'reserved' }).where(eq(copies.id, copyId));
     return readyHold;
   }
 
@@ -522,16 +527,13 @@ export class CirculationRepository {
         );
 
         if (released) {
-          const nextHold = await this.reserveCopyForOldestPendingHold(
+          await this.reserveCopyForOldestPendingHold(
             tx,
             released.bookId,
             released.id,
             new Date(),
             input.holdExpiresAt,
           );
-          if (nextHold) {
-            await tx.update(copies).set({ status: 'reserved' }).where(eq(copies.id, released.id));
-          }
         }
       }
 
@@ -633,7 +635,6 @@ export class CirculationRepository {
       );
 
       if (readyHold) {
-        await tx.update(copies).set({ status: 'reserved' }).where(eq(copies.id, copy.id));
         copy.status = 'reserved';
       }
 
@@ -811,16 +812,13 @@ export class CirculationRepository {
         );
 
         if (released) {
-          const nextHold = await this.reserveCopyForOldestPendingHold(
+          await this.reserveCopyForOldestPendingHold(
             tx,
             released.bookId,
             released.id,
             now,
             nextHoldExpiresAt,
           );
-          if (nextHold) {
-            await tx.update(copies).set({ status: 'reserved' }).where(eq(copies.id, released.id));
-          }
         }
       }
 
