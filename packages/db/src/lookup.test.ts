@@ -1,7 +1,8 @@
+import { eq } from 'drizzle-orm';
 import { pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { describe, expect, it } from 'vitest';
-import { listByIds, findFirstBy } from './lookup.js';
+import { findFirstBy, findFirstWhere, listByIds } from './lookup.js';
 
 const widgets = pgTable('widgets', {
   id: uuid('id').primaryKey(),
@@ -86,6 +87,28 @@ function fakeFindDb(result: unknown[]) {
     limited: () => limited,
   };
 }
+
+describe('findFirstWhere', () => {
+  it('returns the first row matching the predicate', async () => {
+    const { db } = fakeFindDb(rows);
+
+    await expect(findFirstWhere(db, widgets, eq(widgets.name, 'Alpha'))).resolves.toEqual(rows[0]);
+  });
+
+  it('returns null when no row matches', async () => {
+    const { db } = fakeFindDb([]);
+
+    await expect(findFirstWhere(db, widgets, eq(widgets.name, 'Missing'))).resolves.toBeNull();
+  });
+
+  it('limits the query to one row', async () => {
+    const { db, limited } = fakeFindDb(rows);
+
+    await findFirstWhere(db, widgets, eq(widgets.name, 'Alpha'));
+
+    expect(limited()).toBe(1);
+  });
+});
 
 describe('findFirstBy', () => {
   it('returns the first matching row', async () => {

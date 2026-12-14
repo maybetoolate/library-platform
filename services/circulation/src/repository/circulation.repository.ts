@@ -27,6 +27,7 @@ import {
   countRows,
   deleteById,
   findFirstBy,
+  findFirstWhere,
   insertReturning,
   listByIds,
   listKeysetPage,
@@ -217,12 +218,10 @@ export class CirculationRepository {
 
   /** Ready hold that currently reserves a specific copy, if any. */
   async findReadyHoldByCopy(copyId: string): Promise<HoldRow | null> {
-    return firstOrNull(
-      this.db
-        .select()
-        .from(holds)
-        .where(and(eq(holds.reservedCopyId, copyId), eq(holds.status, 'ready')))
-        .limit(1),
+    return findFirstWhere(
+      this.db,
+      holds,
+      and(eq(holds.reservedCopyId, copyId), eq(holds.status, 'ready')),
     );
   }
 
@@ -348,28 +347,22 @@ export class CirculationRepository {
   }
 
   async findOpenLoanForCopy(copyId: string): Promise<LoanRow | null> {
-    return firstOrNull(
-      this.db
-        .select()
-        .from(loans)
-        .where(and(eq(loans.copyId, copyId), inArray(loans.status, ['active', 'overdue'])))
-        .limit(1),
+    return findFirstWhere(
+      this.db,
+      loans,
+      and(eq(loans.copyId, copyId), inArray(loans.status, ['active', 'overdue'])),
     );
   }
 
   async findOpenLoanForMemberBook(memberId: string, bookId: string): Promise<LoanRow | null> {
-    return firstOrNull(
-      this.db
-        .select()
-        .from(loans)
-        .where(
-          and(
-            eq(loans.memberId, memberId),
-            eq(loans.bookId, bookId),
-            inArray(loans.status, ['active', 'overdue']),
-          ),
-        )
-        .limit(1),
+    return findFirstWhere(
+      this.db,
+      loans,
+      and(
+        eq(loans.memberId, memberId),
+        eq(loans.bookId, bookId),
+        inArray(loans.status, ['active', 'overdue']),
+      ),
     );
   }
 
@@ -657,31 +650,23 @@ export class CirculationRepository {
   }
 
   async findOpenHoldForMemberBook(memberId: string, bookId: string): Promise<HoldRow | null> {
-    return firstOrNull(
-      this.db
-        .select()
-        .from(holds)
-        .where(
-          and(
-            eq(holds.memberId, memberId),
-            eq(holds.bookId, bookId),
-            inArray(holds.status, ['pending', 'ready']),
-          ),
-        )
-        .limit(1),
+    return findFirstWhere(
+      this.db,
+      holds,
+      and(
+        eq(holds.memberId, memberId),
+        eq(holds.bookId, bookId),
+        inArray(holds.status, ['pending', 'ready']),
+      ),
     );
   }
 
   /** Ready hold reserved for this member/book, used when claiming a copy. */
   async findReadyHoldForMemberBook(memberId: string, bookId: string): Promise<HoldRow | null> {
-    return firstOrNull(
-      this.db
-        .select()
-        .from(holds)
-        .where(
-          and(eq(holds.memberId, memberId), eq(holds.bookId, bookId), eq(holds.status, 'ready')),
-        )
-        .limit(1),
+    return findFirstWhere(
+      this.db,
+      holds,
+      and(eq(holds.memberId, memberId), eq(holds.bookId, bookId), eq(holds.status, 'ready')),
     );
   }
 
