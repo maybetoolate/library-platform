@@ -6,6 +6,7 @@ import {
   isContentConsistent,
   maxBytesForPurpose,
   sniffContentType,
+  normalizeContentType,
   normalizeFileName,
   validateUpload,
 } from './upload-policy.js';
@@ -25,6 +26,12 @@ describe('upload policy', () => {
     expect(isAllowedContentType('book_cover', 'application/pdf')).toBe(false);
     expect(isAllowedContentType('avatar', 'image/jpeg; charset=binary')).toBe(true);
     expect(isAllowedContentType('ebook', 'application/epub+zip')).toBe(true);
+  });
+
+  it('normalizes MIME types by dropping parameters and case', () => {
+    expect(normalizeContentType(' Image/PNG ')).toBe('image/png');
+    expect(normalizeContentType('image/jpeg; charset=binary')).toBe('image/jpeg');
+    expect(normalizeContentType('text/plain;charset=UTF-8;format=flowed')).toBe('text/plain');
   });
 
   it('normalizes filenames against path traversal', () => {

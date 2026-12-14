@@ -52,6 +52,11 @@ export interface UploadLimits {
   maxCoverBytes: number;
 }
 
+/** Lower-cases a MIME type and strips parameters such as `; charset=utf-8`. */
+export function normalizeContentType(value: string): string {
+  return (value.split(';')[0] ?? '').trim().toLowerCase();
+}
+
 export function maxBytesForPurpose(purpose: FilePurpose, limits: UploadLimits): number {
   switch (purpose) {
     case 'avatar':
@@ -64,7 +69,7 @@ export function maxBytesForPurpose(purpose: FilePurpose, limits: UploadLimits): 
 }
 
 export function isAllowedContentType(purpose: FilePurpose, contentType: string): boolean {
-  const normalized = contentType.split(';')[0]?.trim().toLowerCase() ?? '';
+  const normalized = normalizeContentType(contentType);
   return ALLOWED_CONTENT_TYPES[purpose].includes(normalized);
 }
 
@@ -91,7 +96,7 @@ export function normalizeFileName(name: string): string {
 
 /** Extension derived from the MIME type, falling back to the filename. */
 export function extensionFor(contentType: string, fileName: string): string {
-  const normalized = contentType.split(';')[0]?.trim().toLowerCase() ?? '';
+  const normalized = normalizeContentType(contentType);
   const fromType = EXTENSIONS[normalized];
   if (fromType) return fromType;
 
@@ -137,7 +142,7 @@ export function validateUpload(
     throw Errors.badInput(`Unsupported file purpose '${input.purpose}'`);
   }
 
-  const contentType = (input.contentType.split(';')[0] ?? '').trim().toLowerCase();
+  const contentType = normalizeContentType(input.contentType);
   if (!isAllowedContentType(input.purpose, contentType)) {
     throw Errors.badInput(`Content type '${contentType}' is not allowed for ${input.purpose}`);
   }
@@ -224,7 +229,7 @@ function isProbablyText(prefix: Buffer): boolean {
  * `application/octet-stream` is intentionally opaque.
  */
 export function isContentConsistent(declared: string, prefix: Buffer): boolean {
-  const normalized = declared.split(';')[0]?.trim().toLowerCase() ?? '';
+  const normalized = normalizeContentType(declared);
   if (normalized === 'application/octet-stream') return true;
 
   const detected = sniffContentType(prefix);

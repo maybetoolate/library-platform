@@ -22,6 +22,7 @@ import {
   isAllowedContentType,
   isContentConsistent,
   maxBytesForPurpose,
+  normalizeContentType,
   normalizeFileName,
   validateUpload,
   type FilePurpose,
@@ -199,7 +200,9 @@ export class FilesService {
 
     // Do not trust the store-reported type blindly: a client could sign a
     // ticket for an image and upload something that must never be served.
-    const storedContentType = metadata.contentType?.split(';')[0]?.trim().toLowerCase();
+    const storedContentType = metadata.contentType
+      ? normalizeContentType(metadata.contentType)
+      : undefined;
     if (storedContentType && !isAllowedContentType(file.purpose, storedContentType)) {
       await this.deleteStoredObject(
         fileId,
