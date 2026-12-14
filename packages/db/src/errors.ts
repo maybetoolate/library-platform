@@ -41,3 +41,21 @@ export function withDatabaseErrors<T>(
 ): Promise<T> {
   return withMappedErrors(operation, (error) => mapDatabaseError(error, onUnique));
 }
+
+export interface DatabaseErrorMapper {
+  mapDatabaseError: (error: unknown) => Error;
+  withDatabaseErrors: <T>(operation: () => Promise<T>) => Promise<T>;
+}
+
+/**
+ * Binds the shared PostgreSQL mapping to a service's constraint handler.
+ *
+ * Services export the two functions from one call so the mapper and the wrapper
+ * can never disagree about which violations they claim.
+ */
+export function createDatabaseErrorMapper(onUnique?: UniqueViolationHandler): DatabaseErrorMapper {
+  return {
+    mapDatabaseError: (error) => mapDatabaseError(error, onUnique),
+    withDatabaseErrors: (operation) => withDatabaseErrors(operation, onUnique),
+  };
+}

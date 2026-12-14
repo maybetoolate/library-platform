@@ -1,6 +1,6 @@
 import { AppError, Errors } from '@lib/core';
 import { describe, expect, it } from 'vitest';
-import { mapDatabaseError, withDatabaseErrors } from './errors.js';
+import { createDatabaseErrorMapper, mapDatabaseError, withDatabaseErrors } from './errors.js';
 
 function postgresError(code: string, constraint?: string): Error {
   return Object.assign(new Error('database failure'), { code, constraint });
@@ -53,5 +53,19 @@ describe('withDatabaseErrors', () => {
         throw postgresError('23503');
       }),
     ).rejects.toMatchObject({ code: 'BAD_USER_INPUT' });
+  });
+});
+
+describe('createDatabaseErrorMapper', () => {
+  it('applies the same constraint handler to both entry points', async () => {
+    const mapper = createDatabaseErrorMapper(() => Errors.conflict('Widget code is taken'));
+    const error = postgresError('23505', 'widgets_code_unique');
+
+    expect(mapper.mapDatabaseError(error).message).toBe('Widget code is taken');
+    await expect(
+      mapper.withDatabaseErrors(async () => {
+        throw error;
+      }),
+    ).rejects.toMatchObject({ message: 'Widget code is taken' });
   });
 });

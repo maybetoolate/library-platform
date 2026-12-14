@@ -2,11 +2,7 @@
  * Database error translation for circulation.
  */
 import { Errors } from '@lib/core';
-import {
-  mapDatabaseError as mapPostgresError,
-  withDatabaseErrors as runWithDatabaseErrors,
-  type PostgresError,
-} from '@lib/db';
+import { createDatabaseErrorMapper, type PostgresError } from '@lib/db';
 
 function uniqueViolation(error: PostgresError): Error | undefined {
   switch (error.constraint) {
@@ -23,11 +19,5 @@ function uniqueViolation(error: PostgresError): Error | undefined {
   }
 }
 
-export function mapDatabaseError(error: unknown): Error {
-  return mapPostgresError(error, uniqueViolation);
-}
-
 /** Runs a database operation and translates PostgreSQL failures. */
-export async function withDatabaseErrors<T>(operation: () => Promise<T>): Promise<T> {
-  return runWithDatabaseErrors(operation, uniqueViolation);
-}
+export const { mapDatabaseError, withDatabaseErrors } = createDatabaseErrorMapper(uniqueViolation);
