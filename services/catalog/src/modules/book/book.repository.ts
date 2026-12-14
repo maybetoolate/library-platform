@@ -6,8 +6,16 @@
  * pagination and transactions in one place.
  */
 import { and, eq, inArray, sql, type SQL } from 'drizzle-orm';
-import { keysetOrder, findFirstBy, insertReturning, listByIds, listKeysetPage } from '@lib/db';
-import { firstOrNull, groupBy, type PageQuery, type PageResult } from '@lib/core';
+import {
+  deleteById,
+  findFirstBy,
+  insertReturning,
+  keysetOrder,
+  listByIds,
+  listKeysetPage,
+  updateById,
+} from '@lib/db';
+import { groupBy, type PageQuery, type PageResult } from '@lib/core';
 import type { Db } from '../../db/client.js';
 import {
   authors,
@@ -144,7 +152,7 @@ export class BookRepository {
     genreIds?: string[],
   ): Promise<BookRow | null> {
     return this.db.transaction(async (tx) => {
-      const [book] = await tx.update(books).set(values).where(eq(books.id, id)).returning();
+      const book = await updateById(tx, books, id, values);
       if (!book) return null;
 
       if (authorLinks !== undefined) {
@@ -166,14 +174,11 @@ export class BookRepository {
   }
 
   async delete(id: string): Promise<boolean> {
-    const deleted = await this.db.delete(books).where(eq(books.id, id)).returning({ id: books.id });
-    return deleted.length > 0;
+    return deleteById(this.db, books, id);
   }
 
   async setCover(bookId: string, coverFileId: string | null): Promise<BookRow | null> {
-    return firstOrNull(
-      this.db.update(books).set({ coverFileId }).where(eq(books.id, bookId)).returning(),
-    );
+    return updateById(this.db, books, bookId, { coverFileId });
   }
 
   /** Batch loads author links for federation and nested field resolution. */

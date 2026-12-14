@@ -1,7 +1,7 @@
 import { pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { describe, expect, it } from 'vitest';
-import { defined, insertReturning, requireRow, updateById } from './mutations.js';
+import { defined, deleteById, insertReturning, requireRow, updateById } from './mutations.js';
 
 const widgets = pgTable('widgets', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -86,6 +86,38 @@ describe('updateById', () => {
     await updateById(db, widgets, 'row-1', { name: 'Updated' });
 
     expect(patch()).toEqual({ name: 'Updated' });
+  });
+});
+
+function fakeDeleteDb(rows: unknown[]) {
+  const db = {
+    delete() {
+      return {
+        where() {
+          return {
+            returning() {
+              return Promise.resolve(rows);
+            },
+          };
+        },
+      };
+    },
+  };
+
+  return db as unknown as PostgresJsDatabase<Record<string, unknown>>;
+}
+
+describe('deleteById', () => {
+  it('reports when the row was deleted', async () => {
+    const db = fakeDeleteDb([{ id: 'row-1' }]);
+
+    await expect(deleteById(db, widgets, 'row-1')).resolves.toBe(true);
+  });
+
+  it('reports when no row matched', async () => {
+    const db = fakeDeleteDb([]);
+
+    await expect(deleteById(db, widgets, 'missing')).resolves.toBe(false);
   });
 });
 

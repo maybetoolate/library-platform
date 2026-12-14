@@ -26,7 +26,7 @@ export async function updateById<
   TTable extends PgTable & { id: AnyColumn },
   TSchema extends Record<string, unknown>,
 >(
-  db: PostgresJsDatabase<TSchema>,
+  db: Pick<PostgresJsDatabase<TSchema>, 'update'>,
   table: TTable,
   id: string,
   values: Partial<InferInsertModel<TTable>>,
@@ -38,6 +38,24 @@ export async function updateById<
     .returning();
   const [row] = rows as InferSelectModel<TTable>[];
   return row ?? null;
+}
+
+/**
+ * Deletes one row by primary key.
+ *
+ * Returns `false` when the id did not exist. The `returning()` projection
+ * checks the rows actually removed, so callers can report a missing resource
+ * without a separate existence query.
+ */
+export async function deleteById<
+  TTable extends PgTable & { id: AnyColumn },
+  TSchema extends Record<string, unknown>,
+>(db: Pick<PostgresJsDatabase<TSchema>, 'delete'>, table: TTable, id: string): Promise<boolean> {
+  const rows = await db
+    .delete(table as PgTable)
+    .where(eq(table.id, id))
+    .returning();
+  return rows.length > 0;
 }
 
 /**

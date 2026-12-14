@@ -24,10 +24,11 @@ import {
 } from 'drizzle-orm';
 import { groupBy, firstOrNull, type PageQuery } from '@lib/core';
 import {
-  listByIds,
   countRows,
+  deleteById,
   findFirstBy,
   insertReturning,
+  listByIds,
   listKeysetPage,
   numericValue,
   requireRow,
@@ -234,11 +235,7 @@ export class CirculationRepository {
   }
 
   async deleteCopy(id: string): Promise<boolean> {
-    const deleted = await this.db
-      .delete(copies)
-      .where(eq(copies.id, id))
-      .returning({ id: copies.id });
-    return deleted.length > 0;
+    return deleteById(this.db, copies, id);
   }
 
   async countAvailableCopies(bookId: string): Promise<number> {

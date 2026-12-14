@@ -150,12 +150,11 @@ export class NotificationsRepository {
   }
 
   async getPreferences(memberId: string): Promise<NotificationPreferencesRow | null> {
-    return firstOrNull(
-      this.db
-        .select()
-        .from(notificationPreferences)
-        .where(eq(notificationPreferences.memberId, memberId))
-        .limit(1),
+    return findFirstBy(
+      this.db,
+      notificationPreferences,
+      notificationPreferences.memberId,
+      memberId,
     );
   }
 
