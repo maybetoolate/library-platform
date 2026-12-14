@@ -11,6 +11,7 @@ import {
   listKeysetPage,
   requireRow,
   updateById,
+  updateFirstWhere,
 } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
@@ -105,14 +106,11 @@ export class NotificationsRepository {
     recipientAccountId: string,
     readAt: Date,
   ): Promise<NotificationRow | null> {
-    return firstOrNull(
-      this.db
-        .update(notifications)
-        .set({ readAt })
-        .where(
-          and(eq(notifications.id, id), eq(notifications.recipientAccountId, recipientAccountId)),
-        )
-        .returning(),
+    return updateFirstWhere(
+      this.db,
+      notifications,
+      and(eq(notifications.id, id), eq(notifications.recipientAccountId, recipientAccountId)),
+      { readAt },
     );
   }
 

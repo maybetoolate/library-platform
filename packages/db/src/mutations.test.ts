@@ -1,7 +1,15 @@
+import { eq } from 'drizzle-orm';
 import { pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { describe, expect, it } from 'vitest';
-import { defined, deleteById, insertReturning, requireRow, updateById } from './mutations.js';
+import {
+  defined,
+  deleteById,
+  insertReturning,
+  requireRow,
+  updateById,
+  updateFirstWhere,
+} from './mutations.js';
 
 const widgets = pgTable('widgets', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -63,6 +71,32 @@ function fakeUpdateDb(rows: unknown[]) {
     patch: () => patch,
   };
 }
+
+describe('updateFirstWhere', () => {
+  it('returns the first updated row', async () => {
+    const { db } = fakeUpdateDb([{ id: 'row-1', name: 'Updated' }]);
+
+    await expect(
+      updateFirstWhere(db, widgets, eq(widgets.name, 'Old'), { name: 'Updated' }),
+    ).resolves.toEqual({ id: 'row-1', name: 'Updated' });
+  });
+
+  it('returns null when nothing matched', async () => {
+    const { db } = fakeUpdateDb([]);
+
+    await expect(
+      updateFirstWhere(db, widgets, eq(widgets.name, 'Missing'), { name: 'Updated' }),
+    ).resolves.toBeNull();
+  });
+
+  it('passes the supplied columns to the update', async () => {
+    const { db, patch } = fakeUpdateDb([{ id: 'row-1', name: 'Updated' }]);
+
+    await updateFirstWhere(db, widgets, eq(widgets.id, 'row-1'), { name: 'Updated' });
+
+    expect(patch()).toEqual({ name: 'Updated' });
+  });
+});
 
 describe('updateById', () => {
   it('returns the updated row', async () => {

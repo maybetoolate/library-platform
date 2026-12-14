@@ -5,7 +5,13 @@
  * rows. For inserts, updates and upserts keyed by id, an empty result means the
  * database contract was violated, not that the record is missing.
  */
-import { eq, type AnyColumn, type InferInsertModel, type InferSelectModel } from 'drizzle-orm';
+import {
+  eq,
+  type AnyColumn,
+  type InferInsertModel,
+  type InferSelectModel,
+  type SQL,
+} from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
@@ -13,6 +19,31 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 export function requireRow<T>(row: T | null | undefined, operation: string): T {
   if (row == null) throw new Error(`${operation} returned no row`);
   return row;
+}
+
+/**
+ * Updates every row matching `where` and returns the first updated row.
+ *
+ * Callers pass a predicate that identifies a single row — usually a primary
+ * key or a conditional state transition. The `returning` unwrap lives here so
+ * repository methods keep only the predicate and the column patch.
+ */
+export async function updateFirstWhere<
+  TTable extends PgTable,
+  TSchema extends Record<string, unknown>,
+>(
+  db: Pick<PostgresJsDatabase<TSchema>, 'update'>,
+  table: TTable,
+  where: SQL | undefined,
+  values: Partial<InferInsertModel<TTable>>,
+): Promise<InferSelectModel<TTable> | null> {
+  const rows = await db
+    .update(table as PgTable)
+    .set(values as never)
+    .where(where)
+    .returning();
+  const [row] = rows as InferSelectModel<TTable>[];
+  return row ?? null;
 }
 
 /**
@@ -31,13 +62,7 @@ export async function updateById<
   id: string,
   values: Partial<InferInsertModel<TTable>>,
 ): Promise<InferSelectModel<TTable> | null> {
-  const rows = await db
-    .update(table as PgTable)
-    .set(values as never)
-    .where(eq(table.id, id))
-    .returning();
-  const [row] = rows as InferSelectModel<TTable>[];
-  return row ?? null;
+  return updateFirstWhere(db, table, eq(table.id, id), values);
 }
 
 /**
