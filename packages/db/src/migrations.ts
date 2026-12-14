@@ -62,6 +62,31 @@ export async function runMigrationsIfEnabled<TSchema extends Record<string, unkn
   options.logger.info('migrations applied');
 }
 
+export interface RunBootMigrationsOptions<TSchema extends Record<string, unknown>> {
+  enabled: boolean;
+  db: PostgresJsDatabase<TSchema>;
+  /** `import.meta.url` of the service entrypoint, used to locate `drizzle/`. */
+  importMetaUrl: string;
+  logger: LoggerLike;
+}
+
+/**
+ * Boot-time migration helper for service entrypoints.
+ *
+ * Resolving the folder here means the same call works from `src/index.ts` and
+ * from the compiled `dist/index.js`.
+ */
+export async function runBootMigrations<TSchema extends Record<string, unknown>>(
+  options: RunBootMigrationsOptions<TSchema>,
+): Promise<void> {
+  await runMigrationsIfEnabled({
+    enabled: options.enabled,
+    db: options.db,
+    migrationsFolder: resolveMigrationsFolder(options.importMetaUrl),
+    logger: options.logger,
+  });
+}
+
 export interface MigrationsCommandOptions<TSchema extends Record<string, unknown>> {
   /** Service name, used for the logger name and the completion message. */
   service: string;

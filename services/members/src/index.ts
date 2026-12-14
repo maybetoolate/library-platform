@@ -1,7 +1,6 @@
 /**
  * Members service entrypoint.
  */
-import { fileURLToPath } from 'node:url';
 import {
   createLogger,
   createRedis,
@@ -11,7 +10,7 @@ import {
   SECOND_MS,
   startSubgraphServer,
 } from '@lib/core';
-import { runMigrationsIfEnabled } from '@lib/db';
+import { runBootMigrations } from '@lib/db';
 import { RabbitEventBus } from '@lib/messaging';
 import { env, tokenConfig } from './env.js';
 import { database } from './db/client.js';
@@ -32,12 +31,10 @@ const logger = createLogger({ name: 'members', level: env.LOG_LEVEL });
 if (!env.TURNSTILE_SECRET && env.NODE_ENV === 'production') {
   logger.warn('TURNSTILE_SECRET is not set; registration has no CAPTCHA challenge');
 }
-const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url));
-
-await runMigrationsIfEnabled({
+await runBootMigrations({
   enabled: env.RUN_MIGRATIONS,
   db: database.db,
-  migrationsFolder,
+  importMetaUrl: import.meta.url,
   logger,
 });
 

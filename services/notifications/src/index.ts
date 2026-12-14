@@ -1,7 +1,6 @@
 /**
  * Notifications service entrypoint.
  */
-import { fileURLToPath } from 'node:url';
 import {
   createLogger,
   createRedis,
@@ -9,7 +8,7 @@ import {
   startSubgraphServer,
   operationLimitsFromEnv,
 } from '@lib/core';
-import { runMigrationsIfEnabled } from '@lib/db';
+import { runBootMigrations } from '@lib/db';
 import { RabbitEventBus } from '@lib/messaging';
 import { env, tokenConfig } from './env.js';
 import { database } from './db/client.js';
@@ -27,12 +26,10 @@ import { createDeliveryQueue, createDeliveryScheduler } from './jobs/queue.js';
 import { startNotificationWorkers, type NotificationWorkers } from './jobs/workers.js';
 
 const logger = createLogger({ name: 'notifications', level: env.LOG_LEVEL });
-const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url));
-
-await runMigrationsIfEnabled({
+await runBootMigrations({
   enabled: env.RUN_MIGRATIONS,
   db: database.db,
-  migrationsFolder,
+  importMetaUrl: import.meta.url,
   logger,
 });
 

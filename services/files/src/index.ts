@@ -1,9 +1,8 @@
 /**
  * Files service entrypoint.
  */
-import { fileURLToPath } from 'node:url';
 import { createLogger, createRedis, startSubgraphServer, operationLimitsFromEnv } from '@lib/core';
-import { runMigrationsIfEnabled } from '@lib/db';
+import { runBootMigrations } from '@lib/db';
 import { RabbitEventBus } from '@lib/messaging';
 import { ObjectStorage } from '@lib/storage';
 import { env, storageConfig, tokenConfig, uploadLimits } from './env.js';
@@ -18,12 +17,10 @@ import { startFilesWorkers, type FilesWorkers } from './jobs/workers.js';
 import { ClamAvScanner } from './domain/malware.js';
 
 const logger = createLogger({ name: 'files', level: env.LOG_LEVEL });
-const migrationsFolder = fileURLToPath(new URL('../drizzle', import.meta.url));
-
-await runMigrationsIfEnabled({
+await runBootMigrations({
   enabled: env.RUN_MIGRATIONS,
   db: database.db,
-  migrationsFolder,
+  importMetaUrl: import.meta.url,
   logger,
 });
 
