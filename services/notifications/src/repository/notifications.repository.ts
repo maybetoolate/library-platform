@@ -3,7 +3,7 @@
  */
 import { and, count, eq, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
-import { listByIds, listKeysetPage, requireRow } from '@lib/db';
+import { listByIds, listKeysetPage, numericValue, requireRow } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   notificationPreferences,
@@ -133,7 +133,7 @@ export class NotificationsRepository {
       .where(
         and(eq(notifications.recipientAccountId, recipientAccountId), isNull(notifications.readAt)),
       );
-    return Number(result[0]?.value ?? 0);
+    return numericValue(result[0]);
   }
 
   /** Retention cleanup for delivered notifications. */

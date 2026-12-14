@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { and, count, eq, ilike, or, type SQL } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
-import { listByIds, keysetOrder, keysetPredicate, requireRow } from '@lib/db';
+import { listByIds, keysetOrder, keysetPredicate, numericValue, requireRow } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   accounts,
@@ -171,7 +171,7 @@ export class MembersRepository {
       .select({ value: count() })
       .from(accounts)
       .where(eq(accounts.role, 'admin'));
-    return Number(result[0]?.value ?? 0);
+    return numericValue(result[0]);
   }
 
   async listMembers(params: ListMembersParams): Promise<{ rows: MemberRow[]; totalCount: number }> {
@@ -209,6 +209,6 @@ export class MembersRepository {
       .limit(params.first + 1)
       .then((result) => result.map((row) => row.member));
 
-    return { rows, totalCount: Number(totalResult[0]?.value ?? 0) };
+    return { rows, totalCount: numericValue(totalResult[0]) };
   }
 }

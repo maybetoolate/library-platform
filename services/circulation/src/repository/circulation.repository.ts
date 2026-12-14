@@ -23,7 +23,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { groupBy, firstOrNull } from '@lib/core';
-import { listByIds, listKeysetPage, requireRow } from '@lib/db';
+import { listByIds, listKeysetPage, numericValue, requireRow } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   copies,
@@ -235,7 +235,7 @@ export class CirculationRepository {
       .select({ value: count() })
       .from(copies)
       .where(and(eq(copies.bookId, bookId), eq(copies.status, 'available')));
-    return Number(result[0]?.value ?? 0);
+    return numericValue(result[0]);
   }
 
   /** Batched copy counts used by the federated `Book` extension. */
@@ -256,7 +256,7 @@ export class CirculationRepository {
     for (const row of copyRows) {
       const entry = stats.get(row.bookId);
       if (!entry) continue;
-      const value = Number(row.value);
+      const value = numericValue(row);
       entry.totalCopies += value;
       if (row.status === 'available') entry.availableCopies += value;
       if (row.status === 'on_loan') entry.onLoanCopies += value;
@@ -270,7 +270,7 @@ export class CirculationRepository {
 
     for (const row of holdRows) {
       const entry = stats.get(row.bookId);
-      if (entry) entry.activeHolds = Number(row.value);
+      if (entry) entry.activeHolds = numericValue(row);
     }
 
     return stats;
@@ -385,7 +385,7 @@ export class CirculationRepository {
       .select({ value: count() })
       .from(loans)
       .where(and(eq(loans.memberId, memberId), inArray(loans.status, ['active', 'overdue'])));
-    return Number(result[0]?.value ?? 0);
+    return numericValue(result[0]);
   }
 
   /** Batched loan/hold/fine summary used by the federated `Member` extension. */
@@ -403,7 +403,7 @@ export class CirculationRepository {
       .groupBy(loans.memberId);
     for (const row of loanRows) {
       const entry = stats.get(row.memberId);
-      if (entry) entry.activeLoans = Number(row.value);
+      if (entry) entry.activeLoans = numericValue(row);
     }
 
     const holdRows = await this.db
@@ -413,7 +413,7 @@ export class CirculationRepository {
       .groupBy(holds.memberId);
     for (const row of holdRows) {
       const entry = stats.get(row.memberId);
-      if (entry) entry.activeHolds = Number(row.value);
+      if (entry) entry.activeHolds = numericValue(row);
     }
 
     const fineRows = await this.db
@@ -423,7 +423,7 @@ export class CirculationRepository {
       .groupBy(fines.memberId);
     for (const row of fineRows) {
       const entry = stats.get(row.memberId);
-      if (entry) entry.unpaidFineCents = Number(row.value ?? 0);
+      if (entry) entry.unpaidFineCents = numericValue(row);
     }
 
     return stats;
@@ -497,7 +497,7 @@ export class CirculationRepository {
             inArray(loans.status, ['active', 'overdue']),
           ),
         );
-      if (Number(openLoanRow?.value ?? 0) >= input.maxActiveLoans) {
+      if (numericValue(openLoanRow) >= input.maxActiveLoans) {
         return { outcome: 'limit_reached' } as const;
       }
 
@@ -693,7 +693,7 @@ export class CirculationRepository {
       .select({ value: count() })
       .from(holds)
       .where(and(eq(holds.memberId, memberId), inArray(holds.status, ['pending', 'ready'])));
-    return Number(result[0]?.value ?? 0);
+    return numericValue(result[0]);
   }
 
   async createHold(values: NewHoldRow, maxOpenHolds: number): Promise<CreateHoldOutcome> {
@@ -706,7 +706,7 @@ export class CirculationRepository {
         .where(
           and(eq(holds.memberId, values.memberId), inArray(holds.status, ['pending', 'ready'])),
         );
-      if (Number(openHoldRow?.value ?? 0) >= maxOpenHolds) {
+      if (numericValue(openHoldRow) >= maxOpenHolds) {
         return { outcome: 'limit_reached' } as const;
       }
 
@@ -742,7 +742,7 @@ export class CirculationRepository {
           or(lt(holds.placedAt, placedAt), and(eq(holds.placedAt, placedAt), lt(holds.id, holdId))),
         ),
       );
-    return Number(result[0]?.value ?? 0);
+    return numericValue(result[0]);
   }
 
   async updateHold(id: string, values: Partial<NewHoldRow>): Promise<HoldRow | null> {
@@ -933,7 +933,7 @@ export class CirculationRepository {
       .select({ value: sum(fines.amountCents) })
       .from(fines)
       .where(and(eq(fines.memberId, memberId), eq(fines.status, 'unpaid')));
-    return Number(result[0]?.value ?? 0);
+    return numericValue(result[0]);
   }
 
   // ---------------------------------------------------------------------------
