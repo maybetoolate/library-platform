@@ -299,10 +299,12 @@ export class CirculationRepository {
           email: values.email,
           displayName: values.displayName,
           membershipNumber: values.membershipNumber ?? null,
-          status: values.status ?? 'active',
-          tier: values.tier ?? 'basic',
-          maxActiveLoans: values.maxActiveLoans ?? 5,
-          maxHolds: values.maxHolds ?? 3,
+          // Omitted projections keep the stored entitlement instead of falling
+          // back to the basic tier.
+          status: values.status,
+          tier: values.tier,
+          maxActiveLoans: values.maxActiveLoans,
+          maxHolds: values.maxHolds,
           syncedAt,
         },
       })
