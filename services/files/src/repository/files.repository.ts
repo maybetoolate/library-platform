@@ -3,7 +3,7 @@
  */
 import { and, eq, lt, type SQL } from 'drizzle-orm';
 import type { PageQuery } from '@lib/core';
-import { listByIds, findFirstBy, listKeysetPage, requireRow, updateById } from '@lib/db';
+import { listByIds, findFirstBy, insertReturning, listKeysetPage, updateById } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   fileAssets,
@@ -48,8 +48,7 @@ export class FilesRepository {
   }
 
   async create(values: NewFileAssetRow): Promise<FileAssetRow> {
-    const [row] = await this.db.insert(fileAssets).values(values).returning();
-    return requireRow(row, 'File insert');
+    return insertReturning(this.db, fileAssets, values, 'File insert');
   }
 
   async update(id: string, values: Partial<NewFileAssetRow>): Promise<FileAssetRow | null> {

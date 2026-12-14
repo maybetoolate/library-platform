@@ -1,10 +1,10 @@
 import { pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { describe, expect, it } from 'vitest';
-import { defined, requireRow, updateById } from './mutations.js';
+import { defined, insertReturning, requireRow, updateById } from './mutations.js';
 
 const widgets = pgTable('widgets', {
-  id: uuid('id').primaryKey(),
+  id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
 });
 
@@ -86,5 +86,55 @@ describe('updateById', () => {
     await updateById(db, widgets, 'row-1', { name: 'Updated' });
 
     expect(patch()).toEqual({ name: 'Updated' });
+  });
+});
+
+function fakeInsertDb(rows: unknown[]) {
+  let inserted: unknown;
+  const db = {
+    insert() {
+      return {
+        values(values: unknown) {
+          inserted = values;
+          return {
+            returning() {
+              return Promise.resolve(rows);
+            },
+          };
+        },
+      };
+    },
+  };
+
+  return {
+    db: db as unknown as PostgresJsDatabase<Record<string, unknown>>,
+    inserted: () => inserted,
+  };
+}
+
+describe('insertReturning', () => {
+  it('returns the inserted row', async () => {
+    const { db } = fakeInsertDb([{ id: 'row-1', name: 'New' }]);
+
+    await expect(insertReturning(db, widgets, { name: 'New' }, 'Widget insert')).resolves.toEqual({
+      id: 'row-1',
+      name: 'New',
+    });
+  });
+
+  it('passes the values through unchanged', async () => {
+    const { db, inserted } = fakeInsertDb([{ id: 'row-1', name: 'New' }]);
+
+    await insertReturning(db, widgets, { name: 'New' }, 'Widget insert');
+
+    expect(inserted()).toEqual({ name: 'New' });
+  });
+
+  it('throws the operation name when the insert returned nothing', async () => {
+    const { db } = fakeInsertDb([]);
+
+    await expect(insertReturning(db, widgets, { name: 'New' }, 'Widget insert')).rejects.toThrow(
+      'Widget insert returned no row',
+    );
   });
 });

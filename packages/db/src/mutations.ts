@@ -41,6 +41,28 @@ export async function updateById<
 }
 
 /**
+ * Inserts one row and returns it.
+ *
+ * An empty `returning()` here is a broken database contract, so the shared
+ * `requireRow()` guard applies instead of returning null.
+ */
+export async function insertReturning<
+  TTable extends PgTable,
+  TSchema extends Record<string, unknown>,
+>(
+  db: Pick<PostgresJsDatabase<TSchema>, 'insert'>,
+  table: TTable,
+  values: InferInsertModel<TTable>,
+  operation: string,
+): Promise<InferSelectModel<TTable>> {
+  const rows = await db
+    .insert(table)
+    .values(values as never)
+    .returning();
+  return requireRow((rows as InferSelectModel<TTable>[])[0], operation);
+}
+
+/**
  * Strips absent fields from an update patch.
  *
  * Zod's `.partial()` distinguishes "field omitted" (`undefined`) from "field

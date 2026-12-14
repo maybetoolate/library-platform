@@ -1,7 +1,7 @@
 /**
  * Genre persistence.
  */
-import { findFirstBy, requireRow, updateById } from '@lib/db';
+import { findFirstBy, insertReturning, updateById } from '@lib/db';
 import type { Db } from '../../db/client.js';
 import { genres, type GenreRow, type NewGenreRow } from '../../db/schema.js';
 
@@ -21,8 +21,7 @@ export class GenreRepository {
   }
 
   async create(values: NewGenreRow): Promise<GenreRow> {
-    const [row] = await this.db.insert(genres).values(values).returning();
-    return requireRow(row, 'Genre insert');
+    return insertReturning(this.db, genres, values, 'Genre insert');
   }
 
   async update(id: string, values: Partial<NewGenreRow>): Promise<GenreRow | null> {

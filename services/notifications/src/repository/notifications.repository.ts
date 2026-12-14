@@ -4,6 +4,7 @@
 import { and, count, eq, inArray, isNull, lt, type SQL } from 'drizzle-orm';
 import { firstOrNull, type PageQuery } from '@lib/core';
 import {
+  insertReturning,
   listByIds,
   findFirstBy,
   listKeysetPage,
@@ -45,8 +46,7 @@ export class NotificationsRepository {
   }
 
   async create(values: NewNotificationRow): Promise<NotificationRow> {
-    const [row] = await this.db.insert(notifications).values(values).returning();
-    return requireRow(row, 'Notification insert');
+    return insertReturning(this.db, notifications, values, 'Notification insert');
   }
 
   /**

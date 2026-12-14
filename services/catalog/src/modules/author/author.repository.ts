@@ -2,7 +2,7 @@
  * Author persistence.
  */
 import type { PageQuery, PageResult } from '@lib/core';
-import { findFirstBy, requireRow, updateById } from '@lib/db';
+import { findFirstBy, insertReturning, updateById } from '@lib/db';
 import type { Db } from '../../db/client.js';
 import { listByName } from '../../lib/repository.js';
 import { authors, type AuthorRow, type NewAuthorRow } from '../../db/schema.js';
@@ -19,8 +19,7 @@ export class AuthorRepository {
   }
 
   async create(values: NewAuthorRow): Promise<AuthorRow> {
-    const [row] = await this.db.insert(authors).values(values).returning();
-    return requireRow(row, 'Author insert');
+    return insertReturning(this.db, authors, values, 'Author insert');
   }
 
   async update(id: string, values: Partial<NewAuthorRow>): Promise<AuthorRow | null> {

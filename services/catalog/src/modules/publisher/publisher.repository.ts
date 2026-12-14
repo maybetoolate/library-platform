@@ -2,7 +2,7 @@
  * Publisher persistence.
  */
 import type { PageQuery, PageResult } from '@lib/core';
-import { findFirstBy, listByIds, requireRow, updateById } from '@lib/db';
+import { findFirstBy, insertReturning, listByIds, updateById } from '@lib/db';
 import type { Db } from '../../db/client.js';
 import { listByName } from '../../lib/repository.js';
 import { publishers, type NewPublisherRow, type PublisherRow } from '../../db/schema.js';
@@ -23,8 +23,7 @@ export class PublisherRepository {
   }
 
   async create(values: NewPublisherRow): Promise<PublisherRow> {
-    const [row] = await this.db.insert(publishers).values(values).returning();
-    return requireRow(row, 'Publisher insert');
+    return insertReturning(this.db, publishers, values, 'Publisher insert');
   }
 
   async update(id: string, values: Partial<NewPublisherRow>): Promise<PublisherRow | null> {

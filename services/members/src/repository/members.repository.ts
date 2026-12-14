@@ -5,12 +5,12 @@ import { randomBytes } from 'node:crypto';
 import { and, count, eq, ilike, or, type SQL } from 'drizzle-orm';
 import { firstOrNull, type PageQuery } from '@lib/core';
 import {
+  insertReturning,
   listByIds,
   findFirstBy,
   keysetOrder,
   keysetPredicate,
   numericValue,
-  requireRow,
   updateById,
 } from '@lib/db';
 import { defaultLimitsForTier } from '@lib/messaging';
@@ -75,20 +75,22 @@ export class MembersRepository {
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       try {
         return await this.db.transaction(async (tx) => {
-          const [insertedAccount] = await tx
-            .insert(accounts)
-            .values({
+          const account = await insertReturning(
+            tx,
+            accounts,
+            {
               email: input.email,
               passwordHash: input.passwordHash,
               displayName: input.displayName,
               role: 'member',
-            })
-            .returning();
-          const account = requireRow(insertedAccount, 'Account insert');
+            },
+            'Account insert',
+          );
 
-          const [insertedMember] = await tx
-            .insert(members)
-            .values({
+          const member = await insertReturning(
+            tx,
+            members,
+            {
               id: account.id,
               membershipNumber: generateMembershipNumber(),
               tier: input.tier,
@@ -96,9 +98,9 @@ export class MembersRepository {
               ...addressColumns(input.address),
               maxActiveLoans: limits.maxActiveLoans,
               maxHolds: limits.maxHolds,
-            })
-            .returning();
-          const member = requireRow(insertedMember, 'Member insert');
+            },
+            'Member insert',
+          );
 
           return { account, member };
         });
@@ -114,8 +116,7 @@ export class MembersRepository {
   }
 
   async createStaffAccount(values: NewAccountRow): Promise<AccountRow> {
-    const [row] = await this.db.insert(accounts).values(values).returning();
-    return requireRow(row, 'Account insert');
+    return insertReturning(this.db, accounts, values, 'Account insert');
   }
 
   async updateAccount(id: string, values: Partial<NewAccountRow>): Promise<AccountRow | null> {

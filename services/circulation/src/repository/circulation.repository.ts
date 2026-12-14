@@ -26,6 +26,7 @@ import { groupBy, firstOrNull, type PageQuery } from '@lib/core';
 import {
   listByIds,
   findFirstBy,
+  insertReturning,
   listKeysetPage,
   numericValue,
   requireRow,
@@ -224,8 +225,7 @@ export class CirculationRepository {
   }
 
   async createCopy(values: NewCopyRow): Promise<CopyRow> {
-    const [row] = await this.db.insert(copies).values(values).returning();
-    return requireRow(row, 'Copy insert');
+    return insertReturning(this.db, copies, values, 'Copy insert');
   }
 
   async updateCopy(id: string, values: Partial<NewCopyRow>): Promise<CopyRow | null> {
@@ -545,8 +545,7 @@ export class CirculationRepository {
         }
       }
 
-      const [inserted] = await tx.insert(loans).values(input.values).returning();
-      const loan = requireRow(inserted, 'Loan insert');
+      const loan = await insertReturning(tx, loans, input.values, 'Loan insert');
 
       if (input.fulfillHoldId) {
         await tx
@@ -720,8 +719,8 @@ export class CirculationRepository {
         return { outcome: 'limit_reached' } as const;
       }
 
-      const [row] = await tx.insert(holds).values(values).returning();
-      return { outcome: 'created', hold: requireRow(row, 'Hold insert') } as const;
+      const hold = await insertReturning(tx, holds, values, 'Hold insert');
+      return { outcome: 'created', hold } as const;
     });
   }
 
@@ -920,8 +919,7 @@ export class CirculationRepository {
   }
 
   async createFine(values: NewFineRow): Promise<FineRow> {
-    const [row] = await this.db.insert(fines).values(values).returning();
-    return requireRow(row, 'Fine insert');
+    return insertReturning(this.db, fines, values, 'Fine insert');
   }
 
   /**
