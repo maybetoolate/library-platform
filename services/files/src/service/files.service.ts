@@ -101,13 +101,7 @@ export class FilesService {
   }
 
   async listFiles(args: PageArgs & { filter?: ListFilesFilter | null }) {
-    const filter: ListFilesFilter = {
-      ownerAccountId: args.filter?.ownerAccountId ?? null,
-      purpose: args.filter?.purpose ?? null,
-      status: args.filter?.status ?? null,
-    };
-
-    return paginate(args, (page) => this.repository.list({ ...page, filter }));
+    return paginate(args, (page) => this.repository.list({ ...page, filter: args.filter ?? {} }));
   }
 
   /** Creates a pending file row and returns a presigned PUT URL. */

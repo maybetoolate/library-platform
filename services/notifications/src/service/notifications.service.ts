@@ -209,14 +209,7 @@ export class NotificationsService {
   }
 
   private async list(args: PageArgs & { filter?: ListNotificationsFilter | null }) {
-    const filter: ListNotificationsFilter = {
-      recipientAccountId: args.filter?.recipientAccountId ?? null,
-      status: args.filter?.status ?? null,
-      type: args.filter?.type ?? null,
-      unreadOnly: args.filter?.unreadOnly ?? false,
-    };
-
-    return paginate(args, (page) => this.repository.list({ ...page, filter }));
+    return paginate(args, (page) => this.repository.list({ ...page, filter: args.filter ?? {} }));
   }
 
   async markRead(actor: AuthUser, notificationId: string): Promise<NotificationRow> {

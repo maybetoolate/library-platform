@@ -127,13 +127,9 @@ export class CirculationService {
   }
 
   async listCopies(args: PageArgs & { filter?: ListCopiesFilter | null }) {
-    const filter: ListCopiesFilter = {
-      bookId: args.filter?.bookId ?? null,
-      status: args.filter?.status ?? null,
-      search: args.filter?.search?.trim() ?? null,
-    };
-
-    return paginate(args, (page) => this.repository.listCopies({ ...page, filter }));
+    return paginate(args, (page) =>
+      this.repository.listCopies({ ...page, filter: args.filter ?? {} }),
+    );
   }
 
   async findLoan(id: string): Promise<LoanRow | null> {
@@ -141,14 +137,9 @@ export class CirculationService {
   }
 
   async listLoans(args: PageArgs & { filter?: ListLoansFilter | null }) {
-    const filter: ListLoansFilter = {
-      memberId: args.filter?.memberId ?? null,
-      bookId: args.filter?.bookId ?? null,
-      copyId: args.filter?.copyId ?? null,
-      status: args.filter?.status ?? null,
-    };
-
-    return paginate(args, (page) => this.repository.listLoans({ ...page, filter }));
+    return paginate(args, (page) =>
+      this.repository.listLoans({ ...page, filter: args.filter ?? {} }),
+    );
   }
 
   async findHold(id: string): Promise<HoldRow | null> {
@@ -156,13 +147,9 @@ export class CirculationService {
   }
 
   async listHolds(args: PageArgs & { filter?: ListHoldsFilter | null }) {
-    const filter: ListHoldsFilter = {
-      memberId: args.filter?.memberId ?? null,
-      bookId: args.filter?.bookId ?? null,
-      status: args.filter?.status ?? null,
-    };
-
-    return paginate(args, (page) => this.repository.listHolds({ ...page, filter }));
+    return paginate(args, (page) =>
+      this.repository.listHolds({ ...page, filter: args.filter ?? {} }),
+    );
   }
 
   async findFine(id: string): Promise<FineRow | null> {
@@ -170,13 +157,9 @@ export class CirculationService {
   }
 
   async listFines(args: PageArgs & { filter?: ListFinesFilter | null }) {
-    const filter: ListFinesFilter = {
-      memberId: args.filter?.memberId ?? null,
-      status: args.filter?.status ?? null,
-      loanId: args.filter?.loanId ?? null,
-    };
-
-    return paginate(args, (page) => this.repository.listFines({ ...page, filter }));
+    return paginate(args, (page) =>
+      this.repository.listFines({ ...page, filter: args.filter ?? {} }),
+    );
   }
 
   async bookStats(bookId: string): Promise<BookStats> {
