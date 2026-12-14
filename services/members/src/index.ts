@@ -2,7 +2,15 @@
  * Members service entrypoint.
  */
 import { fileURLToPath } from 'node:url';
-import { createLogger, createRedis, startSubgraphServer, operationLimitsFromEnv } from '@lib/core';
+import {
+  createLogger,
+  createRedis,
+  DAY_MS,
+  HOUR_MS,
+  operationLimitsFromEnv,
+  SECOND_MS,
+  startSubgraphServer,
+} from '@lib/core';
 import { runMigrationsIfEnabled } from '@lib/db';
 import { RabbitEventBus } from '@lib/messaging';
 import { env, tokenConfig } from './env.js';
@@ -47,14 +55,17 @@ const services = {
   auth: new AuthService({
     repository,
     events,
-    tokens: new RefreshTokenStore(redis, env.REFRESH_TOKEN_TTL_DAYS * 24 * 3_600),
+    tokens: new RefreshTokenStore(redis, (env.REFRESH_TOKEN_TTL_DAYS * DAY_MS) / SECOND_MS),
     tokenConfig,
     accessTokenTtlSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
     throttle: new LoginThrottle(redis, {
       maxFailures: env.LOGIN_MAX_FAILURES,
       windowSeconds: env.LOGIN_WINDOW_SECONDS,
     }),
-    verificationTokens: new VerificationTokenStore(redis, env.EMAIL_VERIFICATION_TTL_HOURS * 3_600),
+    verificationTokens: new VerificationTokenStore(
+      redis,
+      (env.EMAIL_VERIFICATION_TTL_HOURS * HOUR_MS) / SECOND_MS,
+    ),
     verificationTokensTtlHours: env.EMAIL_VERIFICATION_TTL_HOURS,
     captcha: env.TURNSTILE_SECRET
       ? new TurnstileVerifier(env.TURNSTILE_SECRET, logger, env.TURNSTILE_VERIFY_URL)
