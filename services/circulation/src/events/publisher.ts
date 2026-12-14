@@ -9,6 +9,11 @@ import type { Logger } from '@lib/core';
 import { BestEffortPublisher, type EventBus } from '@lib/messaging';
 import type { CopyRow, FineRow, HoldRow, LoanRow, MemberSnapshotRow } from '../db/schema.js';
 
+/** Contact details every member-facing event carries. */
+function memberContact(member: MemberSnapshotRow): { memberEmail: string; memberName: string } {
+  return { memberEmail: member.email, memberName: member.displayName };
+}
+
 export class CirculationEventPublisher extends BestEffortPublisher {
   constructor(bus: EventBus, logger: Logger) {
     super(bus, logger, 'circulation');
@@ -23,8 +28,7 @@ export class CirculationEventPublisher extends BestEffortPublisher {
     await this.publish('loan.created', {
       loanId: loan.id,
       memberId: loan.memberId,
-      memberEmail: member.email,
-      memberName: member.displayName,
+      ...memberContact(member),
       bookId: loan.bookId,
       bookTitle,
       copyBarcode: copy.barcode,
@@ -53,8 +57,7 @@ export class CirculationEventPublisher extends BestEffortPublisher {
     await this.publish('loan.returned', {
       loanId: loan.id,
       memberId: loan.memberId,
-      memberEmail: member.email,
-      memberName: member.displayName,
+      ...memberContact(member),
       bookTitle,
       returnedAt: (loan.returnedAt ?? new Date()).toISOString(),
       lateDays,
@@ -71,8 +74,7 @@ export class CirculationEventPublisher extends BestEffortPublisher {
     await this.publish('loan.due_soon', {
       loanId: loan.id,
       memberId: loan.memberId,
-      memberEmail: member.email,
-      memberName: member.displayName,
+      ...memberContact(member),
       bookTitle,
       dueAt: loan.dueAt.toISOString(),
       daysRemaining,
@@ -88,8 +90,7 @@ export class CirculationEventPublisher extends BestEffortPublisher {
     await this.publish('loan.overdue', {
       loanId: loan.id,
       memberId: loan.memberId,
-      memberEmail: member.email,
-      memberName: member.displayName,
+      ...memberContact(member),
       bookTitle,
       dueAt: loan.dueAt.toISOString(),
       daysOverdue,
@@ -100,8 +101,7 @@ export class CirculationEventPublisher extends BestEffortPublisher {
     await this.publish('hold.ready', {
       holdId: hold.id,
       memberId: hold.memberId,
-      memberEmail: member.email,
-      memberName: member.displayName,
+      ...memberContact(member),
       bookTitle,
       expiresAt: (hold.expiresAt ?? new Date()).toISOString(),
     });
@@ -111,8 +111,7 @@ export class CirculationEventPublisher extends BestEffortPublisher {
     await this.publish('hold.expired', {
       holdId: hold.id,
       memberId: hold.memberId,
-      memberEmail: member.email,
-      memberName: member.displayName,
+      ...memberContact(member),
       bookTitle,
     });
   }
@@ -121,8 +120,7 @@ export class CirculationEventPublisher extends BestEffortPublisher {
     await this.publish('fine.created', {
       fineId: fine.id,
       memberId: fine.memberId,
-      memberEmail: member.email,
-      memberName: member.displayName,
+      ...memberContact(member),
       amountCents: fine.amountCents,
       reason: fine.reason,
     });

@@ -31,7 +31,7 @@ export const fileResolvers = {
       return context.services.files.listMyFiles(user.accountId, {
         first: args.first,
         after: args.after,
-        purpose: args.purpose ? (PURPOSE_FROM_GRAPHQL[args.purpose] ?? null) : null,
+        purpose: args.purpose ? PURPOSE_FROM_GRAPHQL[args.purpose] : null,
       });
     },
 
@@ -42,10 +42,8 @@ export const fileResolvers = {
         after: args.after,
         filter: {
           ownerAccountId: args.filter?.ownerAccountId ?? null,
-          purpose: args.filter?.purpose
-            ? (PURPOSE_FROM_GRAPHQL[args.filter.purpose] ?? null)
-            : null,
-          status: args.filter?.status ? (STATUS_FROM_GRAPHQL[args.filter.status] ?? null) : null,
+          purpose: args.filter?.purpose ? PURPOSE_FROM_GRAPHQL[args.filter.purpose] : null,
+          status: args.filter?.status ? STATUS_FROM_GRAPHQL[args.filter.status] : null,
         },
       });
     },
