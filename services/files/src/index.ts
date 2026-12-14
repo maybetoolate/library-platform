@@ -1,7 +1,13 @@
 /**
  * Files service entrypoint.
  */
-import { createLogger, createRedis, startSubgraphServer, operationLimitsFromEnv } from '@lib/core';
+import {
+  createLogger,
+  createRedis,
+  pingCheck,
+  startSubgraphServer,
+  operationLimitsFromEnv,
+} from '@lib/core';
 import { runBootMigrations } from '@lib/db';
 import { RabbitEventBus } from '@lib/messaging';
 import { ObjectStorage } from '@lib/storage';
@@ -97,10 +103,8 @@ await startSubgraphServer({
     tokenConfig,
   }),
   healthChecks: {
-    postgres: database.ping,
-    redis: async () => {
-      await redis.ping();
-    },
+    postgres: pingCheck(database),
+    redis: pingCheck(redis),
     rabbitmq: () => eventBus.connect(),
     storage: () => storage.ensureBucket(),
   },

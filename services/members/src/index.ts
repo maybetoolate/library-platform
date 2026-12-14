@@ -7,6 +7,7 @@ import {
   DAY_MS,
   HOUR_MS,
   operationLimitsFromEnv,
+  pingCheck,
   SECOND_MS,
   startSubgraphServer,
 } from '@lib/core';
@@ -101,10 +102,8 @@ await startSubgraphServer({
     tokenConfig,
   }),
   healthChecks: {
-    postgres: database.ping,
-    redis: async () => {
-      await redis.ping();
-    },
+    postgres: pingCheck(database),
+    redis: pingCheck(redis),
     rabbitmq: () => eventBus.connect(),
   },
   onShutdown: [database.close, () => redis.quit(), () => eventBus.close()],

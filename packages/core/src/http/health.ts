@@ -9,6 +9,11 @@ import type { Express, RequestHandler } from 'express';
 
 export type HealthCheck = () => Promise<unknown> | unknown;
 
+/** Readiness probe for a dependency that exposes a `ping` method. */
+export function pingCheck(target: { ping: () => Promise<unknown> }): HealthCheck {
+  return () => target.ping();
+}
+
 export interface HealthRoutesOptions {
   service: string;
   checks: Record<string, HealthCheck>;
