@@ -78,6 +78,29 @@ export type BaseEnv = z.infer<typeof baseEnvSchema>;
 export const booleanEnv = z.enum(['true', 'false']).transform((value) => value === 'true');
 
 /**
+ * Configuration every database-backed service shares.
+ *
+ * The database URL itself is service-specific (`CATALOG_DATABASE_URL`, ...),
+ * but Redis and boot-time migrations are universal.
+ */
+export const serviceEnvSchema = z.object({
+  /** Redis backs caches, throttles, token stores and BullMQ. */
+  REDIS_URL: z.string().min(1),
+  /** Apply pending migrations before serving traffic. */
+  RUN_MIGRATIONS: booleanEnv.default(true),
+});
+
+/** Services that publish or consume RabbitMQ domain events. */
+export const eventBusEnvSchema = z.object({
+  RABBITMQ_URL: z.string().min(1),
+});
+
+/** Services that run BullMQ background workers in-process. */
+export const workerEnvSchema = z.object({
+  RUN_WORKERS: booleanEnv.default(true),
+});
+
+/**
  * Parses and validates an environment object.
  *
  * Validation failures print every offending variable and terminate the process,

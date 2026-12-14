@@ -1,18 +1,26 @@
 /**
  * Files service configuration.
  */
-import { baseEnvSchema, booleanEnv, loadDotenv, loadEnv, tokenConfigFromEnv } from '@lib/core';
+import {
+  baseEnvSchema,
+  booleanEnv,
+  eventBusEnvSchema,
+  loadDotenv,
+  loadEnv,
+  serviceEnvSchema,
+  tokenConfigFromEnv,
+  workerEnvSchema,
+} from '@lib/core';
 import { z } from 'zod';
 
 loadDotenv();
 
 const envSchema = baseEnvSchema.extend({
+  ...serviceEnvSchema.shape,
+  ...eventBusEnvSchema.shape,
+  ...workerEnvSchema.shape,
   FILES_PORT: z.coerce.number().int().positive().default(4004),
   FILES_DATABASE_URL: z.string().min(1),
-  REDIS_URL: z.string().min(1),
-  RABBITMQ_URL: z.string().min(1),
-  RUN_MIGRATIONS: booleanEnv.default(true),
-  RUN_WORKERS: booleanEnv.default(true),
 
   S3_ENDPOINT: z.string().url(),
   S3_PUBLIC_ENDPOINT: z.string().url(),

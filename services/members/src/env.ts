@@ -1,17 +1,24 @@
 /**
  * Members service configuration.
  */
-import { baseEnvSchema, booleanEnv, loadDotenv, loadEnv, tokenConfigFromEnv } from '@lib/core';
+import {
+  baseEnvSchema,
+  booleanEnv,
+  eventBusEnvSchema,
+  loadDotenv,
+  loadEnv,
+  serviceEnvSchema,
+  tokenConfigFromEnv,
+} from '@lib/core';
 import { z } from 'zod';
 
 loadDotenv();
 
 const envSchema = baseEnvSchema.extend({
+  ...serviceEnvSchema.shape,
+  ...eventBusEnvSchema.shape,
   MEMBERS_PORT: z.coerce.number().int().positive().default(4002),
   MEMBERS_DATABASE_URL: z.string().min(1),
-  REDIS_URL: z.string().min(1),
-  RABBITMQ_URL: z.string().min(1),
-  RUN_MIGRATIONS: booleanEnv.default(true),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
   /** Failed logins allowed per account inside the window before a temporary lock. */
