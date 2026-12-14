@@ -23,7 +23,7 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { groupBy, firstOrNull, type PageQuery } from '@lib/core';
-import { listByIds, listKeysetPage, numericValue, requireRow } from '@lib/db';
+import { listByIds, findFirstBy, listKeysetPage, numericValue, requireRow } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   copies,
@@ -153,7 +153,7 @@ export class CirculationRepository {
   // ---------------------------------------------------------------------------
 
   async findCopyById(id: string): Promise<CopyRow | null> {
-    return firstOrNull(this.db.select().from(copies).where(eq(copies.id, id)).limit(1));
+    return findFirstBy(this.db, copies, copies.id, id);
   }
 
   async findCopiesByIds(ids: string[]): Promise<CopyRow[]> {
@@ -161,7 +161,7 @@ export class CirculationRepository {
   }
 
   async findCopyByBarcode(barcode: string): Promise<CopyRow | null> {
-    return firstOrNull(this.db.select().from(copies).where(eq(copies.barcode, barcode)).limit(1));
+    return findFirstBy(this.db, copies, copies.barcode, barcode);
   }
 
   async listCopies(params: PagedParams<ListCopiesFilter>): Promise<{
@@ -284,9 +284,7 @@ export class CirculationRepository {
   // ---------------------------------------------------------------------------
 
   async findMemberSnapshot(memberId: string): Promise<MemberSnapshotRow | null> {
-    return firstOrNull(
-      this.db.select().from(memberSnapshots).where(eq(memberSnapshots.memberId, memberId)).limit(1),
-    );
+    return findFirstBy(this.db, memberSnapshots, memberSnapshots.memberId, memberId);
   }
 
   async upsertMemberSnapshot(
@@ -337,7 +335,7 @@ export class CirculationRepository {
   // ---------------------------------------------------------------------------
 
   async findLoanById(id: string): Promise<LoanRow | null> {
-    return firstOrNull(this.db.select().from(loans).where(eq(loans.id, id)).limit(1));
+    return findFirstBy(this.db, loans, loans.id, id);
   }
 
   async findLoansByIds(ids: string[]): Promise<LoanRow[]> {
@@ -652,7 +650,7 @@ export class CirculationRepository {
   // ---------------------------------------------------------------------------
 
   async findHoldById(id: string): Promise<HoldRow | null> {
-    return firstOrNull(this.db.select().from(holds).where(eq(holds.id, id)).limit(1));
+    return findFirstBy(this.db, holds, holds.id, id);
   }
 
   async findOpenHoldForMemberBook(memberId: string, bookId: string): Promise<HoldRow | null> {
@@ -897,7 +895,7 @@ export class CirculationRepository {
   // ---------------------------------------------------------------------------
 
   async findFineById(id: string): Promise<FineRow | null> {
-    return firstOrNull(this.db.select().from(fines).where(eq(fines.id, id)).limit(1));
+    return findFirstBy(this.db, fines, fines.id, id);
   }
 
   async listFines(params: PagedParams<ListFinesFilter>): Promise<{

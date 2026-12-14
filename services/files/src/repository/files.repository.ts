@@ -3,7 +3,7 @@
  */
 import { and, eq, lt, type SQL } from 'drizzle-orm';
 import { firstOrNull, type PageQuery } from '@lib/core';
-import { listByIds, listKeysetPage, requireRow } from '@lib/db';
+import { listByIds, findFirstBy, listKeysetPage, requireRow } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   fileAssets,
@@ -27,7 +27,7 @@ export class FilesRepository {
   constructor(private readonly db: Db) {}
 
   async findById(id: string): Promise<FileAssetRow | null> {
-    return firstOrNull(this.db.select().from(fileAssets).where(eq(fileAssets.id, id)).limit(1));
+    return findFirstBy(this.db, fileAssets, fileAssets.id, id);
   }
 
   async findByIds(ids: string[]): Promise<FileAssetRow[]> {

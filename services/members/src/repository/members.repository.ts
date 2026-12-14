@@ -4,7 +4,14 @@
 import { randomBytes } from 'node:crypto';
 import { and, count, eq, ilike, or, type SQL } from 'drizzle-orm';
 import { firstOrNull, type PageQuery } from '@lib/core';
-import { listByIds, keysetOrder, keysetPredicate, numericValue, requireRow } from '@lib/db';
+import {
+  listByIds,
+  findFirstBy,
+  keysetOrder,
+  keysetPredicate,
+  numericValue,
+  requireRow,
+} from '@lib/db';
 import { defaultLimitsForTier } from '@lib/messaging';
 import type { Db } from '../db/client.js';
 import {
@@ -38,7 +45,7 @@ export class MembersRepository {
   constructor(private readonly db: Db) {}
 
   async findAccountById(id: string): Promise<AccountRow | null> {
-    return firstOrNull(this.db.select().from(accounts).where(eq(accounts.id, id)).limit(1));
+    return findFirstBy(this.db, accounts, accounts.id, id);
   }
 
   async findAccountsByIds(ids: string[]): Promise<AccountRow[]> {
@@ -46,11 +53,11 @@ export class MembersRepository {
   }
 
   async findAccountByEmail(email: string): Promise<AccountRow | null> {
-    return firstOrNull(this.db.select().from(accounts).where(eq(accounts.email, email)).limit(1));
+    return findFirstBy(this.db, accounts, accounts.email, email);
   }
 
   async findMemberById(id: string): Promise<MemberRow | null> {
-    return firstOrNull(this.db.select().from(members).where(eq(members.id, id)).limit(1));
+    return findFirstBy(this.db, members, members.id, id);
   }
 
   async findMembersByIds(ids: string[]): Promise<MemberRow[]> {

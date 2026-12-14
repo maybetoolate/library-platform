@@ -3,7 +3,7 @@
  */
 import { eq } from 'drizzle-orm';
 import { firstOrNull, type PageQuery, type PageResult } from '@lib/core';
-import { requireRow } from '@lib/db';
+import { findFirstBy, requireRow } from '@lib/db';
 import type { Db } from '../../db/client.js';
 import { listByName } from '../../lib/repository.js';
 import { authors, type AuthorRow, type NewAuthorRow } from '../../db/schema.js';
@@ -12,7 +12,7 @@ export class AuthorRepository {
   constructor(private readonly db: Db) {}
 
   async findById(id: string): Promise<AuthorRow | null> {
-    return firstOrNull(this.db.select().from(authors).where(eq(authors.id, id)).limit(1));
+    return findFirstBy(this.db, authors, authors.id, id);
   }
 
   async list(params: PageQuery & { search?: string | null }): Promise<PageResult<AuthorRow>> {

@@ -4,9 +4,34 @@
  * DataLoader factories need a "fetch these ids" query. Returning early for an
  * empty batch avoids emitting `WHERE id IN ()`, which is invalid SQL.
  */
-import { inArray, type AnyColumn, type InferSelectModel } from 'drizzle-orm';
+import { eq, inArray, type AnyColumn, type InferSelectModel } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+
+/**
+ * Fetches the first row whose `column` equals `value`, or `null`.
+ *
+ * Uniqueness is enforced by the schema (primary key, unique index), so this is
+ * the single-row lookup behind every `findById`-style repository method.
+ */
+export async function findFirstBy<
+  TTable extends PgTable,
+  TColumn extends AnyColumn,
+  TSchema extends Record<string, unknown>,
+>(
+  db: PostgresJsDatabase<TSchema>,
+  table: TTable,
+  column: TColumn,
+  value: string,
+): Promise<InferSelectModel<TTable> | null> {
+  const rows = await db
+    .select()
+    .from(table as PgTable)
+    .where(eq(column, value))
+    .limit(1);
+  const [row] = rows as InferSelectModel<TTable>[];
+  return row ?? null;
+}
 
 /** Fetches every row whose `idColumn` is in `ids`, preserving no order. */
 export async function listByIds<

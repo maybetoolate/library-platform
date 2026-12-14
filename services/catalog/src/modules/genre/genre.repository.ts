@@ -3,7 +3,7 @@
  */
 import { eq } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
-import { requireRow } from '@lib/db';
+import { findFirstBy, requireRow } from '@lib/db';
 import type { Db } from '../../db/client.js';
 import { genres, type GenreRow, type NewGenreRow } from '../../db/schema.js';
 
@@ -11,11 +11,11 @@ export class GenreRepository {
   constructor(private readonly db: Db) {}
 
   async findById(id: string): Promise<GenreRow | null> {
-    return firstOrNull(this.db.select().from(genres).where(eq(genres.id, id)).limit(1));
+    return findFirstBy(this.db, genres, genres.id, id);
   }
 
   async findBySlug(slug: string): Promise<GenreRow | null> {
-    return firstOrNull(this.db.select().from(genres).where(eq(genres.slug, slug)).limit(1));
+    return findFirstBy(this.db, genres, genres.slug, slug);
   }
 
   async listAll(): Promise<GenreRow[]> {

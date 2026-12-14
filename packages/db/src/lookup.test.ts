@@ -1,7 +1,7 @@
 import { pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { describe, expect, it } from 'vitest';
-import { listByIds } from './lookup.js';
+import { listByIds, findFirstBy } from './lookup.js';
 
 const widgets = pgTable('widgets', {
   id: uuid('id').primaryKey(),
@@ -57,5 +57,54 @@ describe('listByIds', () => {
     await listByIds(db, widgets, widgets.id, [rows[0]!.id]);
 
     expect(wheres[0]).toBeDefined();
+  });
+});
+
+function fakeFindDb(result: unknown[]) {
+  let limited = 0;
+  const db = {
+    select() {
+      return {
+        from() {
+          return {
+            where() {
+              return {
+                limit() {
+                  limited += 1;
+                  return Promise.resolve(result);
+                },
+              };
+            },
+          };
+        },
+      };
+    },
+  };
+
+  return {
+    db: db as unknown as PostgresJsDatabase<Record<string, unknown>>,
+    limited: () => limited,
+  };
+}
+
+describe('findFirstBy', () => {
+  it('returns the first matching row', async () => {
+    const { db } = fakeFindDb(rows);
+
+    await expect(findFirstBy(db, widgets, widgets.id, rows[0]!.id)).resolves.toEqual(rows[0]);
+  });
+
+  it('returns null when no row matches', async () => {
+    const { db } = fakeFindDb([]);
+
+    await expect(findFirstBy(db, widgets, widgets.id, rows[0]!.id)).resolves.toBeNull();
+  });
+
+  it('limits the query to one row', async () => {
+    const { db, limited } = fakeFindDb(rows);
+
+    await findFirstBy(db, widgets, widgets.id, rows[0]!.id);
+
+    expect(limited()).toBe(1);
   });
 });
