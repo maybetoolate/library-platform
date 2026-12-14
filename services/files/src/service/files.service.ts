@@ -10,6 +10,7 @@ import {
   isSelfOrStaffOrService,
   paginate,
   parseInput,
+  requireFound,
   SECOND_MS,
   type AuthUser,
   type Logger,
@@ -162,8 +163,7 @@ export class FilesService {
    * the file to `ready`.
    */
   async completeUpload(actor: AuthUser, fileId: string): Promise<FileAssetRow> {
-    const file = await this.repository.findById(fileId);
-    if (!file) throw Errors.notFound('File', fileId);
+    const file = requireFound(await this.repository.findById(fileId), 'File', fileId);
     this.assertOwnerOrStaff(actor, file.ownerAccountId);
 
     if (file.status === 'ready') return file;
@@ -259,8 +259,7 @@ export class FilesService {
   }
 
   async deleteFile(actor: AuthUser, fileId: string): Promise<boolean> {
-    const file = await this.repository.findById(fileId);
-    if (!file) throw Errors.notFound('File', fileId);
+    const file = requireFound(await this.repository.findById(fileId), 'File', fileId);
     this.assertOwnerOrStaff(actor, file.ownerAccountId);
 
     if (file.status === 'deleted') return true;
@@ -284,8 +283,7 @@ export class FilesService {
     fileId: string,
     expiresInSeconds?: number | null,
   ): Promise<string> {
-    const file = await this.repository.findById(fileId);
-    if (!file) throw Errors.notFound('File', fileId);
+    const file = requireFound(await this.repository.findById(fileId), 'File', fileId);
     if (file.status !== 'ready') throw Errors.conflict('This file is not available yet');
 
     if (!this.canRead(actor, file)) throw Errors.forbidden();

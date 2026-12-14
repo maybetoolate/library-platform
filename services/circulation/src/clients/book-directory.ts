@@ -6,7 +6,7 @@
  * caches it in Redis. Titles are mutable, hence the short TTL; a stale title is
  * harmless and never affects loan state.
  */
-import { Errors, type JsonCache, type Logger } from '@lib/core';
+import { requireFound, type JsonCache, type Logger } from '@lib/core';
 import type { ServiceClient } from '@lib/core';
 import { bookTitleCacheKey } from '../lib/cache-keys.js';
 
@@ -57,10 +57,10 @@ export class BookDirectory {
     if (cached) return cached;
 
     const data = await this.client.query<BookTitleResponse>(BOOK_TITLE_QUERY, { id: bookId });
-    if (!data.book) throw Errors.notFound('Book', bookId);
+    const book = requireFound(data.book, 'Book', bookId);
 
-    await this.writeCache(bookId, data.book.title);
-    return data.book.title;
+    await this.writeCache(bookId, book.title);
+    return book.title;
   }
 
   /**

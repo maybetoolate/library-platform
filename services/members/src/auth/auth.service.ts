@@ -9,6 +9,7 @@ import {
   needsRehash,
   normalizeEmail,
   parseInput,
+  requireFound,
   signAccessToken,
   verifyPassword,
   type TokenConfig,
@@ -162,8 +163,11 @@ export class AuthService {
       throw Errors.badInput('Verification link is invalid or has expired');
     }
 
-    const account = await this.deps.repository.markEmailVerified(accountId);
-    if (!account) throw Errors.notFound('Account', accountId);
+    const account = requireFound(
+      await this.deps.repository.markEmailVerified(accountId),
+      'Account',
+      accountId,
+    );
     this.assertActive(account);
 
     return this.issueTokens(account);
@@ -171,8 +175,11 @@ export class AuthService {
 
   /** Re-sends a verification link; idempotent for already-verified accounts. */
   async resendVerification(accountId: string): Promise<boolean> {
-    const account = await this.deps.repository.findAccountById(accountId);
-    if (!account) throw Errors.notFound('Account', accountId);
+    const account = requireFound(
+      await this.deps.repository.findAccountById(accountId),
+      'Account',
+      accountId,
+    );
     if (account.emailVerified) return true;
     this.assertActive(account);
     await this.sendVerification(account);

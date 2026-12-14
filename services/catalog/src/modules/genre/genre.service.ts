@@ -1,7 +1,7 @@
 /**
  * Genre use-cases.
  */
-import { Errors, parseInput } from '@lib/core';
+import { parseInput, requireFound } from '@lib/core';
 import { z } from 'zod';
 import { withDatabaseErrors } from '../../lib/db-errors.js';
 import { defined } from '@lib/db';
@@ -54,8 +54,10 @@ export class GenreService {
       description: data.description,
     });
 
-    const genre = await withDatabaseErrors(() => this.repository.update(id, values));
-    if (!genre) throw Errors.notFound('Genre', id);
-    return genre;
+    return requireFound(
+      await withDatabaseErrors(() => this.repository.update(id, values)),
+      'Genre',
+      id,
+    );
   }
 }

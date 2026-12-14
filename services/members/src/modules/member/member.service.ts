@@ -1,7 +1,7 @@
 /**
  * Member profile and administration use-cases.
  */
-import { Errors, paginate, parseInput, type AuthUser } from '@lib/core';
+import { Errors, paginate, parseInput, requireFound, type AuthUser } from '@lib/core';
 import { z } from 'zod';
 import type { AccountRow, MemberRow, NewMemberRow } from '../../db/schema.js';
 import type { GqlAccountStatus } from '../../generated/graphql.js';
@@ -61,10 +61,13 @@ export class MemberService {
   async updateProfile(accountId: string, input: UpdateProfileInput): Promise<AccountRow> {
     const data = parseInput(updateProfileSchema, input);
 
-    const account = await this.repository.updateAccount(accountId, {
-      ...(data.displayName !== undefined ? { displayName: data.displayName } : {}),
-    });
-    if (!account) throw Errors.notFound('Account', accountId);
+    const account = requireFound(
+      await this.repository.updateAccount(accountId, {
+        ...(data.displayName !== undefined ? { displayName: data.displayName } : {}),
+      }),
+      'Account',
+      accountId,
+    );
 
     const member = await this.repository.findMemberById(accountId);
     if (!member) {
@@ -91,18 +94,24 @@ export class MemberService {
 
   async setAccountStatus(actor: AuthUser, input: SetAccountStatusInput): Promise<AccountRow> {
     const data = parseInput(setStatusSchema, input);
-    const target = await this.repository.findAccountById(data.accountId);
-    if (!target) throw Errors.notFound('Account', data.accountId);
+    const target = requireFound(
+      await this.repository.findAccountById(data.accountId),
+      'Account',
+      data.accountId,
+    );
 
     // Only administrators may change another administrator's status.
     if (target.role === 'admin' && actor.role !== 'ADMIN') {
       throw Errors.forbidden('Only administrators can modify administrator accounts');
     }
 
-    const account = await this.repository.updateAccount(data.accountId, {
-      status: STATUS_FROM_GRAPHQL[data.status],
-    });
-    if (!account) throw Errors.notFound('Account', data.accountId);
+    const account = requireFound(
+      await this.repository.updateAccount(data.accountId, {
+        status: STATUS_FROM_GRAPHQL[data.status],
+      }),
+      'Account',
+      data.accountId,
+    );
 
     await this.events.statusChanged(account.id, account.status, data.reason);
     return account;
@@ -115,16 +124,18 @@ export class MemberService {
    * everyone out of staff functions.
    */
   async eraseAccount(accountId: string): Promise<boolean> {
-    const target = await this.repository.findAccountById(accountId);
-    if (!target) throw Errors.notFound('Account', accountId);
+    const target = requireFound(
+      await this.repository.findAccountById(accountId),
+      'Account',
+      accountId,
+    );
     if (target.status === 'closed' && target.email.endsWith('@anonymized.invalid')) return true;
 
     if (target.role === 'admin' && (await this.repository.countAdmins()) <= 1) {
       throw Errors.conflict('Cannot erase the last administrator account');
     }
 
-    const erased = await this.repository.anonymizeAccount(accountId);
-    if (!erased) throw Errors.notFound('Account', accountId);
+    requireFound(await this.repository.anonymizeAccount(accountId), 'Account', accountId);
 
     await this.events.statusChanged(accountId, 'closed', 'account erased');
     await this.events.memberErased(accountId);
@@ -133,11 +144,14 @@ export class MemberService {
 
   async setLimits(input: SetMemberLimitsInput): Promise<MemberRow> {
     const data = parseInput(setLimitsSchema, input);
-    const member = await this.repository.updateMember(data.memberId, {
-      maxActiveLoans: data.maxActiveLoans,
-      maxHolds: data.maxHolds,
-    });
-    if (!member) throw Errors.notFound('Member', data.memberId);
+    const member = requireFound(
+      await this.repository.updateMember(data.memberId, {
+        maxActiveLoans: data.maxActiveLoans,
+        maxHolds: data.maxHolds,
+      }),
+      'Member',
+      data.memberId,
+    );
 
     const account = await this.repository.findAccountById(member.id);
     if (account) await this.events.memberUpdated(account, member);

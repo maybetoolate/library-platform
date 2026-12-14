@@ -1,7 +1,7 @@
 /**
  * Book use-cases: validation, ISBN handling and cache invalidation.
  */
-import { Errors, paginate, parseInput, type JsonCache, type PageArgs } from '@lib/core';
+import { paginate, parseInput, requireFound, type JsonCache, type PageArgs } from '@lib/core';
 import { z } from 'zod';
 import { parseIsbn13 } from '../../domain/isbn.js';
 import { bookCacheKey } from '../../lib/cache-keys.js';
@@ -99,11 +99,12 @@ export class BookService {
 
     const authorLinks = authors ? this.toAuthorLinks(authors) : undefined;
 
-    const book = await withDatabaseErrors(() =>
-      this.repository.update(id, values, authorLinks, genreIds),
+    const book = requireFound(
+      await withDatabaseErrors(() => this.repository.update(id, values, authorLinks, genreIds)),
+      'Book',
+      id,
     );
 
-    if (!book) throw Errors.notFound('Book', id);
     await this.invalidate(id);
     return book;
   }
@@ -116,8 +117,11 @@ export class BookService {
 
   async setCover(bookId: string, fileId: string | null): Promise<BookRow> {
     const parsed = parseInput(setCoverSchema, { bookId, fileId });
-    const book = await this.repository.setCover(parsed.bookId, parsed.fileId);
-    if (!book) throw Errors.notFound('Book', bookId);
+    const book = requireFound(
+      await this.repository.setCover(parsed.bookId, parsed.fileId),
+      'Book',
+      bookId,
+    );
     await this.invalidate(bookId);
     return book;
   }

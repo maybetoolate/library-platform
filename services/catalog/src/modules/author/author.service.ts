@@ -1,7 +1,7 @@
 /**
  * Author use-cases.
  */
-import { Errors, paginate, parseInput, type PageArgs } from '@lib/core';
+import { paginate, parseInput, requireFound, type PageArgs } from '@lib/core';
 import { z } from 'zod';
 import { withDatabaseErrors } from '../../lib/db-errors.js';
 import { defined } from '@lib/db';
@@ -54,8 +54,10 @@ export class AuthorService {
       nationality: data.nationality,
     });
 
-    const author = await withDatabaseErrors(() => this.repository.update(id, values));
-    if (!author) throw Errors.notFound('Author', id);
-    return author;
+    return requireFound(
+      await withDatabaseErrors(() => this.repository.update(id, values)),
+      'Author',
+      id,
+    );
   }
 }

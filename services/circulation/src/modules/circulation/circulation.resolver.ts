@@ -10,6 +10,7 @@ import {
   Errors,
   isStaffOrService,
   requireAuth,
+  requireFound,
   requireSelfOrStaffOrService as assertSelfOrStaff,
   requireStaff,
   requireStaffOrService,
@@ -234,8 +235,11 @@ export const circulationResolvers = {
       const user = requireAuth(context);
 
       if (args.input.loanId) {
-        const loan = await context.services.circulation.findLoan(args.input.loanId);
-        if (!loan) throw Errors.notFound('Loan', args.input.loanId);
+        const loan = requireFound(
+          await context.services.circulation.findLoan(args.input.loanId),
+          'Loan',
+          args.input.loanId,
+        );
         assertSelfOrStaff(context, loan.memberId);
       } else if (!isStaffOrService(user)) {
         throw Errors.forbidden('Staff assistance is required to return a copy by barcode');
@@ -245,8 +249,11 @@ export const circulationResolvers = {
     },
 
     renewLoan: async (_parent, args, context) => {
-      const loan = await context.services.circulation.findLoan(args.loanId);
-      if (!loan) throw Errors.notFound('Loan', args.loanId);
+      const loan = requireFound(
+        await context.services.circulation.findLoan(args.loanId),
+        'Loan',
+        args.loanId,
+      );
       assertSelfOrStaff(context, loan.memberId);
       return context.services.circulation.renewLoan(args.loanId);
     },
@@ -257,8 +264,11 @@ export const circulationResolvers = {
     },
 
     cancelHold: async (_parent, args, context) => {
-      const hold = await context.services.circulation.findHold(args.holdId);
-      if (!hold) throw Errors.notFound('Hold', args.holdId);
+      const hold = requireFound(
+        await context.services.circulation.findHold(args.holdId),
+        'Hold',
+        args.holdId,
+      );
       assertSelfOrStaff(context, hold.memberId);
       return context.services.circulation.cancelHold(args.holdId);
     },
@@ -289,11 +299,8 @@ export const circulationResolvers = {
       const ms = loan.dueAt.getTime() - Date.now();
       return Math.ceil(ms / DAY_MS);
     },
-    copy: async (loan: LoanRow, _args, context) => {
-      const copy = await context.loaders.copyById.load(loan.copyId);
-      if (!copy) throw Errors.notFound('Copy', loan.copyId);
-      return copy;
-    },
+    copy: async (loan: LoanRow, _args, context) =>
+      requireFound(await context.loaders.copyById.load(loan.copyId), 'Copy', loan.copyId),
     book: (loan: LoanRow): BookReference => ({ __typename: 'Book', id: loan.bookId }),
     member: (loan: LoanRow): MemberReference => ({ __typename: 'Member', id: loan.memberId }),
     __resolveReference: (reference, context) => context.loaders.loanById.load(reference.id),
@@ -310,11 +317,8 @@ export const circulationResolvers = {
   Fine: {
     status: (fine: FineRow) => FINE_STATUS_TO_GRAPHQL[fine.status],
     reason: (fine: FineRow) => FINE_REASON_TO_GRAPHQL[fine.reason],
-    loan: async (fine: FineRow, _args, context) => {
-      const loan = await context.loaders.loanById.load(fine.loanId);
-      if (!loan) throw Errors.notFound('Loan', fine.loanId);
-      return loan;
-    },
+    loan: async (fine: FineRow, _args, context) =>
+      requireFound(await context.loaders.loanById.load(fine.loanId), 'Loan', fine.loanId),
     member: (fine: FineRow): MemberReference => ({ __typename: 'Member', id: fine.memberId }),
     __resolveReference: (reference, context) => context.services.circulation.findFine(reference.id),
   },

@@ -13,6 +13,7 @@ import {
   HOUR_MS,
   paginate,
   parseInput,
+  requireFound,
   type Logger,
   type PageArgs,
 } from '@lib/core';
@@ -220,8 +221,7 @@ export class CirculationService {
 
     if (data.status !== undefined) {
       const nextStatus = COPY_STATUS_FROM_GRAPHQL[data.status];
-      const existing = await this.repository.findCopyById(id);
-      if (!existing) throw Errors.notFound('Copy', id);
+      const existing = requireFound(await this.repository.findCopyById(id), 'Copy', id);
 
       // `on_loan`, `available` and `reserved` are owned by the circulation
       // workflows: staff may only mark damage/loss/restoration by hand.
@@ -237,9 +237,11 @@ export class CirculationService {
       values.status = nextStatus;
     }
 
-    const copy = await withDatabaseErrors(() => this.repository.updateCopy(id, values));
-    if (!copy) throw Errors.notFound('Copy', id);
-    return copy;
+    return requireFound(
+      await withDatabaseErrors(() => this.repository.updateCopy(id, values)),
+      'Copy',
+      id,
+    );
   }
 
   async deleteCopy(id: string): Promise<boolean> {
@@ -276,8 +278,11 @@ export class CirculationService {
   async borrow(input: BorrowInput): Promise<LoanRow> {
     const data = parseInput(borrowSchema, input);
 
-    const copy = await this.repository.findCopyByBarcode(data.barcode);
-    if (!copy) throw Errors.notFound('Copy with barcode', data.barcode);
+    const copy = requireFound(
+      await this.repository.findCopyByBarcode(data.barcode),
+      'Copy with barcode',
+      data.barcode,
+    );
 
     const member = await this.members.requireActiveMember(data.memberId);
 
@@ -367,8 +372,7 @@ export class CirculationService {
   }
 
   async renewLoan(loanId: string): Promise<LoanRow> {
-    const loan = await this.repository.findLoanById(loanId);
-    if (!loan) throw Errors.notFound('Loan', loanId);
+    const loan = requireFound(await this.repository.findLoanById(loanId), 'Loan', loanId);
     if (loan.status === 'returned') throw Errors.conflict('This loan has already been returned');
 
     const now = new Date();
@@ -423,7 +427,7 @@ export class CirculationService {
       const copy = await this.repository.findCopyByBarcode(data.barcode ?? '');
       loan = copy ? await this.repository.findOpenLoanForCopy(copy.id) : null;
     }
-    if (!loan) throw Errors.notFound('Open loan');
+    loan = requireFound(loan, 'Open loan');
     if (loan.status === 'returned') throw Errors.conflict('This loan has already been returned');
 
     const now = new Date();
@@ -519,8 +523,7 @@ export class CirculationService {
   }
 
   async cancelHold(holdId: string): Promise<boolean> {
-    const hold = await this.repository.findHoldById(holdId);
-    if (!hold) throw Errors.notFound('Hold', holdId);
+    const hold = requireFound(await this.repository.findHoldById(holdId), 'Hold', holdId);
     if (hold.status !== 'pending' && hold.status !== 'ready') {
       throw Errors.conflict(`This hold is already ${hold.status}`);
     }
@@ -542,8 +545,7 @@ export class CirculationService {
   // ---------------------------------------------------------------------------
 
   async payFine(fineId: string): Promise<FineRow> {
-    const fine = await this.repository.findFineById(fineId);
-    if (!fine) throw Errors.notFound('Fine', fineId);
+    const fine = requireFound(await this.repository.findFineById(fineId), 'Fine', fineId);
     if (fine.status !== 'unpaid') throw Errors.conflict(`This fine is already ${fine.status}`);
 
     const updated = await this.repository.updateFine(fineId, {
@@ -555,8 +557,7 @@ export class CirculationService {
   }
 
   async waiveFine(fineId: string, notes?: string | null): Promise<FineRow> {
-    const fine = await this.repository.findFineById(fineId);
-    if (!fine) throw Errors.notFound('Fine', fineId);
+    const fine = requireFound(await this.repository.findFineById(fineId), 'Fine', fineId);
     if (fine.status !== 'unpaid') throw Errors.conflict(`This fine is already ${fine.status}`);
 
     const updated = await this.repository.updateFine(fineId, {

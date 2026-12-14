@@ -13,6 +13,7 @@ import {
   MINUTE_MS,
   paginate,
   parseInput,
+  requireFound,
   type AuthUser,
   type Logger,
   type PageArgs,
@@ -213,8 +214,11 @@ export class NotificationsService {
   }
 
   async markRead(actor: AuthUser, notificationId: string): Promise<NotificationRow> {
-    const notification = await this.repository.findById(notificationId);
-    if (!notification) throw Errors.notFound('Notification', notificationId);
+    const notification = requireFound(
+      await this.repository.findById(notificationId),
+      'Notification',
+      notificationId,
+    );
     if (!isSelfOrStaffOrService(actor, notification.recipientAccountId)) {
       throw Errors.forbidden();
     }

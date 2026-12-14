@@ -1,7 +1,7 @@
 /**
  * Publisher use-cases.
  */
-import { Errors, paginate, parseInput, type PageArgs } from '@lib/core';
+import { paginate, parseInput, requireFound, type PageArgs } from '@lib/core';
 import { z } from 'zod';
 import { withDatabaseErrors } from '../../lib/db-errors.js';
 import { defined } from '@lib/db';
@@ -51,8 +51,10 @@ export class PublisherService {
       country: data.country,
     });
 
-    const publisher = await withDatabaseErrors(() => this.repository.update(id, values));
-    if (!publisher) throw Errors.notFound('Publisher', id);
-    return publisher;
+    return requireFound(
+      await withDatabaseErrors(() => this.repository.update(id, values)),
+      'Publisher',
+      id,
+    );
   }
 }

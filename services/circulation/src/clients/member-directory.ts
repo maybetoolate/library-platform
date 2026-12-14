@@ -9,7 +9,7 @@
  * freshness rather than stopping circulation.
  */
 import type { Logger, ServiceClient } from '@lib/core';
-import { Errors, SECOND_MS } from '@lib/core';
+import { Errors, requireFound, SECOND_MS } from '@lib/core';
 import {
   defaultLimitsForTier,
   type DomainEventMap,
@@ -146,8 +146,7 @@ export class MemberDirectory {
 
   /** Requires an active membership and returns its entitlements. */
   async requireActiveMember(memberId: string): Promise<MemberSnapshotRow> {
-    const member = await this.get(memberId);
-    if (!member) throw Errors.notFound('Member', memberId);
+    const member = requireFound(await this.get(memberId), 'Member', memberId);
     if (member.status !== 'active') {
       throw Errors.forbidden(`Membership is ${member.status}`);
     }

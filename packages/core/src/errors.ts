@@ -126,3 +126,14 @@ export async function withMappedErrors<T>(
     throw translate(error);
   }
 }
+
+/**
+ * Returns a loaded value or throws `NOT_FOUND`.
+ *
+ * Use-cases call this where a missing row is an error, so the guard clause and
+ * its message stay identical across services.
+ */
+export function requireFound<T>(value: T | null | undefined, resource: string, id?: string): T {
+  if (value === null || value === undefined) throw Errors.notFound(resource, id);
+  return value;
+}

@@ -4,6 +4,7 @@
 import {
   Errors,
   requireAuth,
+  requireFound,
   requireRole,
   requireSelfOrStaff,
   requireSelfOrStaffOrService,
@@ -104,9 +105,7 @@ export const memberResolvers = {
     account: async (member: MemberRow, _args, context) => {
       // Every member profile is backed by an account row (FK), so a miss means
       // the data is corrupt rather than a valid null result.
-      const account = await context.loaders.accountById.load(member.id);
-      if (!account) throw Errors.notFound('Account', member.id);
-      return account;
+      return requireFound(await context.loaders.accountById.load(member.id), 'Account', member.id);
     },
     phone: (member: MemberRow, _args, context) => {
       assertNotService(context);
