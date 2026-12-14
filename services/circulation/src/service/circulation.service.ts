@@ -621,7 +621,7 @@ export class CirculationService {
     for (const loan of overdue) {
       const member = members.get(loan.memberId);
       if (!member) continue;
-      const daysOverdue = Math.ceil((now.getTime() - loan.dueAt.getTime()) / DAY_MS);
+      const daysOverdue = calculateLateDays(loan.dueAt, now);
       try {
         await this.events.loanOverdue(
           loan,

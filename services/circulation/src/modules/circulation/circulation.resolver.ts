@@ -6,7 +6,6 @@
  * resolved through per-request loaders to avoid N+1 queries.
  */
 import {
-  DAY_MS,
   Errors,
   isStaffOrService,
   requireAuth,
@@ -18,6 +17,7 @@ import {
 } from '@lib/core';
 import type { CirculationContext } from '../../context.js';
 import type { CopyRow, FineRow, HoldRow, LoanRow } from '../../db/schema.js';
+import { daysUntil, isOverdue } from '../../domain/rules.js';
 import type {
   GqlCopyFilterInput,
   GqlFineFilterInput,
@@ -294,11 +294,8 @@ export const circulationResolvers = {
   Loan: {
     status: (loan: LoanRow) => LOAN_STATUS_TO_GRAPHQL[loan.status],
     isOverdue: (loan: LoanRow) =>
-      loan.status === 'overdue' || (loan.status === 'active' && loan.dueAt.getTime() < Date.now()),
-    daysRemaining: (loan: LoanRow) => {
-      const ms = loan.dueAt.getTime() - Date.now();
-      return Math.ceil(ms / DAY_MS);
-    },
+      loan.status === 'overdue' || (loan.status === 'active' && isOverdue(loan.dueAt, new Date())),
+    daysRemaining: (loan: LoanRow) => daysUntil(loan.dueAt, new Date()),
     copy: async (loan: LoanRow, _args, context) =>
       requireFound(await context.loaders.copyById.load(loan.copyId), 'Copy', loan.copyId),
     book: (loan: LoanRow): BookReference => ({ __typename: 'Book', id: loan.bookId }),
