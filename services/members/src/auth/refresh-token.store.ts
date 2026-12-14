@@ -5,8 +5,9 @@
  * in Redis, so a Redis dump cannot be replayed. Rotation is mandatory: every
  * refresh consumes the old token and issues a new one.
  */
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import type Redis from 'ioredis';
+import { hashToken } from './token-hash.js';
 
 export class RefreshTokenStore {
   constructor(
@@ -15,7 +16,7 @@ export class RefreshTokenStore {
   ) {}
 
   private key(token: string): string {
-    return `auth:refresh:${createHash('sha256').update(token).digest('hex')}`;
+    return `auth:refresh:${hashToken(token)}`;
   }
 
   async issue(accountId: string): Promise<string> {
