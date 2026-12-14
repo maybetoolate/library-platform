@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createByIdLoader, createGroupedLoader } from './loaders.js';
+import { createByIdLoader, createGroupedLoader, createMapLoader } from './loaders.js';
 
 describe('createByIdLoader', () => {
   it('batches the keys and preserves their order', async () => {
@@ -38,5 +38,24 @@ describe('createGroupedLoader', () => {
     expect(load).toHaveBeenCalledTimes(1);
     expect(present).toEqual([{ id: 'a' }]);
     expect(missing).toEqual([]);
+  });
+});
+
+describe('createMapLoader', () => {
+  it('falls back for keys the map does not contain', async () => {
+    const load = vi.fn(async (ids: string[]) => {
+      const values = new Map<string, { count: number }>();
+      for (const id of ids) {
+        if (id !== 'missing') values.set(id, { count: 1 });
+      }
+      return values;
+    });
+    const loader = createMapLoader(load, () => ({ count: 0 }));
+
+    const [present, missing] = await Promise.all([loader.load('a'), loader.load('missing')]);
+
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(present).toEqual({ count: 1 });
+    expect(missing).toEqual({ count: 0 });
   });
 });

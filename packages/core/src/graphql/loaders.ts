@@ -26,3 +26,19 @@ export function createGroupedLoader<TRow>(
     return ids.map((id) => groups.get(id) ?? []);
   });
 }
+
+/**
+ * Batches a lookup that returns a map, creating a fallback for missing keys.
+ *
+ * Used for aggregate projections (copy counts, member entitlements) where the
+ * database legitimately has no row yet and callers expect zeroed values.
+ */
+export function createMapLoader<TValue>(
+  load: (ids: string[]) => Promise<Map<string, TValue>>,
+  fallback: () => TValue,
+): DataLoader<string, TValue> {
+  return new DataLoader(async (ids) => {
+    const values = await load([...ids]);
+    return ids.map((id) => values.get(id) ?? fallback());
+  });
+}

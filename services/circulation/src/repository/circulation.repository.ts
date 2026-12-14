@@ -96,6 +96,16 @@ export interface MemberStats {
   unpaidFineCents: number;
 }
 
+/** Zeroed stats for a book with no copies or holds yet. */
+export function emptyBookStats(): BookStats {
+  return { totalCopies: 0, availableCopies: 0, onLoanCopies: 0, activeHolds: 0 };
+}
+
+/** Zeroed stats for a member with no loans, holds or fines yet. */
+export function emptyMemberStats(): MemberStats {
+  return { activeLoans: 0, activeHolds: 0, unpaidFineCents: 0 };
+}
+
 export interface CreateLoanInput {
   values: NewLoanRow;
   /** Copy state the borrower is allowed to claim. */
@@ -244,7 +254,7 @@ export class CirculationRepository {
     if (bookIds.length === 0) return stats;
 
     for (const bookId of bookIds) {
-      stats.set(bookId, { totalCopies: 0, availableCopies: 0, onLoanCopies: 0, activeHolds: 0 });
+      stats.set(bookId, emptyBookStats());
     }
 
     const copyRows = await this.db
@@ -395,7 +405,7 @@ export class CirculationRepository {
     const stats = new Map<string, MemberStats>();
     if (memberIds.length === 0) return stats;
     for (const id of memberIds) {
-      stats.set(id, { activeLoans: 0, activeHolds: 0, unpaidFineCents: 0 });
+      stats.set(id, emptyMemberStats());
     }
 
     const loanRows = await this.db

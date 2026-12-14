@@ -31,14 +31,16 @@ import {
   COPY_CONDITION_FROM_GRAPHQL,
   COPY_STATUS_FROM_GRAPHQL,
 } from '../modules/circulation/circulation.enums.js';
-import type {
-  BookStats,
-  CirculationRepository,
-  ListCopiesFilter,
-  ListFinesFilter,
-  ListHoldsFilter,
-  ListLoansFilter,
-  MemberStats,
+import {
+  emptyBookStats,
+  emptyMemberStats,
+  type BookStats,
+  type CirculationRepository,
+  type ListCopiesFilter,
+  type ListFinesFilter,
+  type ListHoldsFilter,
+  type ListLoansFilter,
+  type MemberStats,
 } from '../repository/circulation.repository.js';
 import type { BookDirectory } from '../clients/book-directory.js';
 import type { MemberDirectory } from '../clients/member-directory.js';
@@ -179,14 +181,12 @@ export class CirculationService {
 
   async bookStats(bookId: string): Promise<BookStats> {
     const map = await this.repository.statsForBooks([bookId]);
-    return (
-      map.get(bookId) ?? { totalCopies: 0, availableCopies: 0, onLoanCopies: 0, activeHolds: 0 }
-    );
+    return map.get(bookId) ?? emptyBookStats();
   }
 
   async memberStats(memberId: string): Promise<MemberStats> {
     const map = await this.repository.statsForMembers([memberId]);
-    return map.get(memberId) ?? { activeLoans: 0, activeHolds: 0, unpaidFineCents: 0 };
+    return map.get(memberId) ?? emptyMemberStats();
   }
 
   /** True when the member may take another loan right now. */

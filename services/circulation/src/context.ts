@@ -4,19 +4,22 @@
  * Repositories and services are process-wide; loaders are always created per
  * request so their batch caches cannot leak between users.
  */
-import DataLoader from 'dataloader';
+import type DataLoader from 'dataloader';
 import {
   createByIdLoader,
   createGroupedLoader,
+  createMapLoader,
   createServiceContextFactory,
   type BaseContext,
   type Logger,
   type TokenConfig,
 } from '@lib/core';
-import type {
-  BookStats,
-  CirculationRepository,
-  MemberStats,
+import {
+  emptyBookStats,
+  emptyMemberStats,
+  type BookStats,
+  type CirculationRepository,
+  type MemberStats,
 } from './repository/circulation.repository.js';
 import type { CopyRow, LoanRow } from './db/schema.js';
 import type { CirculationService } from './service/circulation.service.js';
@@ -50,27 +53,11 @@ function createLoaders(repository: CirculationRepository): CirculationLoaders {
   const copiesByBookId = createGroupedLoader((bookIds) => repository.copiesByBookIds(bookIds));
   const loanById = createByIdLoader((ids) => repository.findLoansByIds(ids));
 
-  const bookStats = new DataLoader<string, BookStats>(async (bookIds) => {
-    const unique = [...new Set(bookIds)];
-    const stats = await repository.statsForBooks(unique);
-    return bookIds.map(
-      (bookId) =>
-        stats.get(bookId) ?? {
-          totalCopies: 0,
-          availableCopies: 0,
-          onLoanCopies: 0,
-          activeHolds: 0,
-        },
-    );
-  });
-
-  const memberStats = new DataLoader<string, MemberStats>(async (memberIds) => {
-    const unique = [...new Set(memberIds)];
-    const stats = await repository.statsForMembers(unique);
-    return memberIds.map(
-      (memberId) => stats.get(memberId) ?? { activeLoans: 0, activeHolds: 0, unpaidFineCents: 0 },
-    );
-  });
+  const bookStats = createMapLoader((bookIds) => repository.statsForBooks(bookIds), emptyBookStats);
+  const memberStats = createMapLoader(
+    (memberIds) => repository.statsForMembers(memberIds),
+    emptyMemberStats,
+  );
 
   return { copyById, copiesByBookId, loanById, bookStats, memberStats };
 }
