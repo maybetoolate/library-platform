@@ -6,9 +6,9 @@
  * hash of the normalized email (so the key does not store PII and cannot be
  * used to enumerate accounts). A successful login clears the counter.
  */
-import { createHash } from 'node:crypto';
 import type Redis from 'ioredis';
 import { AppError, ErrorCodes } from '@lib/core';
+import { hashSecret } from './secret-hash.js';
 
 export interface LoginThrottleOptions {
   /** Failures allowed inside the window before the account is locked. */
@@ -30,8 +30,7 @@ export class LoginThrottle implements LoginThrottleLike {
   ) {}
 
   private key(email: string): string {
-    const digest = createHash('sha256').update(email).digest('hex');
-    return `auth:login:fail:${digest}`;
+    return `auth:login:fail:${hashSecret(email)}`;
   }
 
   async assertAllowed(email: string): Promise<void> {

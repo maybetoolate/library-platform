@@ -7,7 +7,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import type Redis from 'ioredis';
-import { hashToken } from './token-hash.js';
+import { hashSecret } from './secret-hash.js';
 
 export class RefreshTokenStore {
   constructor(
@@ -16,7 +16,7 @@ export class RefreshTokenStore {
   ) {}
 
   private key(token: string): string {
-    return `auth:refresh:${hashToken(token)}`;
+    return `auth:refresh:${hashSecret(token)}`;
   }
 
   async issue(accountId: string): Promise<string> {

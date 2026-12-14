@@ -7,7 +7,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import type Redis from 'ioredis';
-import { hashToken } from './token-hash.js';
+import { hashSecret } from './secret-hash.js';
 
 export class VerificationTokenStore {
   constructor(
@@ -16,7 +16,7 @@ export class VerificationTokenStore {
   ) {}
 
   private key(token: string): string {
-    return `auth:verify:${hashToken(token)}`;
+    return `auth:verify:${hashSecret(token)}`;
   }
 
   /** Newest outstanding token hash for an account, used to revoke older links. */
@@ -30,7 +30,7 @@ export class VerificationTokenStore {
 
   async issue(accountId: string): Promise<string> {
     const token = randomBytes(32).toString('base64url');
-    const hash = hashToken(token);
+    const hash = hashSecret(token);
 
     // Only the newest link per account stays valid. Without this, an email
     // inbox keeps several working links alive for the whole TTL.
@@ -63,7 +63,7 @@ export class VerificationTokenStore {
 
   /** Returns the account id and revokes the token atomically. */
   async consume(token: string): Promise<string | null> {
-    const hash = hashToken(token);
+    const hash = hashSecret(token);
     const accountId = await this.redis.getdel(this.key(token));
     if (!accountId) return null;
     const current = await this.redis.get(this.accountKey(accountId));
