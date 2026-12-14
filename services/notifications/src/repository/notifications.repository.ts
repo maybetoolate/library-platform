@@ -1,14 +1,14 @@
 /**
  * Notification persistence.
  */
-import { and, count, eq, inArray, isNull, lt, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNull, lt, type SQL } from 'drizzle-orm';
 import { firstOrNull, type PageQuery } from '@lib/core';
 import {
   insertReturning,
   listByIds,
+  countRows,
   findFirstBy,
   listKeysetPage,
-  numericValue,
   requireRow,
   updateById,
 } from '@lib/db';
@@ -128,13 +128,11 @@ export class NotificationsRepository {
   }
 
   async countUnread(recipientAccountId: string): Promise<number> {
-    const result = await this.db
-      .select({ value: count() })
-      .from(notifications)
-      .where(
-        and(eq(notifications.recipientAccountId, recipientAccountId), isNull(notifications.readAt)),
-      );
-    return numericValue(result[0]);
+    return countRows(
+      this.db,
+      notifications,
+      and(eq(notifications.recipientAccountId, recipientAccountId), isNull(notifications.readAt)),
+    );
   }
 
   /** Retention cleanup for delivered notifications. */

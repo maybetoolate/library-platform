@@ -7,7 +7,6 @@
  */
 import {
   and,
-  count,
   desc,
   eq,
   lt,
@@ -19,7 +18,7 @@ import {
 import type { PgTable } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { KeysetBoundary, PageQuery, PageResult } from '@lib/core';
-import { numericValue } from './aggregates.js';
+import { countRows } from './aggregates.js';
 
 export type { KeysetBoundary, PageQuery, PageResult } from '@lib/core';
 
@@ -62,10 +61,7 @@ export async function listKeysetPage<
   page: PageQuery,
   where?: SQL,
 ): Promise<PageResult<InferSelectModel<TTable>>> {
-  const totalRow = await db
-    .select({ value: count() })
-    .from(table as PgTable)
-    .where(where);
+  const totalCount = await countRows(db, table, where);
   const keyset = keysetPredicate(table.createdAt, table.id, page.boundary);
 
   const rows = await db
@@ -77,6 +73,6 @@ export async function listKeysetPage<
 
   return {
     rows: rows as InferSelectModel<TTable>[],
-    totalCount: numericValue(totalRow[0]),
+    totalCount,
   };
 }

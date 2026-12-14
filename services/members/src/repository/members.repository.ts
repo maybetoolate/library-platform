@@ -7,6 +7,7 @@ import { firstOrNull, type PageQuery } from '@lib/core';
 import {
   insertReturning,
   listByIds,
+  countRows,
   findFirstBy,
   keysetOrder,
   keysetPredicate,
@@ -174,11 +175,7 @@ export class MembersRepository {
   }
 
   async countAdmins(): Promise<number> {
-    const result = await this.db
-      .select({ value: count() })
-      .from(accounts)
-      .where(eq(accounts.role, 'admin'));
-    return numericValue(result[0]);
+    return countRows(this.db, accounts, eq(accounts.role, 'admin'));
   }
 
   async listMembers(params: ListMembersParams): Promise<{ rows: MemberRow[]; totalCount: number }> {

@@ -25,6 +25,7 @@ import {
 import { groupBy, firstOrNull, type PageQuery } from '@lib/core';
 import {
   listByIds,
+  countRows,
   findFirstBy,
   insertReturning,
   listKeysetPage,
@@ -241,11 +242,11 @@ export class CirculationRepository {
   }
 
   async countAvailableCopies(bookId: string): Promise<number> {
-    const result = await this.db
-      .select({ value: count() })
-      .from(copies)
-      .where(and(eq(copies.bookId, bookId), eq(copies.status, 'available')));
-    return numericValue(result[0]);
+    return countRows(
+      this.db,
+      copies,
+      and(eq(copies.bookId, bookId), eq(copies.status, 'available')),
+    );
   }
 
   /** Batched copy counts used by the federated `Book` extension. */
@@ -391,11 +392,11 @@ export class CirculationRepository {
   }
 
   async countOpenLoans(memberId: string): Promise<number> {
-    const result = await this.db
-      .select({ value: count() })
-      .from(loans)
-      .where(and(eq(loans.memberId, memberId), inArray(loans.status, ['active', 'overdue'])));
-    return numericValue(result[0]);
+    return countRows(
+      this.db,
+      loans,
+      and(eq(loans.memberId, memberId), inArray(loans.status, ['active', 'overdue'])),
+    );
   }
 
   /** Batched loan/hold/fine summary used by the federated `Member` extension. */
@@ -498,16 +499,15 @@ export class CirculationRepository {
     return this.db.transaction(async (tx) => {
       await this.lockMember(tx, input.values.memberId);
 
-      const [openLoanRow] = await tx
-        .select({ value: count() })
-        .from(loans)
-        .where(
-          and(
-            eq(loans.memberId, input.values.memberId),
-            inArray(loans.status, ['active', 'overdue']),
-          ),
-        );
-      if (numericValue(openLoanRow) >= input.maxActiveLoans) {
+      const openLoans = await countRows(
+        tx,
+        loans,
+        and(
+          eq(loans.memberId, input.values.memberId),
+          inArray(loans.status, ['active', 'overdue']),
+        ),
+      );
+      if (openLoans >= input.maxActiveLoans) {
         return { outcome: 'limit_reached' } as const;
       }
 
@@ -698,24 +698,23 @@ export class CirculationRepository {
   }
 
   async countOpenHolds(memberId: string): Promise<number> {
-    const result = await this.db
-      .select({ value: count() })
-      .from(holds)
-      .where(and(eq(holds.memberId, memberId), inArray(holds.status, ['pending', 'ready'])));
-    return numericValue(result[0]);
+    return countRows(
+      this.db,
+      holds,
+      and(eq(holds.memberId, memberId), inArray(holds.status, ['pending', 'ready'])),
+    );
   }
 
   async createHold(values: NewHoldRow, maxOpenHolds: number): Promise<CreateHoldOutcome> {
     return this.db.transaction(async (tx) => {
       await this.lockMember(tx, values.memberId);
 
-      const [openHoldRow] = await tx
-        .select({ value: count() })
-        .from(holds)
-        .where(
-          and(eq(holds.memberId, values.memberId), inArray(holds.status, ['pending', 'ready'])),
-        );
-      if (numericValue(openHoldRow) >= maxOpenHolds) {
+      const openHolds = await countRows(
+        tx,
+        holds,
+        and(eq(holds.memberId, values.memberId), inArray(holds.status, ['pending', 'ready'])),
+      );
+      if (openHolds >= maxOpenHolds) {
         return { outcome: 'limit_reached' } as const;
       }
 
@@ -739,19 +738,17 @@ export class CirculationRepository {
   }
 
   async countPendingHoldsAhead(bookId: string, placedAt: Date, holdId: string): Promise<number> {
-    const result = await this.db
-      .select({ value: count() })
-      .from(holds)
-      .where(
-        and(
-          eq(holds.bookId, bookId),
-          eq(holds.status, 'pending'),
-          // Tuple comparison keeps positions stable for holds placed in the
-          // same millisecond.
-          or(lt(holds.placedAt, placedAt), and(eq(holds.placedAt, placedAt), lt(holds.id, holdId))),
-        ),
-      );
-    return numericValue(result[0]);
+    return countRows(
+      this.db,
+      holds,
+      and(
+        eq(holds.bookId, bookId),
+        eq(holds.status, 'pending'),
+        // Tuple comparison keeps positions stable for holds placed in the
+        // same millisecond.
+        or(lt(holds.placedAt, placedAt), and(eq(holds.placedAt, placedAt), lt(holds.id, holdId))),
+      ),
+    );
   }
 
   async updateHold(id: string, values: Partial<NewHoldRow>): Promise<HoldRow | null> {
