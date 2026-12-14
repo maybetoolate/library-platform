@@ -16,7 +16,8 @@ import {
 import { z } from 'zod';
 import { addressInputSchema } from '../domain/address.js';
 import { ACCOUNT_ROLE_TO_JWT } from '../domain/roles.js';
-import type { AccountRow, MemberRow, MembershipTier } from '../db/schema.js';
+import { withDatabaseErrors } from '../lib/db-errors.js';
+import type { AccountRow, MembershipTier } from '../db/schema.js';
 import type { MembersRepository } from '../repository/members.repository.js';
 import type { MembersEventPublisher } from '../events.js';
 import type { RefreshTokenStore } from './refresh-token.store.js';
@@ -79,23 +80,16 @@ export class AuthService {
     // limits for free.
     const tier: MembershipTier = 'basic';
 
-    let created: { account: AccountRow; member: MemberRow };
-    try {
-      created = await this.deps.repository.createMemberAccount({
+    const created = await withDatabaseErrors(() =>
+      this.deps.repository.createMemberAccount({
         email: normalizeEmail(data.email),
         passwordHash,
         displayName: data.displayName,
         tier,
         phone: data.phone ?? null,
         address: data.address,
-      });
-    } catch (error) {
-      const pgError = error as { code?: string; constraint?: string };
-      if (pgError.code === '23505' && pgError.constraint === 'accounts_email_unique') {
-        throw Errors.conflict('An account with this email already exists');
-      }
-      throw error;
-    }
+      }),
+    );
 
     this.deps.repository.touchLastLogin(created.account.id).catch(() => undefined);
     await this.deps.events.memberRegistered(created.account, created.member);
