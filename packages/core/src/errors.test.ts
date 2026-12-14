@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { Errors, requireFound, withMappedErrors } from './errors.js';
+import { CLIENT_SAFE_ERROR_CODES, Errors, requireFound, withMappedErrors } from './errors.js';
+
+describe('CLIENT_SAFE_ERROR_CODES', () => {
+  it('lists the caller-facing domain codes', () => {
+    expect(CLIENT_SAFE_ERROR_CODES).toEqual([
+      'UNAUTHENTICATED',
+      'FORBIDDEN',
+      'BAD_USER_INPUT',
+      'NOT_FOUND',
+      'CONFLICT',
+      'RATE_LIMITED',
+    ]);
+  });
+
+  it('does not expose dependency failures', () => {
+    expect(CLIENT_SAFE_ERROR_CODES).not.toContain('DEPENDENCY_UNAVAILABLE');
+  });
+});
 
 describe('requireFound', () => {
   it('returns the loaded value', () => {

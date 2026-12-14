@@ -3,7 +3,7 @@
  */
 import { GraphQLError, type GraphQLFormattedError } from 'graphql';
 import type { ApolloServerPlugin } from '@apollo/server';
-import { AppError, ErrorCodes } from '../errors.js';
+import { AppError, CLIENT_SAFE_ERROR_CODES, ErrorCodes } from '../errors.js';
 import type { Logger } from '../logger.js';
 
 interface LoggingContext {
@@ -44,12 +44,7 @@ export function operationLoggingPlugin<C extends LoggingContext>(): ApolloServer
  * resolvers or libraries that accidentally embed internal detail.
  */
 const PASS_THROUGH_CODES = new Set<string>([
-  ErrorCodes.UNAUTHENTICATED,
-  ErrorCodes.FORBIDDEN,
-  ErrorCodes.BAD_USER_INPUT,
-  ErrorCodes.NOT_FOUND,
-  ErrorCodes.CONFLICT,
-  ErrorCodes.RATE_LIMITED,
+  ...CLIENT_SAFE_ERROR_CODES,
   ErrorCodes.DEPENDENCY_UNAVAILABLE,
   'GRAPHQL_VALIDATION_FAILED',
   'GRAPHQL_PARSE_FAILED',

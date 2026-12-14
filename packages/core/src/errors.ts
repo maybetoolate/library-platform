@@ -20,6 +20,24 @@ export const ErrorCodes = {
 
 export type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes] | (string & {});
 
+/**
+ * Domain codes whose messages may be returned to clients unchanged.
+ *
+ * Each one describes the caller's own request — authentication, validation, a
+ * missing resource, a conflict or throttling — so relaying it cannot leak
+ * internal detail. `DEPENDENCY_UNAVAILABLE` is deliberately excluded: it names
+ * an internal system, so only the transport that observed the dependency
+ * failure decides whether to forward it.
+ */
+export const CLIENT_SAFE_ERROR_CODES = [
+  ErrorCodes.UNAUTHENTICATED,
+  ErrorCodes.FORBIDDEN,
+  ErrorCodes.BAD_USER_INPUT,
+  ErrorCodes.NOT_FOUND,
+  ErrorCodes.CONFLICT,
+  ErrorCodes.RATE_LIMITED,
+] as const;
+
 export interface AppErrorOptions {
   /** Optional structured details exposed to clients. Never put secrets here. */
   details?: Record<string, unknown>;
