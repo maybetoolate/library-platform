@@ -8,14 +8,9 @@
 import { randomUUID } from 'node:crypto';
 import { Errors } from '@lib/core';
 
-export type FilePurpose = 'book_cover' | 'ebook' | 'avatar' | 'attachment';
+export const FILE_PURPOSES = ['book_cover', 'ebook', 'avatar', 'attachment'] as const;
 
-export const FILE_PURPOSES: readonly FilePurpose[] = [
-  'book_cover',
-  'ebook',
-  'avatar',
-  'attachment',
-];
+export type FilePurpose = (typeof FILE_PURPOSES)[number];
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'] as const;
 

@@ -52,7 +52,10 @@ export const fileResolvers = {
   Mutation: {
     requestUpload: (_parent, args, context) => {
       const user = requireVerified(context);
-      return context.services.files.requestUpload(user.accountId, args.input);
+      return context.services.files.requestUpload(user.accountId, {
+        ...args.input,
+        purpose: PURPOSE_FROM_GRAPHQL[args.input.purpose],
+      });
     },
 
     completeUpload: (_parent, args, context) => {

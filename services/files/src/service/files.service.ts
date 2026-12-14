@@ -19,6 +19,7 @@ import type { ObjectStorage } from '@lib/storage';
 import { z } from 'zod';
 import {
   buildObjectKey,
+  FILE_PURPOSES,
   isAllowedContentType,
   isContentConsistent,
   maxBytesForPurpose,
@@ -40,20 +41,13 @@ export interface MalwareScannerLike {
 }
 
 const requestUploadSchema = z.object({
-  purpose: z.enum(['BOOK_COVER', 'EBOOK', 'AVATAR', 'ATTACHMENT']),
+  purpose: z.enum(FILE_PURPOSES),
   fileName: z.string().trim().min(1).max(255),
   contentType: z.string().trim().min(1).max(255),
   sizeBytes: z.number().int().positive(),
 });
 
 export type RequestUploadInput = z.infer<typeof requestUploadSchema>;
-
-const PURPOSE_MAP: Record<RequestUploadInput['purpose'], FilePurpose> = {
-  BOOK_COVER: 'book_cover',
-  EBOOK: 'ebook',
-  AVATAR: 'avatar',
-  ATTACHMENT: 'attachment',
-};
 
 export interface UploadTicket {
   file: FileAssetRow;
@@ -119,7 +113,7 @@ export class FilesService {
   /** Creates a pending file row and returns a presigned PUT URL. */
   async requestUpload(ownerAccountId: string, input: RequestUploadInput): Promise<UploadTicket> {
     const data = parseInput(requestUploadSchema, input);
-    const purpose = PURPOSE_MAP[data.purpose];
+    const { purpose } = data;
     const validated = validateUpload(
       {
         purpose,
