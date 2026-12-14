@@ -18,16 +18,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-
-const uuidPrimaryKey = () => uuid('id').primaryKey().defaultRandom();
-
-const timestamps = {
-  createdAt: timestamp('created_at', { withTimezone: true, precision: 3 }).defaultNow().notNull(),
-  updatedAt: timestamp('updated_at', { withTimezone: true, precision: 3 })
-    .defaultNow()
-    .notNull()
-    .$onUpdate(() => new Date()),
-};
+import { timestamps, uuidPrimaryKey } from '@lib/db/columns';
 
 export const notificationChannelEnum = pgEnum('notification_channel', ['email', 'in_app']);
 export const notificationStatusEnum = pgEnum('notification_status', [
