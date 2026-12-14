@@ -6,12 +6,12 @@
  * Consumers (notifications) treat events as at-least-once notifications.
  */
 import type { Logger } from '@lib/core';
-import { BestEffortPublisher, type EventBus } from '@lib/messaging';
+import { BestEffortPublisher, type EventBus, type MemberContact } from '@lib/messaging';
 import type { CopyRow, FineRow, HoldRow, LoanRow, MemberSnapshotRow } from '../db/schema.js';
 
 /** Contact details every member-facing event carries. */
-function memberContact(member: MemberSnapshotRow): { memberEmail: string; memberName: string } {
-  return { memberEmail: member.email, memberName: member.displayName };
+function memberContact(memberId: string, member: MemberSnapshotRow): MemberContact {
+  return { memberId, memberEmail: member.email, memberName: member.displayName };
 }
 
 export class CirculationEventPublisher extends BestEffortPublisher {
@@ -27,8 +27,7 @@ export class CirculationEventPublisher extends BestEffortPublisher {
   ): Promise<void> {
     await this.publish('loan.created', {
       loanId: loan.id,
-      memberId: loan.memberId,
-      ...memberContact(member),
+      ...memberContact(loan.memberId, member),
       bookId: loan.bookId,
       bookTitle,
       copyBarcode: copy.barcode,
@@ -56,8 +55,7 @@ export class CirculationEventPublisher extends BestEffortPublisher {
   ): Promise<void> {
     await this.publish('loan.returned', {
       loanId: loan.id,
-      memberId: loan.memberId,
-      ...memberContact(member),
+      ...memberContact(loan.memberId, member),
       bookTitle,
       returnedAt: (loan.returnedAt ?? new Date()).toISOString(),
       lateDays,
@@ -73,8 +71,7 @@ export class CirculationEventPublisher extends BestEffortPublisher {
   ): Promise<void> {
     await this.publish('loan.due_soon', {
       loanId: loan.id,
-      memberId: loan.memberId,
-      ...memberContact(member),
+      ...memberContact(loan.memberId, member),
       bookTitle,
       dueAt: loan.dueAt.toISOString(),
       daysRemaining,
@@ -89,8 +86,7 @@ export class CirculationEventPublisher extends BestEffortPublisher {
   ): Promise<void> {
     await this.publish('loan.overdue', {
       loanId: loan.id,
-      memberId: loan.memberId,
-      ...memberContact(member),
+      ...memberContact(loan.memberId, member),
       bookTitle,
       dueAt: loan.dueAt.toISOString(),
       daysOverdue,
@@ -100,8 +96,7 @@ export class CirculationEventPublisher extends BestEffortPublisher {
   async holdReady(hold: HoldRow, member: MemberSnapshotRow, bookTitle: string): Promise<void> {
     await this.publish('hold.ready', {
       holdId: hold.id,
-      memberId: hold.memberId,
-      ...memberContact(member),
+      ...memberContact(hold.memberId, member),
       bookTitle,
       expiresAt: (hold.expiresAt ?? new Date()).toISOString(),
     });
@@ -110,8 +105,7 @@ export class CirculationEventPublisher extends BestEffortPublisher {
   async holdExpired(hold: HoldRow, member: MemberSnapshotRow, bookTitle: string): Promise<void> {
     await this.publish('hold.expired', {
       holdId: hold.id,
-      memberId: hold.memberId,
-      ...memberContact(member),
+      ...memberContact(hold.memberId, member),
       bookTitle,
     });
   }
@@ -119,8 +113,7 @@ export class CirculationEventPublisher extends BestEffortPublisher {
   async fineCreated(fine: FineRow, member: MemberSnapshotRow): Promise<void> {
     await this.publish('fine.created', {
       fineId: fine.id,
-      memberId: fine.memberId,
-      ...memberContact(member),
+      ...memberContact(fine.memberId, member),
       amountCents: fine.amountCents,
       reason: fine.reason,
     });

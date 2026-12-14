@@ -13,6 +13,13 @@ import type { Logger } from '@lib/core';
 export type MembershipStatus = 'active' | 'suspended' | 'closed';
 export type MembershipTier = 'basic' | 'student' | 'premium';
 
+/** Delivery details carried by every member-facing circulation event. */
+export interface MemberContact {
+  memberId: string;
+  memberEmail: string;
+  memberName: string;
+}
+
 export interface DomainEventMap {
   'member.registered': {
     memberId: string;
@@ -45,11 +52,8 @@ export interface DomainEventMap {
   'member.erased': {
     memberId: string;
   };
-  'loan.created': {
+  'loan.created': MemberContact & {
     loanId: string;
-    memberId: string;
-    memberEmail: string;
-    memberName: string;
     bookId: string;
     bookTitle: string;
     copyBarcode: string;
@@ -63,54 +67,36 @@ export interface DomainEventMap {
     dueAt: string;
     renewedCount: number;
   };
-  'loan.returned': {
+  'loan.returned': MemberContact & {
     loanId: string;
-    memberId: string;
-    memberEmail: string;
-    memberName: string;
     bookTitle: string;
     returnedAt: string;
     lateDays: number;
     fineCents: number;
   };
-  'loan.due_soon': {
+  'loan.due_soon': MemberContact & {
     loanId: string;
-    memberId: string;
-    memberEmail: string;
-    memberName: string;
     bookTitle: string;
     dueAt: string;
     daysRemaining: number;
   };
-  'loan.overdue': {
+  'loan.overdue': MemberContact & {
     loanId: string;
-    memberId: string;
-    memberEmail: string;
-    memberName: string;
     bookTitle: string;
     dueAt: string;
     daysOverdue: number;
   };
-  'hold.ready': {
+  'hold.ready': MemberContact & {
     holdId: string;
-    memberId: string;
-    memberEmail: string;
-    memberName: string;
     bookTitle: string;
     expiresAt: string;
   };
-  'hold.expired': {
+  'hold.expired': MemberContact & {
     holdId: string;
-    memberId: string;
-    memberEmail: string;
-    memberName: string;
     bookTitle: string;
   };
-  'fine.created': {
+  'fine.created': MemberContact & {
     fineId: string;
-    memberId: string;
-    memberEmail: string;
-    memberName: string;
     amountCents: number;
     reason: string;
   };
