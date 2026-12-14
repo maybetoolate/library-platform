@@ -7,7 +7,7 @@
  */
 import {
   Errors,
-  isStaffOrService,
+  isSelfOrStaffOrService,
   paginate,
   parseInput,
   SECOND_MS,
@@ -353,13 +353,10 @@ export class FilesService {
 
   private canRead(actor: AuthUser | null, file: FileAssetRow): boolean {
     if (file.purpose === 'book_cover' || file.purpose === 'avatar') return true;
-    if (!actor) return false;
-    return actor.accountId === file.ownerAccountId || isStaffOrService(actor);
+    return actor !== null && isSelfOrStaffOrService(actor, file.ownerAccountId);
   }
 
   private assertOwnerOrStaff(actor: AuthUser, ownerAccountId: string): void {
-    if (actor.accountId === ownerAccountId) return;
-    if (isStaffOrService(actor)) return;
-    throw Errors.forbidden();
+    if (!isSelfOrStaffOrService(actor, ownerAccountId)) throw Errors.forbidden();
   }
 }

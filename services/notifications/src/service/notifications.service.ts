@@ -9,7 +9,7 @@
 import {
   DAY_MS,
   Errors,
-  isStaffOrService,
+  isSelfOrStaffOrService,
   MINUTE_MS,
   paginate,
   parseInput,
@@ -222,7 +222,7 @@ export class NotificationsService {
   async markRead(actor: AuthUser, notificationId: string): Promise<NotificationRow> {
     const notification = await this.repository.findById(notificationId);
     if (!notification) throw Errors.notFound('Notification', notificationId);
-    if (notification.recipientAccountId !== actor.accountId && !isStaffOrService(actor)) {
+    if (!isSelfOrStaffOrService(actor, notification.recipientAccountId)) {
       throw Errors.forbidden();
     }
 

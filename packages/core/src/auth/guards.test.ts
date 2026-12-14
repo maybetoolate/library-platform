@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isStaff,
   isStaffOrService,
+  isSelfOrStaffOrService,
   requireAuth,
   requireRole,
   requireSelfOrRole,
@@ -83,6 +84,13 @@ describe('auth guards', () => {
     expect(isStaffOrService(librarian)).toBe(true);
     expect(isStaffOrService(service)).toBe(true);
     expect(isStaffOrService(member)).toBe(false);
+  });
+
+  it('recognizes the owner of account-scoped data', () => {
+    expect(isSelfOrStaffOrService(member, 'member-1')).toBe(true);
+    expect(isSelfOrStaffOrService(librarian, 'member-1')).toBe(true);
+    expect(isSelfOrStaffOrService(service, 'member-1')).toBe(true);
+    expect(isSelfOrStaffOrService(member, 'member-2')).toBe(false);
   });
 
   it('exposes the role groups used by resolvers', () => {

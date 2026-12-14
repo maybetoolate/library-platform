@@ -71,6 +71,15 @@ export function isStaffOrService(user: AuthUser): boolean {
   return isStaff(user) || user.role === 'SERVICE';
 }
 
+/**
+ * True when the principal owns the account, or is staff or a service caller.
+ *
+ * This is the read/write rule for account-scoped data exposed across subgraphs.
+ */
+export function isSelfOrStaffOrService(user: AuthUser, accountId: string): boolean {
+  return user.accountId === accountId || isStaffOrService(user);
+}
+
 /** Requires a staff principal (librarian or admin). */
 export function requireStaff(context: AuthContextLike): AuthUser {
   return requireRole(context, ...STAFF_ROLES);
@@ -99,5 +108,7 @@ export function requireSelfOrStaff(context: AuthContextLike, accountId: string):
  * loans, holds, fines and notifications.
  */
 export function requireSelfOrStaffOrService(context: AuthContextLike, accountId: string): AuthUser {
-  return requireSelfOrRole(context, accountId, ...STAFF_OR_SERVICE_ROLES);
+  const user = requireAuth(context);
+  if (!isSelfOrStaffOrService(user, accountId)) throw Errors.forbidden();
+  return user;
 }
