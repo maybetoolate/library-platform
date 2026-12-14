@@ -3,14 +3,14 @@
  */
 import { randomBytes } from 'node:crypto';
 import { and, count, eq, ilike, or, type SQL } from 'drizzle-orm';
-import { firstOrNull, type PageQuery } from '@lib/core';
+import type { PageQuery } from '@lib/core';
 import {
-  insertReturning,
-  listByIds,
   countRows,
   findFirstBy,
+  insertReturning,
   keysetOrder,
   keysetPredicate,
+  listByIds,
   numericValue,
   updateById,
 } from '@lib/db';
@@ -144,20 +144,14 @@ export class MembersRepository {
    */
   async anonymizeAccount(id: string): Promise<AccountRow | null> {
     return this.db.transaction(async (tx) => {
-      const account = await firstOrNull(
-        tx
-          .update(accounts)
-          .set({
-            email: `deleted+${id}@anonymized.invalid`,
-            displayName: 'Deleted member',
-            passwordHash: `erased$${randomBytes(32).toString('hex')}`,
-            status: 'closed',
-            emailVerified: false,
-            lastLoginAt: null,
-          })
-          .where(eq(accounts.id, id))
-          .returning(),
-      );
+      const account = await updateById(tx, accounts, id, {
+        email: `deleted+${id}@anonymized.invalid`,
+        displayName: 'Deleted member',
+        passwordHash: `erased$${randomBytes(32).toString('hex')}`,
+        status: 'closed',
+        emailVerified: false,
+        lastLoginAt: null,
+      });
 
       if (!account) return null;
 
