@@ -89,3 +89,60 @@ export async function scheduleRepeatableJob(
     removeOnComplete: { age: 3_600, count: 100 },
   });
 }
+
+/** A repeatable task registered when a worker starts. */
+export interface RepeatableTask {
+  name: string;
+  everyMs: number;
+  data?: Record<string, unknown>;
+}
+
+export interface StartQueueWorkerOptions<T> {
+  /** Queue name; ignored when `queue` is supplied. */
+  name: string;
+  connection: RedisOptions;
+  processor: Processor<T>;
+  logger: Logger;
+  concurrency?: number;
+  repeatables?: ReadonlyArray<RepeatableTask>;
+  /**
+   * Reuse an existing queue, for example one the service also enqueues to.
+   * The queue is then owned by the caller and left open on shutdown.
+   */
+  queue?: Queue<T>;
+}
+
+export interface RunningQueueWorker {
+  close: () => Promise<void>;
+}
+
+/**
+ * Starts a worker and registers its repeatable tasks.
+ *
+ * Owns the queue it creates; a supplied `queue` stays open so the caller can
+ * keep enqueuing during shutdown.
+ */
+export async function startQueueWorker<T = unknown>(
+  options: StartQueueWorkerOptions<T>,
+): Promise<RunningQueueWorker> {
+  const queue = options.queue ?? createQueue<T>(options.name, options.connection);
+  const ownsQueue = options.queue === undefined;
+  const worker = createWorker({
+    name: queue.name,
+    connection: options.connection,
+    logger: options.logger,
+    concurrency: options.concurrency,
+    processor: options.processor,
+  });
+
+  for (const repeatable of options.repeatables ?? []) {
+    await scheduleRepeatableJob(queue, repeatable);
+  }
+
+  return {
+    close: async () => {
+      await worker.close();
+      if (ownsQueue) await queue.close();
+    },
+  };
+}

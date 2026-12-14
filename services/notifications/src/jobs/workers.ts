@@ -3,7 +3,7 @@
  */
 import type { Logger } from '@lib/core';
 import { MINUTE_MS } from '@lib/core';
-import { createWorker, redisOptionsFromUrl, scheduleRepeatableJob } from '@lib/messaging';
+import { redisOptionsFromUrl, startQueueWorker } from '@lib/messaging';
 import type { DeliveryQueue } from './queue.js';
 import type { NotificationsService } from '../service/notifications.service.js';
 
@@ -22,10 +22,10 @@ export async function startNotificationWorkers(options: {
   logger: Logger;
   cleanupIntervalMs: number;
 }): Promise<NotificationWorkers> {
-  const connection = redisOptionsFromUrl(options.redisUrl);
-  const worker = createWorker({
+  return startQueueWorker({
     name: options.queue.name,
-    connection,
+    queue: options.queue,
+    connection: redisOptionsFromUrl(options.redisUrl),
     logger: options.logger,
     concurrency: 10,
     processor: async (job) => {
@@ -54,21 +54,9 @@ export async function startNotificationWorkers(options: {
           options.logger.warn({ task: job.name }, 'unknown notification task');
       }
     },
+    repeatables: [
+      { name: TASK_CLEANUP, everyMs: options.cleanupIntervalMs },
+      { name: TASK_SWEEP, everyMs: 10 * MINUTE_MS },
+    ],
   });
-
-  await scheduleRepeatableJob(options.queue, {
-    name: TASK_CLEANUP,
-    everyMs: options.cleanupIntervalMs,
-  });
-
-  await scheduleRepeatableJob(options.queue, {
-    name: TASK_SWEEP,
-    everyMs: 10 * MINUTE_MS,
-  });
-
-  return {
-    close: async () => {
-      await worker.close();
-    },
-  };
 }
