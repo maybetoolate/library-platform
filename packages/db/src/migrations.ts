@@ -9,6 +9,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import { createLogger } from '@lib/core';
+import type { DatabaseHandle } from './client.js';
 
 /**
  * Resolves a service's `drizzle/` directory from an `import.meta.url`.
@@ -58,4 +60,31 @@ export async function runMigrationsIfEnabled<TSchema extends Record<string, unkn
   options.logger.info({ migrationsFolder: options.migrationsFolder }, 'applying migrations');
   await runMigrations(options.db, options.migrationsFolder);
   options.logger.info('migrations applied');
+}
+
+export interface MigrationsCommandOptions<TSchema extends Record<string, unknown>> {
+  /** Service name, used for the logger name and the completion message. */
+  service: string;
+  /** `import.meta.url` of the command, used to locate the `drizzle/` folder. */
+  importMetaUrl: string;
+  logLevel: string;
+  database: DatabaseHandle<TSchema>;
+}
+
+/**
+ * Body of the standalone `db:migrate` command.
+ *
+ * Each service ships the same script; only the name and the database handle
+ * differ, so the lifecycle (resolve, migrate, close) lives here.
+ */
+export async function runMigrationsCommand<TSchema extends Record<string, unknown>>(
+  options: MigrationsCommandOptions<TSchema>,
+): Promise<void> {
+  const logger = createLogger({ name: `${options.service}:migrate`, level: options.logLevel });
+  try {
+    await runMigrations(options.database.db, resolveMigrationsFolder(options.importMetaUrl));
+    logger.info(`${options.service} migrations applied`);
+  } finally {
+    await options.database.close();
+  }
 }
