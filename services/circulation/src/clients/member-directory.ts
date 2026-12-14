@@ -10,8 +10,12 @@
  */
 import type { Logger, ServiceClient } from '@lib/core';
 import { Errors, SECOND_MS } from '@lib/core';
-import type { MembershipStatus, MembershipTier } from '@lib/messaging';
-import { defaultLimitsForTier } from '@lib/messaging';
+import {
+  defaultLimitsForTier,
+  type DomainEventMap,
+  type MembershipStatus,
+  type MembershipTier,
+} from '@lib/messaging';
 import type { CirculationRepository } from '../repository/circulation.repository.js';
 import type { MemberSnapshotRow, NewMemberSnapshotRow } from '../db/schema.js';
 
@@ -167,13 +171,7 @@ export class MemberDirectory {
   }
 
   /** Applies a `member.registered` event. */
-  async onRegistered(payload: {
-    memberId: string;
-    email: string;
-    displayName: string;
-    membershipNumber: string;
-    tier: MembershipTier;
-  }): Promise<void> {
+  async onRegistered(payload: DomainEventMap['member.registered']): Promise<void> {
     const limits = defaultLimitsForTier(payload.tier);
     await this.options.repository.upsertMemberSnapshot({
       memberId: payload.memberId,
@@ -188,14 +186,7 @@ export class MemberDirectory {
   }
 
   /** Applies a `member.updated` event without clobbering the status. */
-  async onUpdated(payload: {
-    memberId: string;
-    email: string;
-    displayName: string;
-    tier: MembershipTier;
-    maxActiveLoans: number;
-    maxHolds: number;
-  }): Promise<void> {
+  async onUpdated(payload: DomainEventMap['member.updated']): Promise<void> {
     const existing = await this.options.repository.findMemberSnapshot(payload.memberId);
     await this.options.repository.upsertMemberSnapshot({
       memberId: payload.memberId,
