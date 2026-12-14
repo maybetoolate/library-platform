@@ -3,9 +3,8 @@
  */
 import {
   requireAuth,
-  requireSelfOrRole,
+  requireSelfOrStaffOrService as assertSelfOrStaff,
   requireStaffOrService,
-  STAFF_OR_SERVICE_ROLES,
 } from '@lib/core';
 import type { NotificationsContext } from '../../context.js';
 import type { NotificationRow } from '../../db/schema.js';
@@ -16,10 +15,6 @@ import {
   STATUS_TO_GRAPHQL,
 } from './notification.enums.js';
 import type { MemberReference } from './notification.types.js';
-
-function assertSelfOrStaff(context: NotificationsContext, accountId: string): void {
-  requireSelfOrRole(context, accountId, ...STAFF_OR_SERVICE_ROLES);
-}
 
 export const notificationResolvers = {
   Query: {

@@ -5,9 +5,9 @@ import {
   Errors,
   requireAuth,
   requireRole,
-  requireSelfOrRole,
+  requireSelfOrStaff,
+  requireSelfOrStaffOrService,
   requireStaff,
-  STAFF_ROLES,
 } from '@lib/core';
 import type { MembersContext } from '../../context.js';
 import type { AccountRow, MemberRow } from '../../db/schema.js';
@@ -31,14 +31,14 @@ export const memberResolvers = {
     },
 
     account: (_parent, args, context) => {
-      requireSelfOrRole(context, args.id, ...STAFF_ROLES);
+      requireSelfOrStaff(context, args.id);
       return context.services.member.findAccount(args.id);
     },
 
     member: (_parent, args, context) => {
       // Trusted services need the circulation projection (`member`), not
       // arbitrary account lookups or contact details.
-      requireSelfOrRole(context, args.id, ...STAFF_ROLES, 'SERVICE');
+      requireSelfOrStaffOrService(context, args.id);
       return context.services.member.findMember(args.id);
     },
 

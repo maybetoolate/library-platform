@@ -5,6 +5,8 @@ import {
   requireAuth,
   requireRole,
   requireSelfOrRole,
+  requireSelfOrStaff,
+  requireSelfOrStaffOrService,
   requireStaff,
   requireStaffOrService,
   requireVerified,
@@ -55,6 +57,20 @@ describe('auth guards', () => {
     expect(requireSelfOrRole({ auth: member }, 'member-1')).toBe(member);
     expect(requireSelfOrRole({ auth: librarian }, 'member-1', 'LIBRARIAN')).toBe(librarian);
     expect(() => requireSelfOrRole({ auth: member }, 'member-2')).toThrow(/not allowed/i);
+  });
+
+  it('allows self or staff, but not service callers, for account details', () => {
+    expect(requireSelfOrStaff({ auth: member }, 'member-1')).toBe(member);
+    expect(requireSelfOrStaff({ auth: librarian }, 'member-1')).toBe(librarian);
+    expect(() => requireSelfOrStaff({ auth: service }, 'member-1')).toThrow(/not allowed/i);
+    expect(() => requireSelfOrStaff({ auth: member }, 'member-2')).toThrow(/not allowed/i);
+  });
+
+  it('allows self, staff or service callers for cross-subgraph fields', () => {
+    expect(requireSelfOrStaffOrService({ auth: member }, 'member-1')).toBe(member);
+    expect(requireSelfOrStaffOrService({ auth: librarian }, 'member-1')).toBe(librarian);
+    expect(requireSelfOrStaffOrService({ auth: service }, 'member-1')).toBe(service);
+    expect(() => requireSelfOrStaffOrService({ auth: member }, 'member-2')).toThrow(/not allowed/i);
   });
 
   it('recognizes staff', () => {

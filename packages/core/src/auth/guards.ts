@@ -80,3 +80,24 @@ export function requireStaff(context: AuthContextLike): AuthUser {
 export function requireStaffOrService(context: AuthContextLike): AuthUser {
   return requireRole(context, ...STAFF_OR_SERVICE_ROLES);
 }
+
+/**
+ * Requires that the principal is the given account or staff.
+ *
+ * Used for account-owned data that service tokens must not read, such as
+ * profile details.
+ */
+export function requireSelfOrStaff(context: AuthContextLike, accountId: string): AuthUser {
+  return requireSelfOrRole(context, accountId, ...STAFF_ROLES);
+}
+
+/**
+ * Requires that the principal is the given account, staff or an inter-service
+ * caller.
+ *
+ * Used by federation fields owned by another subgraph, such as a member's
+ * loans, holds, fines and notifications.
+ */
+export function requireSelfOrStaffOrService(context: AuthContextLike, accountId: string): AuthUser {
+  return requireSelfOrRole(context, accountId, ...STAFF_OR_SERVICE_ROLES);
+}
