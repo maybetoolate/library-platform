@@ -2,7 +2,7 @@
  * File metadata persistence.
  */
 import { and, eq, lt, type SQL } from 'drizzle-orm';
-import { firstOrNull } from '@lib/core';
+import { firstOrNull, type PageQuery } from '@lib/core';
 import { listByIds, listKeysetPage, requireRow } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
@@ -19,9 +19,7 @@ export interface ListFilesFilter {
   status?: FileStatus | null;
 }
 
-export interface ListFilesParams {
-  first: number;
-  boundary: { createdAt: Date; id: string } | null;
+export interface ListFilesParams extends PageQuery {
   filter: ListFilesFilter;
 }
 

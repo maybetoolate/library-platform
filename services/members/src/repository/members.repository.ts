@@ -3,7 +3,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { and, count, eq, ilike, or, type SQL } from 'drizzle-orm';
-import { firstOrNull } from '@lib/core';
+import { firstOrNull, type PageQuery } from '@lib/core';
 import { listByIds, keysetOrder, keysetPredicate, numericValue, requireRow } from '@lib/db';
 import { defaultLimitsForTier } from '@lib/messaging';
 import type { Db } from '../db/client.js';
@@ -29,9 +29,7 @@ export interface CreateMemberAccountInput {
   address?: AddressInput | null;
 }
 
-export interface ListMembersParams {
-  first: number;
-  boundary: { createdAt: Date; id: string } | null;
+export interface ListMembersParams extends PageQuery {
   search?: string | null;
   status?: AccountStatus | null;
 }

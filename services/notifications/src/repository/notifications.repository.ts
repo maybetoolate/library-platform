@@ -2,7 +2,7 @@
  * Notification persistence.
  */
 import { and, count, eq, inArray, isNull, lt, type SQL } from 'drizzle-orm';
-import { firstOrNull } from '@lib/core';
+import { firstOrNull, type PageQuery } from '@lib/core';
 import { listByIds, listKeysetPage, numericValue, requireRow } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
@@ -22,9 +22,7 @@ export interface ListNotificationsFilter {
   unreadOnly?: boolean | null;
 }
 
-export interface ListNotificationsParams {
-  first: number;
-  boundary: { createdAt: Date; id: string } | null;
+export interface ListNotificationsParams extends PageQuery {
   filter: ListNotificationsFilter;
 }
 

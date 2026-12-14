@@ -22,7 +22,7 @@ import {
   sum,
   type SQL,
 } from 'drizzle-orm';
-import { groupBy, firstOrNull } from '@lib/core';
+import { groupBy, firstOrNull, type PageQuery } from '@lib/core';
 import { listByIds, listKeysetPage, numericValue, requireRow } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
@@ -46,11 +46,6 @@ import {
   type NewLoanRow,
   type NewMemberSnapshotRow,
 } from '../db/schema.js';
-
-export interface KeysetBoundary {
-  createdAt: Date;
-  id: string;
-}
 
 export interface ListCopiesFilter {
   bookId?: string | null;
@@ -77,9 +72,7 @@ export interface ListFinesFilter {
   loanId?: string | null;
 }
 
-export interface PagedParams<TFilter> {
-  first: number;
-  boundary: KeysetBoundary | null;
+export interface PagedParams<TFilter> extends PageQuery {
   filter: TFilter;
 }
 

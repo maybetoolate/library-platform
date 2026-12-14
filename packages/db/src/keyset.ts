@@ -18,24 +18,10 @@ import {
 } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import type { KeysetBoundary, PageQuery, PageResult } from '@lib/core';
 import { numericValue } from './aggregates.js';
 
-export interface KeysetBoundary {
-  createdAt: Date;
-  id: string;
-}
-
-/** The normalized page window a repository receives. */
-export interface KeysetListQuery {
-  first: number;
-  boundary: KeysetBoundary | null;
-}
-
-/** Rows fetched for one page, plus the unpaginated total. */
-export interface KeysetListResult<TRow> {
-  rows: TRow[];
-  totalCount: number;
-}
+export type { KeysetBoundary, PageQuery, PageResult } from '@lib/core';
 
 /** Columns needed to order rows and seek past a cursor. */
 interface KeysetTable {
@@ -73,9 +59,9 @@ export async function listKeysetPage<
 >(
   db: PostgresJsDatabase<TSchema>,
   table: TTable,
-  page: KeysetListQuery,
+  page: PageQuery,
   where?: SQL,
-): Promise<KeysetListResult<InferSelectModel<TTable>>> {
+): Promise<PageResult<InferSelectModel<TTable>>> {
   const totalRow = await db
     .select({ value: count() })
     .from(table as PgTable)
