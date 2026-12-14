@@ -2,6 +2,7 @@
  * Notification resolvers.
  */
 import {
+  pageArgs,
   requireAuth,
   requireSelfOrStaffOrService as assertSelfOrStaff,
   requireStaffOrService,
@@ -33,8 +34,7 @@ export const notificationResolvers = {
     notifications: (_parent, args, context) => {
       requireStaffOrService(context);
       return context.services.notifications.listAll({
-        first: args.first,
-        after: args.after,
+        ...pageArgs(args),
         filter: {
           recipientAccountId: args.filter?.recipientAccountId ?? null,
           status: args.filter?.status ? STATUS_FROM_GRAPHQL[args.filter.status] : null,

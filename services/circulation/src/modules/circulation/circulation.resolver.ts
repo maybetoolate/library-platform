@@ -8,6 +8,7 @@
 import {
   Errors,
   isStaffOrService,
+  pageArgs,
   requireAuth,
   requireFound,
   requireSelfOrStaffOrService as assertSelfOrStaff,
@@ -127,8 +128,7 @@ export const circulationResolvers = {
       // Copy listings are an inventory view; they expose barcodes and notes.
       requireStaffOrService(context);
       return context.services.circulation.listCopies({
-        first: args.first,
-        after: args.after,
+        ...pageArgs(args),
         filter: toCopyFilter(args.filter),
       });
     },
@@ -143,8 +143,7 @@ export const circulationResolvers = {
     loans: (_parent, args, context) => {
       requireStaffOrService(context);
       return context.services.circulation.listLoans({
-        first: args.first,
-        after: args.after,
+        ...pageArgs(args),
         filter: toLoanFilter(args.filter),
       });
     },
@@ -152,8 +151,7 @@ export const circulationResolvers = {
     myLoans: (_parent, args, context) => {
       const user = requireAuth(context);
       return context.services.circulation.listLoans({
-        first: args.first,
-        after: args.after,
+        ...pageArgs(args),
         filter: toLoanFilter({ memberId: user.accountId, status: args.status }),
       });
     },
@@ -168,8 +166,7 @@ export const circulationResolvers = {
     holds: (_parent, args, context) => {
       requireStaffOrService(context);
       return context.services.circulation.listHolds({
-        first: args.first,
-        after: args.after,
+        ...pageArgs(args),
         filter: toHoldFilter(args.filter),
       });
     },
@@ -177,8 +174,7 @@ export const circulationResolvers = {
     myHolds: (_parent, args, context) => {
       const user = requireAuth(context);
       return context.services.circulation.listHolds({
-        first: args.first,
-        after: args.after,
+        ...pageArgs(args),
         filter: toHoldFilter({ memberId: user.accountId }, args.status),
       });
     },
@@ -193,8 +189,7 @@ export const circulationResolvers = {
     fines: (_parent, args, context) => {
       requireStaffOrService(context);
       return context.services.circulation.listFines({
-        first: args.first,
-        after: args.after,
+        ...pageArgs(args),
         filter: toFineFilter(args.filter),
       });
     },
@@ -202,8 +197,7 @@ export const circulationResolvers = {
     myFines: (_parent, args, context) => {
       const user = requireAuth(context);
       return context.services.circulation.listFines({
-        first: args.first,
-        after: args.after,
+        ...pageArgs(args),
         filter: toFineFilter({ memberId: user.accountId }, args.status),
       });
     },
@@ -342,8 +336,7 @@ export const circulationResolvers = {
     loans: (member: MemberReference, args, context) => {
       assertSelfOrStaff(context, member.id);
       return context.services.circulation.listLoans({
-        first: args.first,
-        after: args.after,
+        ...pageArgs(args),
         filter: toLoanFilter({ memberId: member.id, status: args.status }),
       });
     },
@@ -351,8 +344,7 @@ export const circulationResolvers = {
     holds: (member: MemberReference, args, context) => {
       assertSelfOrStaff(context, member.id);
       return context.services.circulation.listHolds({
-        first: args.first,
-        after: args.after,
+        ...pageArgs(args),
         filter: toHoldFilter({ memberId: member.id }, args.status),
       });
     },
@@ -360,8 +352,7 @@ export const circulationResolvers = {
     fines: (member: MemberReference, args, context) => {
       assertSelfOrStaff(context, member.id);
       return context.services.circulation.listFines({
-        first: args.first,
-        after: args.after,
+        ...pageArgs(args),
         filter: toFineFilter({ memberId: member.id }, args.status),
       });
     },

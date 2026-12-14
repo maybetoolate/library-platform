@@ -1,7 +1,14 @@
 /**
  * File resolvers.
  */
-import { Errors, isStaff, requireAuth, requireStaffOrService, requireVerified } from '@lib/core';
+import {
+  Errors,
+  isStaff,
+  pageArgs,
+  requireAuth,
+  requireStaffOrService,
+  requireVerified,
+} from '@lib/core';
 import type { FilesContext } from '../../context.js';
 import type { FileAssetRow } from '../../db/schema.js';
 import type { GqlResolvers } from '../../generated/graphql.js';
@@ -29,8 +36,7 @@ export const fileResolvers = {
     myFiles: (_parent, args, context) => {
       const user = requireAuth(context);
       return context.services.files.listMyFiles(user.accountId, {
-        first: args.first,
-        after: args.after,
+        ...pageArgs(args),
         purpose: args.purpose ? PURPOSE_FROM_GRAPHQL[args.purpose] : null,
       });
     },
@@ -38,8 +44,7 @@ export const fileResolvers = {
     files: (_parent, args, context) => {
       requireStaffOrService(context);
       return context.services.files.listFiles({
-        first: args.first,
-        after: args.after,
+        ...pageArgs(args),
         filter: {
           ownerAccountId: args.filter?.ownerAccountId ?? null,
           purpose: args.filter?.purpose ? PURPOSE_FROM_GRAPHQL[args.filter.purpose] : null,

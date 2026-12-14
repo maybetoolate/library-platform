@@ -6,6 +6,7 @@ import {
   encodeCursor,
   MAX_PAGE_SIZE,
   normalizeFirst,
+  pageArgs,
   paginate,
   type PageResult,
 } from './pagination.js';
@@ -13,6 +14,18 @@ import {
 const at = (iso: string) => new Date(iso);
 
 const row = (id: string, createdAt: string) => ({ id, createdAt: at(createdAt) });
+
+describe('pageArgs', () => {
+  it('keeps only pagination fields', () => {
+    const args = { first: 10, after: 'cursor', filter: { search: 'x' } };
+
+    expect(pageArgs(args)).toEqual({ first: 10, after: 'cursor' });
+  });
+
+  it('preserves absent values as undefined', () => {
+    expect(pageArgs({})).toEqual({ first: undefined, after: undefined });
+  });
+});
 
 describe('normalizeFirst', () => {
   it('falls back to the default page size', () => {

@@ -16,6 +16,17 @@ export interface PageArgs {
   after?: string | null;
 }
 
+/**
+ * Picks the Relay pagination fields from a resolver's arguments object.
+ *
+ * GraphQL argument objects also carry filter and entity-specific fields. When a
+ * resolver forwards pagination to a service it should forward only these two,
+ * so the service receives the same shape as every other page query.
+ */
+export function pageArgs(args: PageArgs): PageArgs {
+  return { first: args.first, after: args.after };
+}
+
 export interface PageInfo {
   hasNextPage: boolean;
   hasPreviousPage: boolean;
