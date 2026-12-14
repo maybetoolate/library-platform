@@ -61,6 +61,11 @@ export interface ObjectMetadata {
   lastModified?: Date;
 }
 
+/** HTTP status attached by the AWS SDK to a failed command, when present. */
+function httpStatus(error: unknown): number | undefined {
+  return (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+}
+
 export class ObjectStorage {
   private readonly internal: S3Client;
   private readonly signer: S3Client;
@@ -93,9 +98,7 @@ export class ObjectStorage {
     try {
       await this.internal.send(new HeadBucketCommand({ Bucket: this.config.bucket }));
     } catch (error) {
-      const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata
-        ?.httpStatusCode;
-      if (status !== 404) throw error;
+      if (httpStatus(error) !== 404) throw error;
       await this.internal.send(new CreateBucketCommand({ Bucket: this.config.bucket }));
     }
   }
@@ -135,9 +138,7 @@ export class ObjectStorage {
         lastModified: result.LastModified,
       };
     } catch (error) {
-      const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata
-        ?.httpStatusCode;
-      if (status === 404) return null;
+      if (httpStatus(error) === 404) return null;
       throw Errors.dependency('object storage', error);
     }
   }
@@ -159,9 +160,7 @@ export class ObjectStorage {
       if (!body?.transformToByteArray) return Buffer.alloc(0);
       return Buffer.from(await body.transformToByteArray());
     } catch (error) {
-      const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata
-        ?.httpStatusCode;
-      if (status === 404) throw Errors.notFound('Stored object', key);
+      if (httpStatus(error) === 404) throw Errors.notFound('Stored object', key);
       throw Errors.dependency('object storage', error);
     }
   }
@@ -175,9 +174,7 @@ export class ObjectStorage {
       if (!result.Body) throw new Error('Object body was empty');
       return result.Body as Readable;
     } catch (error) {
-      const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata
-        ?.httpStatusCode;
-      if (status === 404) throw Errors.notFound('Stored object', key);
+      if (httpStatus(error) === 404) throw Errors.notFound('Stored object', key);
       throw Errors.dependency('object storage', error);
     }
   }
@@ -187,9 +184,7 @@ export class ObjectStorage {
       await this.internal.send(new DeleteObjectCommand({ Bucket: this.config.bucket, Key: key }));
     } catch (error) {
       // Deleting an already deleted object is not an error.
-      const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata
-        ?.httpStatusCode;
-      if (status !== 404) throw Errors.dependency('object storage', error);
+      if (httpStatus(error) !== 404) throw Errors.dependency('object storage', error);
     }
   }
 }
