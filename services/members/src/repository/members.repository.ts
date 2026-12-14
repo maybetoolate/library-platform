@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { and, count, eq, ilike, or, type SQL } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
 import { listByIds, keysetOrder, keysetPredicate, numericValue, requireRow } from '@lib/db';
+import { defaultLimitsForTier } from '@lib/messaging';
 import type { Db } from '../db/client.js';
 import {
   accounts,
@@ -16,7 +17,6 @@ import {
   type NewAccountRow,
   type NewMemberRow,
 } from '../db/schema.js';
-import { limitsForTier } from '../domain/tiers.js';
 import { generateMembershipNumber } from '../domain/membership-number.js';
 import { addressColumns, EMPTY_ADDRESS, type AddressInput } from '../domain/address.js';
 
@@ -62,7 +62,7 @@ export class MembersRepository {
   async createMemberAccount(
     input: CreateMemberAccountInput,
   ): Promise<{ account: AccountRow; member: MemberRow }> {
-    const limits = limitsForTier(input.tier);
+    const limits = defaultLimitsForTier(input.tier);
 
     // Membership numbers are random; retry the whole transaction on the
     // (very unlikely) unique violation instead of pre-checking.
