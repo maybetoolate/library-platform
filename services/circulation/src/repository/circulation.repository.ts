@@ -173,7 +173,7 @@ export class CirculationRepository {
       filters.push(ilike(copies.barcode, `%${params.filter.search.trim()}%`));
     }
 
-    const where = filters.length > 0 ? and(...filters) : undefined;
+    const where = and(...filters);
     return listKeysetPage(this.db, copies, params, where);
   }
 
@@ -376,7 +376,7 @@ export class CirculationRepository {
     if (params.filter.copyId) filters.push(eq(loans.copyId, params.filter.copyId));
     if (params.filter.status) filters.push(eq(loans.status, params.filter.status));
 
-    const where = filters.length > 0 ? and(...filters) : undefined;
+    const where = and(...filters);
     return listKeysetPage(this.db, loans, params, where);
   }
 
@@ -725,7 +725,7 @@ export class CirculationRepository {
     if (params.filter.bookId) filters.push(eq(holds.bookId, params.filter.bookId));
     if (params.filter.status) filters.push(eq(holds.status, params.filter.status));
 
-    const where = filters.length > 0 ? and(...filters) : undefined;
+    const where = and(...filters);
     return listKeysetPage(this.db, holds, params, where);
   }
 
@@ -905,7 +905,7 @@ export class CirculationRepository {
     if (params.filter.status) filters.push(eq(fines.status, params.filter.status));
     if (params.filter.loanId) filters.push(eq(fines.loanId, params.filter.loanId));
 
-    const where = filters.length > 0 ? and(...filters) : undefined;
+    const where = and(...filters);
     return listKeysetPage(this.db, fines, params, where);
   }
 

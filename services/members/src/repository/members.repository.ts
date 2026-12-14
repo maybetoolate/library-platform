@@ -190,7 +190,7 @@ export class MembersRepository {
       if (searchCondition) filters.push(searchCondition);
     }
 
-    const where = filters.length > 0 ? and(...filters) : undefined;
+    const where = and(...filters);
     const baseQuery = this.db
       .select({ member: members })
       .from(members)

@@ -45,7 +45,7 @@ export class FilesRepository {
     if (params.filter.purpose) filters.push(eq(fileAssets.purpose, params.filter.purpose));
     if (params.filter.status) filters.push(eq(fileAssets.status, params.filter.status));
 
-    const where = filters.length > 0 ? and(...filters) : undefined;
+    const where = and(...filters);
     return listKeysetPage(this.db, fileAssets, params, where);
   }
 

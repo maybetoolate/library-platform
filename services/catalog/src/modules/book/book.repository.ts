@@ -70,7 +70,7 @@ export class BookRepository {
 
   async list(params: ListBooksParams): Promise<PageResult<BookRow>> {
     const filters = this.buildFilters(params.filter);
-    const where = filters.length > 0 ? and(...filters) : undefined;
+    const where = and(...filters);
     return listKeysetPage(this.db, books, params, where);
   }
 

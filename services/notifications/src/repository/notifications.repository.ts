@@ -95,7 +95,7 @@ export class NotificationsRepository {
     if (params.filter.type) filters.push(eq(notifications.type, params.filter.type));
     if (params.filter.unreadOnly) filters.push(isNull(notifications.readAt));
 
-    const where = filters.length > 0 ? and(...filters) : undefined;
+    const where = and(...filters);
     return listKeysetPage(this.db, notifications, params, where);
   }
 
