@@ -66,6 +66,12 @@ function httpStatus(error: unknown): number | undefined {
   return (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
 }
 
+/** Translates a failed object read: missing is a 404, anything else is an outage. */
+function throwReadError(error: unknown, key: string): never {
+  if (httpStatus(error) === 404) throw Errors.notFound('Stored object', key);
+  throw Errors.dependency('object storage', error);
+}
+
 export class ObjectStorage {
   private readonly internal: S3Client;
   private readonly signer: S3Client;
@@ -160,8 +166,7 @@ export class ObjectStorage {
       if (!body?.transformToByteArray) return Buffer.alloc(0);
       return Buffer.from(await body.transformToByteArray());
     } catch (error) {
-      if (httpStatus(error) === 404) throw Errors.notFound('Stored object', key);
-      throw Errors.dependency('object storage', error);
+      throwReadError(error, key);
     }
   }
 
@@ -174,8 +179,7 @@ export class ObjectStorage {
       if (!result.Body) throw new Error('Object body was empty');
       return result.Body as Readable;
     } catch (error) {
-      if (httpStatus(error) === 404) throw Errors.notFound('Stored object', key);
-      throw Errors.dependency('object storage', error);
+      throwReadError(error, key);
     }
   }
 

@@ -5,9 +5,8 @@
  * not expose usable links. `GETDEL` makes redemption atomic: a forwarded or
  * replayed link succeeds at most once.
  */
-import { randomBytes } from 'node:crypto';
 import type Redis from 'ioredis';
-import { hashSecret } from './secret-hash.js';
+import { generateToken, hashSecret } from './secret-hash.js';
 
 export class VerificationTokenStore {
   constructor(
@@ -29,7 +28,7 @@ export class VerificationTokenStore {
   }
 
   async issue(accountId: string): Promise<string> {
-    const token = randomBytes(32).toString('base64url');
+    const token = generateToken(32);
     const hash = hashSecret(token);
 
     // Only the newest link per account stays valid. Without this, an email
