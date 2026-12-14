@@ -263,12 +263,14 @@ export class NotificationsService {
     const data = parseInput(preferencesSchema, input);
     const existing = await this.repository.getPreferences(memberId);
 
+    // An omitted field keeps the stored value, or the new-member default when
+    // no row exists yet.
+    const fallback = existing ?? DEFAULT_PREFERENCES;
     const row: NotificationPreferencesRow = await this.repository.upsertPreferences(memberId, {
-      emailEnabled: data.emailEnabled ?? existing?.emailEnabled ?? DEFAULT_PREFERENCES.emailEnabled,
-      loanReminders:
-        data.loanReminders ?? existing?.loanReminders ?? DEFAULT_PREFERENCES.loanReminders,
-      holdAlerts: data.holdAlerts ?? existing?.holdAlerts ?? DEFAULT_PREFERENCES.holdAlerts,
-      fineAlerts: data.fineAlerts ?? existing?.fineAlerts ?? DEFAULT_PREFERENCES.fineAlerts,
+      emailEnabled: data.emailEnabled ?? fallback.emailEnabled,
+      loanReminders: data.loanReminders ?? fallback.loanReminders,
+      holdAlerts: data.holdAlerts ?? fallback.holdAlerts,
+      fineAlerts: data.fineAlerts ?? fallback.fineAlerts,
     });
 
     return row;

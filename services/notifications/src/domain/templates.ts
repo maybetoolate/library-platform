@@ -5,7 +5,7 @@
  * without a database or broker. Every draft carries structured `data` as well,
  * allowing web clients to render localized messages instead of the text body.
  */
-import type { AnyDomainEvent } from '@lib/messaging';
+import type { AnyDomainEvent, MemberContact } from '@lib/messaging';
 
 export type NotificationCategory = 'loan' | 'hold' | 'fine' | 'account' | 'system';
 
@@ -47,11 +47,7 @@ function days(count: number): string {
 }
 
 /** Loan, hold and fine events carry the member's delivery details directly. */
-function memberRecipient(payload: {
-  memberId: string;
-  memberEmail: string;
-  memberName: string;
-}): DraftRecipient {
+function memberRecipient(payload: MemberContact): DraftRecipient {
   return { accountId: payload.memberId, email: payload.memberEmail, name: payload.memberName };
 }
 
