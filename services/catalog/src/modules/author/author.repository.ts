@@ -1,9 +1,8 @@
 /**
  * Author persistence.
  */
-import { eq } from 'drizzle-orm';
-import { firstOrNull, type PageQuery, type PageResult } from '@lib/core';
-import { findFirstBy, requireRow } from '@lib/db';
+import type { PageQuery, PageResult } from '@lib/core';
+import { findFirstBy, requireRow, updateById } from '@lib/db';
 import type { Db } from '../../db/client.js';
 import { listByName } from '../../lib/repository.js';
 import { authors, type AuthorRow, type NewAuthorRow } from '../../db/schema.js';
@@ -25,6 +24,6 @@ export class AuthorRepository {
   }
 
   async update(id: string, values: Partial<NewAuthorRow>): Promise<AuthorRow | null> {
-    return firstOrNull(this.db.update(authors).set(values).where(eq(authors.id, id)).returning());
+    return updateById(this.db, authors, id, values);
   }
 }

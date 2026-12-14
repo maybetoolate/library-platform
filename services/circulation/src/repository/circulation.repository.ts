@@ -23,7 +23,14 @@ import {
   type SQL,
 } from 'drizzle-orm';
 import { groupBy, firstOrNull, type PageQuery } from '@lib/core';
-import { listByIds, findFirstBy, listKeysetPage, numericValue, requireRow } from '@lib/db';
+import {
+  listByIds,
+  findFirstBy,
+  listKeysetPage,
+  numericValue,
+  requireRow,
+  updateById,
+} from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   copies,
@@ -222,7 +229,7 @@ export class CirculationRepository {
   }
 
   async updateCopy(id: string, values: Partial<NewCopyRow>): Promise<CopyRow | null> {
-    return firstOrNull(this.db.update(copies).set(values).where(eq(copies.id, id)).returning());
+    return updateById(this.db, copies, id, values);
   }
 
   async deleteCopy(id: string): Promise<boolean> {
@@ -749,7 +756,7 @@ export class CirculationRepository {
   }
 
   async updateHold(id: string, values: Partial<NewHoldRow>): Promise<HoldRow | null> {
-    return firstOrNull(this.db.update(holds).set(values).where(eq(holds.id, id)).returning());
+    return updateById(this.db, holds, id, values);
   }
 
   /**

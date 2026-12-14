@@ -1,9 +1,8 @@
 /**
  * Publisher persistence.
  */
-import { eq } from 'drizzle-orm';
-import { firstOrNull, type PageQuery, type PageResult } from '@lib/core';
-import { findFirstBy, listByIds, requireRow } from '@lib/db';
+import type { PageQuery, PageResult } from '@lib/core';
+import { findFirstBy, listByIds, requireRow, updateById } from '@lib/db';
 import type { Db } from '../../db/client.js';
 import { listByName } from '../../lib/repository.js';
 import { publishers, type NewPublisherRow, type PublisherRow } from '../../db/schema.js';
@@ -29,8 +28,6 @@ export class PublisherRepository {
   }
 
   async update(id: string, values: Partial<NewPublisherRow>): Promise<PublisherRow | null> {
-    return firstOrNull(
-      this.db.update(publishers).set(values).where(eq(publishers.id, id)).returning(),
-    );
+    return updateById(this.db, publishers, id, values);
   }
 }

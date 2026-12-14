@@ -5,11 +5,39 @@
  * rows. For inserts, updates and upserts keyed by id, an empty result means the
  * database contract was violated, not that the record is missing.
  */
+import { eq, type AnyColumn, type InferInsertModel, type InferSelectModel } from 'drizzle-orm';
+import type { PgTable } from 'drizzle-orm/pg-core';
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
 /** Returns the first row, or throws when the write produced none. */
 export function requireRow<T>(row: T | null | undefined, operation: string): T {
   if (row == null) throw new Error(`${operation} returned no row`);
   return row;
+}
+
+/**
+ * Updates one row by primary key and returns it, or `null` when the id does
+ * not exist.
+ *
+ * Repositories keep the column patch; the `where`/`returning` plumbing and the
+ * single-row unwrap live here.
+ */
+export async function updateById<
+  TTable extends PgTable & { id: AnyColumn },
+  TSchema extends Record<string, unknown>,
+>(
+  db: PostgresJsDatabase<TSchema>,
+  table: TTable,
+  id: string,
+  values: Partial<InferInsertModel<TTable>>,
+): Promise<InferSelectModel<TTable> | null> {
+  const rows = await db
+    .update(table as PgTable)
+    .set(values as never)
+    .where(eq(table.id, id))
+    .returning();
+  const [row] = rows as InferSelectModel<TTable>[];
+  return row ?? null;
 }
 
 /**

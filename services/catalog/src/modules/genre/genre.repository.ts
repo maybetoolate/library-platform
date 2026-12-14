@@ -1,9 +1,7 @@
 /**
  * Genre persistence.
  */
-import { eq } from 'drizzle-orm';
-import { firstOrNull } from '@lib/core';
-import { findFirstBy, requireRow } from '@lib/db';
+import { findFirstBy, requireRow, updateById } from '@lib/db';
 import type { Db } from '../../db/client.js';
 import { genres, type GenreRow, type NewGenreRow } from '../../db/schema.js';
 
@@ -28,6 +26,6 @@ export class GenreRepository {
   }
 
   async update(id: string, values: Partial<NewGenreRow>): Promise<GenreRow | null> {
-    return firstOrNull(this.db.update(genres).set(values).where(eq(genres.id, id)).returning());
+    return updateById(this.db, genres, id, values);
   }
 }

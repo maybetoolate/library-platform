@@ -1,5 +1,12 @@
+import { pgTable, text, uuid } from 'drizzle-orm/pg-core';
+import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import { describe, expect, it } from 'vitest';
-import { defined, requireRow } from './mutations.js';
+import { defined, requireRow, updateById } from './mutations.js';
+
+const widgets = pgTable('widgets', {
+  id: uuid('id').primaryKey(),
+  name: text('name').notNull(),
+});
 
 describe('requireRow', () => {
   it('returns the row when present', () => {
@@ -27,5 +34,57 @@ describe('defined', () => {
       publishedYear: 0,
       active: false,
     });
+  });
+});
+
+function fakeUpdateDb(rows: unknown[]) {
+  let patch: unknown;
+  const db = {
+    update() {
+      return {
+        set(values: unknown) {
+          patch = values;
+          return {
+            where() {
+              return {
+                returning() {
+                  return Promise.resolve(rows);
+                },
+              };
+            },
+          };
+        },
+      };
+    },
+  };
+
+  return {
+    db: db as unknown as PostgresJsDatabase<Record<string, unknown>>,
+    patch: () => patch,
+  };
+}
+
+describe('updateById', () => {
+  it('returns the updated row', async () => {
+    const { db } = fakeUpdateDb([{ id: 'row-1', name: 'Updated' }]);
+
+    await expect(updateById(db, widgets, 'row-1', { name: 'Updated' })).resolves.toEqual({
+      id: 'row-1',
+      name: 'Updated',
+    });
+  });
+
+  it('returns null when no row matched', async () => {
+    const { db } = fakeUpdateDb([]);
+
+    await expect(updateById(db, widgets, 'missing', { name: 'Updated' })).resolves.toBeNull();
+  });
+
+  it('passes only the supplied columns to the update', async () => {
+    const { db, patch } = fakeUpdateDb([{ id: 'row-1', name: 'Updated' }]);
+
+    await updateById(db, widgets, 'row-1', { name: 'Updated' });
+
+    expect(patch()).toEqual({ name: 'Updated' });
   });
 });

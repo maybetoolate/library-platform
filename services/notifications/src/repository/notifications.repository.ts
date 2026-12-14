@@ -3,7 +3,14 @@
  */
 import { and, count, eq, inArray, isNull, lt, type SQL } from 'drizzle-orm';
 import { firstOrNull, type PageQuery } from '@lib/core';
-import { listByIds, findFirstBy, listKeysetPage, numericValue, requireRow } from '@lib/db';
+import {
+  listByIds,
+  findFirstBy,
+  listKeysetPage,
+  numericValue,
+  requireRow,
+  updateById,
+} from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   notificationPreferences,
@@ -73,9 +80,7 @@ export class NotificationsRepository {
   }
 
   async update(id: string, values: Partial<NewNotificationRow>): Promise<NotificationRow | null> {
-    return firstOrNull(
-      this.db.update(notifications).set(values).where(eq(notifications.id, id)).returning(),
-    );
+    return updateById(this.db, notifications, id, values);
   }
 
   async list(params: ListNotificationsParams): Promise<{

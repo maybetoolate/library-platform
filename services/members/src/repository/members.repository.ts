@@ -11,6 +11,7 @@ import {
   keysetPredicate,
   numericValue,
   requireRow,
+  updateById,
 } from '@lib/db';
 import { defaultLimitsForTier } from '@lib/messaging';
 import type { Db } from '../db/client.js';
@@ -118,11 +119,11 @@ export class MembersRepository {
   }
 
   async updateAccount(id: string, values: Partial<NewAccountRow>): Promise<AccountRow | null> {
-    return firstOrNull(this.db.update(accounts).set(values).where(eq(accounts.id, id)).returning());
+    return updateById(this.db, accounts, id, values);
   }
 
   async updateMember(id: string, values: Partial<NewMemberRow>): Promise<MemberRow | null> {
-    return firstOrNull(this.db.update(members).set(values).where(eq(members.id, id)).returning());
+    return updateById(this.db, members, id, values);
   }
 
   async touchLastLogin(id: string): Promise<void> {

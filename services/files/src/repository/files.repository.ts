@@ -2,8 +2,8 @@
  * File metadata persistence.
  */
 import { and, eq, lt, type SQL } from 'drizzle-orm';
-import { firstOrNull, type PageQuery } from '@lib/core';
-import { listByIds, findFirstBy, listKeysetPage, requireRow } from '@lib/db';
+import type { PageQuery } from '@lib/core';
+import { listByIds, findFirstBy, listKeysetPage, requireRow, updateById } from '@lib/db';
 import type { Db } from '../db/client.js';
 import {
   fileAssets,
@@ -53,9 +53,7 @@ export class FilesRepository {
   }
 
   async update(id: string, values: Partial<NewFileAssetRow>): Promise<FileAssetRow | null> {
-    return firstOrNull(
-      this.db.update(fileAssets).set(values).where(eq(fileAssets.id, id)).returning(),
-    );
+    return updateById(this.db, fileAssets, id, values);
   }
 
   /** Pending tickets whose upload window elapsed; used by the GC worker. */
