@@ -5,6 +5,7 @@ import {
   assertStrongPassword,
   Errors,
   hashPassword,
+  HOUR_MS,
   needsRehash,
   normalizeEmail,
   parseInput,
@@ -86,14 +87,7 @@ export class AuthService {
         displayName: data.displayName,
         tier,
         phone: data.phone ?? null,
-        address: {
-          line1: data.address?.line1 ?? null,
-          line2: data.address?.line2 ?? null,
-          city: data.address?.city ?? null,
-          region: data.address?.region ?? null,
-          postalCode: data.address?.postalCode ?? null,
-          country: data.address?.country ?? null,
-        },
+        address: data.address,
       });
     } catch (error) {
       const pgError = error as { code?: string; constraint?: string };
@@ -208,7 +202,7 @@ export class AuthService {
     await this.deps.events.verificationRequested(
       account,
       url.toString(),
-      new Date(Date.now() + ttlHours * 3_600_000),
+      new Date(Date.now() + ttlHours * HOUR_MS),
     );
   }
 
