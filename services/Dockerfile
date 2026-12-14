@@ -13,6 +13,7 @@ RUN corepack enable && corepack prepare pnpm@12.18.0 --activate
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY build ./build
 COPY packages ./packages
 COPY services ./services
 
