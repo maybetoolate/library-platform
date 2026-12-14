@@ -204,7 +204,7 @@ export class MembersRepository {
 
     const keyset = keysetPredicate(members.createdAt, members.id, params.boundary);
     const rows = await baseQuery
-      .where(keyset ? and(where, keyset) : where)
+      .where(and(where, keyset))
       .orderBy(...keysetOrder(members.createdAt, members.id))
       .limit(params.first + 1)
       .then((result) => result.map((row) => row.member));

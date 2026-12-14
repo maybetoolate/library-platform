@@ -18,6 +18,7 @@ import {
 } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
+import { numericValue } from './aggregates.js';
 
 export interface KeysetBoundary {
   createdAt: Date;
@@ -84,12 +85,12 @@ export async function listKeysetPage<
   const rows = await db
     .select()
     .from(table as PgTable)
-    .where(keyset ? and(where, keyset) : where)
+    .where(and(where, keyset))
     .orderBy(...keysetOrder(table.createdAt, table.id))
     .limit(page.first + 1);
 
   return {
     rows: rows as InferSelectModel<TTable>[],
-    totalCount: Number(totalRow[0]?.value ?? 0),
+    totalCount: numericValue(totalRow[0]),
   };
 }
