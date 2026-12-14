@@ -1,7 +1,7 @@
 /**
  * Notification persistence.
  */
-import { and, count, eq, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull, lt, type SQL } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
 import { listByIds, listKeysetPage, numericValue, requireRow } from '@lib/db';
 import type { Db } from '../db/client.js';
@@ -173,9 +173,5 @@ export class NotificationsRepository {
       })
       .returning();
     return requireRow(row, 'Notification preferences upsert');
-  }
-
-  async ping(): Promise<void> {
-    await this.db.execute(sql`select 1`);
   }
 }

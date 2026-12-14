@@ -994,9 +994,4 @@ export class CirculationRepository {
       .where(and(eq(loans.status, 'active'), lt(loans.dueAt, now)))
       .returning();
   }
-
-  /** Exposed for diagnostics and health checks. */
-  async ping(): Promise<void> {
-    await this.db.execute(sql`select 1`);
-  }
 }

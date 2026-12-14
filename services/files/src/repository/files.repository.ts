@@ -1,7 +1,7 @@
 /**
  * File metadata persistence.
  */
-import { and, eq, lt, sql, type SQL } from 'drizzle-orm';
+import { and, eq, lt, type SQL } from 'drizzle-orm';
 import { firstOrNull } from '@lib/core';
 import { listByIds, listKeysetPage, requireRow } from '@lib/db';
 import type { Db } from '../db/client.js';
@@ -67,9 +67,5 @@ export class FilesRepository {
       .from(fileAssets)
       .where(and(eq(fileAssets.status, 'pending'), lt(fileAssets.expiresAt, now)))
       .limit(limit);
-  }
-
-  async ping(): Promise<void> {
-    await this.db.execute(sql`select 1`);
   }
 }
