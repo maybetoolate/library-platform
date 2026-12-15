@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ADMIN_ROLES,
   isStaff,
   isStaffOrService,
   isSelfOrStaffOrService,
+  requireAdmin,
   requireAuth,
   requireNotService,
   requireRole,
@@ -30,6 +32,7 @@ const librarian: AuthUser = {
   role: 'LIBRARIAN',
   emailVerified: true,
 };
+const admin: AuthUser = { ...librarian, accountId: 'admin-1', role: 'ADMIN' };
 const service: AuthUser = {
   accountId: 'service:circulation',
   email: 'circulation@internal',
@@ -95,8 +98,15 @@ describe('auth guards', () => {
   });
 
   it('exposes the role groups used by resolvers', () => {
+    expect(ADMIN_ROLES).toEqual(['ADMIN']);
     expect(STAFF_ROLES).toEqual(['LIBRARIAN', 'ADMIN']);
     expect(STAFF_OR_SERVICE_ROLES).toEqual(['LIBRARIAN', 'ADMIN', 'SERVICE']);
+  });
+
+  it('requires an administrator', () => {
+    expect(requireAdmin({ auth: admin })).toBe(admin);
+    expect(() => requireAdmin({ auth: librarian })).toThrow(/not allowed/i);
+    expect(() => requireAdmin({ auth: member })).toThrow(/not allowed/i);
   });
 
   it('requires staff', () => {

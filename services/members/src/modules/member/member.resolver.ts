@@ -3,10 +3,10 @@
  */
 import {
   pageArgs,
+  requireAdmin,
   requireAuth,
   requireFound,
   requireNotService,
-  requireRole,
   requireSelfOrStaff,
   requireSelfOrStaffOrService,
   requireStaff,
@@ -79,7 +79,7 @@ export const memberResolvers = {
     },
 
     eraseAccount: (_parent, args, context) => {
-      requireRole(context, 'ADMIN');
+      requireAdmin(context);
       return context.services.member.eraseAccount(args.accountId);
     },
 
@@ -97,7 +97,7 @@ export const memberResolvers = {
     },
 
     setMemberLimits: (_parent, args, context) => {
-      requireRole(context, 'ADMIN');
+      requireAdmin(context);
       return context.services.member.setLimits(args);
     },
   },

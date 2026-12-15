@@ -1,3 +1,5 @@
+import { connectionTypeDefs } from '@lib/core';
+
 /**
  * Files subgraph SDL.
  */
@@ -42,16 +44,7 @@ export const filesTypeDefs = /* GraphQL */ `
     contentType: String!
   }
 
-  type FileEdge {
-    cursor: String!
-    node: FileAsset!
-  }
-
-  type FileConnection {
-    edges: [FileEdge!]!
-    pageInfo: PageInfo!
-    totalCount: Int!
-  }
+  ${connectionTypeDefs('File')}
 
   input RequestUploadInput {
     purpose: FilePurpose!

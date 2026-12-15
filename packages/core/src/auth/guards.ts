@@ -13,6 +13,9 @@ export interface AuthContextLike {
   auth: AuthUser | null;
 }
 
+/** Roles that may administer the platform. */
+export const ADMIN_ROLES = ['ADMIN'] as const;
+
 /** Staff roles, in the order used by `requireStaff()`. */
 export const STAFF_ROLES = ['LIBRARIAN', 'ADMIN'] as const;
 
@@ -78,6 +81,11 @@ export function isStaffOrService(user: AuthUser): boolean {
  */
 export function isSelfOrStaffOrService(user: AuthUser, accountId: string): boolean {
   return user.accountId === accountId || isStaffOrService(user);
+}
+
+/** Requires an administrator, for privileged account operations. */
+export function requireAdmin(context: AuthContextLike): AuthUser {
+  return requireRole(context, ...ADMIN_ROLES);
 }
 
 /** Requires a staff principal (librarian or admin). */

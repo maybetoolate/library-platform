@@ -634,12 +634,12 @@ export class CirculationRepository {
   }
 
   async hasOutstandingHolds(bookId: string): Promise<boolean> {
-    const [row] = await this.db
-      .select({ id: holds.id })
-      .from(holds)
-      .where(and(eq(holds.bookId, bookId), inArray(holds.status, OPEN_HOLD_STATUSES)))
-      .limit(1);
-    return Boolean(row);
+    const hold = await findFirstWhere(
+      this.db,
+      holds,
+      and(eq(holds.bookId, bookId), inArray(holds.status, OPEN_HOLD_STATUSES)),
+    );
+    return hold !== null;
   }
 
   async countOpenHolds(memberId: string): Promise<number> {
