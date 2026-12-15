@@ -28,7 +28,15 @@ import {
   isOverdue,
 } from '../domain/rules.js';
 import { mapDatabaseError, withDatabaseErrors } from '../lib/db-errors.js';
-import type { CopyRow, FineRow, HoldRow, LoanRow, NewCopyRow, NewLoanRow } from '../db/schema.js';
+import type {
+  CopyRow,
+  FineRow,
+  HoldRow,
+  LoanRow,
+  NewCopyRow,
+  NewFineRow,
+  NewLoanRow,
+} from '../db/schema.js';
 import {
   COPY_CONDITION_FROM_GRAPHQL,
   COPY_STATUS_FROM_GRAPHQL,
@@ -547,27 +555,40 @@ export class CirculationService {
   // ---------------------------------------------------------------------------
 
   async payFine(fineId: string): Promise<FineRow> {
-    const fine = requireFound(await this.repository.findFineById(fineId), 'Fine', fineId);
-    if (fine.status !== 'unpaid') throw Errors.conflict(`This fine is already ${fine.status}`);
-
-    const updated = await this.repository.updateFine(fineId, {
-      status: 'paid',
-      paidAt: new Date(),
-    });
-    if (!updated) throw Errors.conflict('This fine can no longer be paid');
-    return updated;
+    return this.closeUnpaidFine(
+      fineId,
+      () => ({ status: 'paid', paidAt: new Date() }),
+      'This fine can no longer be paid',
+    );
   }
 
   async waiveFine(fineId: string, notes?: string | null): Promise<FineRow> {
+    return this.closeUnpaidFine(
+      fineId,
+      (fine) => ({
+        status: 'waived',
+        waivedAt: new Date(),
+        notes: notes?.trim() || fine.notes,
+      }),
+      'This fine can no longer be waived',
+    );
+  }
+
+  /**
+   * Applies a terminal status to an unpaid fine. The repository repeats the
+   * unpaid condition in its `WHERE`, so a concurrent payment cannot be
+   * overwritten; the pre-check here only produces a clearer message.
+   */
+  private async closeUnpaidFine(
+    fineId: string,
+    values: (fine: FineRow) => Partial<NewFineRow>,
+    conflictMessage: string,
+  ): Promise<FineRow> {
     const fine = requireFound(await this.repository.findFineById(fineId), 'Fine', fineId);
     if (fine.status !== 'unpaid') throw Errors.conflict(`This fine is already ${fine.status}`);
 
-    const updated = await this.repository.updateFine(fineId, {
-      status: 'waived',
-      waivedAt: new Date(),
-      notes: notes?.trim() || fine.notes,
-    });
-    if (!updated) throw Errors.conflict('This fine can no longer be waived');
+    const updated = await this.repository.updateFine(fineId, values(fine));
+    if (!updated) throw Errors.conflict(conflictMessage);
     return updated;
   }
 
