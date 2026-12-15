@@ -7,6 +7,7 @@ import {
   loadDotenv,
   loadEnv,
   serviceEnvSchema,
+  serviceEnv,
   tokenConfigFromEnv,
   workerEnvSchema,
 } from '@lib/core';
@@ -29,10 +30,6 @@ const envSchema = baseEnvSchema.extend({
 
 const parsed = loadEnv(envSchema);
 
-export const env = {
-  ...parsed,
-  port: parsed.NOTIFICATIONS_PORT,
-  databaseUrl: parsed.NOTIFICATIONS_DATABASE_URL,
-};
+export const env = serviceEnv(parsed, 'NOTIFICATIONS_PORT', 'NOTIFICATIONS_DATABASE_URL');
 
 export const tokenConfig = tokenConfigFromEnv(parsed);

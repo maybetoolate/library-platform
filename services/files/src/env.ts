@@ -8,6 +8,7 @@ import {
   loadDotenv,
   loadEnv,
   serviceEnvSchema,
+  serviceEnv,
   tokenConfigFromEnv,
   workerEnvSchema,
 } from '@lib/core';
@@ -66,11 +67,7 @@ if (parsed.NODE_ENV === 'production') {
   }
 }
 
-export const env = {
-  ...parsed,
-  port: parsed.FILES_PORT,
-  databaseUrl: parsed.FILES_DATABASE_URL,
-};
+export const env = serviceEnv(parsed, 'FILES_PORT', 'FILES_DATABASE_URL');
 
 export const tokenConfig = tokenConfigFromEnv(parsed);
 

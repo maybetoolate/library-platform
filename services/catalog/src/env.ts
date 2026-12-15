@@ -6,6 +6,7 @@ import {
   baseEnvSchema,
   serviceEnvSchema,
   loadEnv,
+  serviceEnv,
   tokenConfigFromEnv,
 } from '@lib/core';
 import { z } from 'zod';
@@ -22,10 +23,6 @@ const envSchema = baseEnvSchema.extend({
 
 const parsed = loadEnv(envSchema);
 
-export const env = {
-  ...parsed,
-  port: parsed.CATALOG_PORT,
-  databaseUrl: parsed.CATALOG_DATABASE_URL,
-};
+export const env = serviceEnv(parsed, 'CATALOG_PORT', 'CATALOG_DATABASE_URL');
 
 export const tokenConfig = tokenConfigFromEnv(parsed);

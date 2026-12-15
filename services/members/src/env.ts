@@ -8,6 +8,7 @@ import {
   loadDotenv,
   loadEnv,
   serviceEnvSchema,
+  serviceEnv,
   tokenConfigFromEnv,
 } from '@lib/core';
 import { z } from 'zod';
@@ -64,10 +65,6 @@ if (!parsed.JWT_PRIVATE_KEY) {
   process.exit(1);
 }
 
-export const env = {
-  ...parsed,
-  port: parsed.MEMBERS_PORT,
-  databaseUrl: parsed.MEMBERS_DATABASE_URL,
-};
+export const env = serviceEnv(parsed, 'MEMBERS_PORT', 'MEMBERS_DATABASE_URL');
 
 export const tokenConfig = tokenConfigFromEnv(parsed);

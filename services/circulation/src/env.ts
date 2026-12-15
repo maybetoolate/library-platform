@@ -7,6 +7,7 @@ import {
   loadDotenv,
   loadEnv,
   serviceEnvSchema,
+  serviceEnv,
   tokenConfigFromEnv,
   workerEnvSchema,
 } from '@lib/core';
@@ -42,11 +43,7 @@ const envSchema = baseEnvSchema.extend({
 
 const parsed = loadEnv(envSchema);
 
-export const env = {
-  ...parsed,
-  port: parsed.CIRCULATION_PORT,
-  databaseUrl: parsed.CIRCULATION_DATABASE_URL,
-};
+export const env = serviceEnv(parsed, 'CIRCULATION_PORT', 'CIRCULATION_DATABASE_URL');
 
 export const tokenConfig = tokenConfigFromEnv(parsed);
 

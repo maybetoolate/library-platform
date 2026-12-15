@@ -144,3 +144,22 @@ export function loadEnv<T extends z.ZodTypeAny>(
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
+
+/**
+ * Projects validated configuration onto the `env` shape every service exposes.
+ *
+ * Variables stay prefixed per service (`CATALOG_PORT`, ...) so one `.env` can
+ * describe the whole stack, while application code reads the same unprefixed
+ * `port`/`databaseUrl` pair everywhere.
+ */
+export function serviceEnv<
+  TParsed extends object,
+  TPortKey extends keyof TParsed & string,
+  TDatabaseUrlKey extends keyof TParsed & string,
+>(
+  parsed: TParsed,
+  portKey: TPortKey,
+  databaseUrlKey: TDatabaseUrlKey,
+): TParsed & { port: TParsed[TPortKey]; databaseUrl: TParsed[TDatabaseUrlKey] } {
+  return { ...parsed, port: parsed[portKey], databaseUrl: parsed[databaseUrlKey] };
+}
