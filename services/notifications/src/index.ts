@@ -10,7 +10,7 @@ import {
   operationLimitsFromEnv,
 } from '@lib/core';
 import { runBootMigrations } from '@lib/db';
-import { RabbitEventBus } from '@lib/messaging';
+import { RabbitEventBus, startWorkersIfEnabled } from '@lib/messaging';
 import { env, tokenConfig } from './env.js';
 import { database } from './db/client.js';
 import { resolvers, typeDefs } from './schema.js';
@@ -24,7 +24,7 @@ import {
   NOTIFICATION_EVENT_PATTERNS,
 } from './events/consumer.js';
 import { createDeliveryQueue, createDeliveryScheduler } from './jobs/queue.js';
-import { startNotificationWorkers, type NotificationWorkers } from './jobs/workers.js';
+import { startNotificationWorkers } from './jobs/workers.js';
 
 const logger = createLogger({ name: 'notifications', level: env.LOG_LEVEL });
 await runBootMigrations({
@@ -69,20 +69,17 @@ try {
   logger.error({ err: error }, 'could not register notification event consumer');
 }
 
-let workers: NotificationWorkers | null = null;
-if (env.RUN_WORKERS) {
-  try {
-    workers = await startNotificationWorkers({
+const workers = await startWorkersIfEnabled(
+  { enabled: env.RUN_WORKERS, name: 'notifications', logger },
+  () =>
+    startNotificationWorkers({
       redisUrl: env.REDIS_URL,
       queue,
       service: notifications,
       logger,
       cleanupIntervalMs: DAY_MS,
-    });
-  } catch (error) {
-    logger.error({ err: error }, 'could not start notification workers');
-  }
-}
+    }),
+);
 
 await startSubgraphServer({
   name: 'notifications',

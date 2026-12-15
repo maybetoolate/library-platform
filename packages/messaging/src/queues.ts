@@ -116,6 +116,33 @@ export interface RunningQueueWorker {
   close: () => Promise<void>;
 }
 
+export interface StartWorkersOptions {
+  /** From `RUN_WORKERS`; false keeps a replica serving without background work. */
+  enabled: boolean;
+  /** Service name used in the failure log. */
+  name: string;
+  logger: Logger;
+}
+
+/**
+ * Starts a service's background workers unless they are disabled.
+ *
+ * Worker startup is best effort: a broken queue must not stop the subgraph from
+ * serving reads. Readiness probes and the failure log surface the degradation.
+ */
+export async function startWorkersIfEnabled<T>(
+  options: StartWorkersOptions,
+  start: () => Promise<T>,
+): Promise<T | null> {
+  if (!options.enabled) return null;
+  try {
+    return await start();
+  } catch (error) {
+    options.logger.error({ err: error }, `could not start ${options.name} workers`);
+    return null;
+  }
+}
+
 /**
  * Starts a worker and registers its repeatable tasks.
  *

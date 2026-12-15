@@ -9,7 +9,7 @@ import {
   operationLimitsFromEnv,
 } from '@lib/core';
 import { runBootMigrations } from '@lib/db';
-import { RabbitEventBus } from '@lib/messaging';
+import { RabbitEventBus, startWorkersIfEnabled } from '@lib/messaging';
 import { ObjectStorage } from '@lib/storage';
 import { env, storageConfig, tokenConfig, uploadLimits } from './env.js';
 import { database } from './db/client.js';
@@ -19,7 +19,7 @@ import { FilesRepository } from './repository/files.repository.js';
 import { FilesEventPublisher } from './events/publisher.js';
 import { FilesService } from './service/files.service.js';
 import { FilesTasks } from './jobs/tasks.js';
-import { startFilesWorkers, type FilesWorkers } from './jobs/workers.js';
+import { startFilesWorkers } from './jobs/workers.js';
 import { ClamAvScanner } from './domain/malware.js';
 
 const logger = createLogger({ name: 'files', level: env.LOG_LEVEL });
@@ -75,19 +75,16 @@ eventBus.connect().catch((error: unknown) => {
   logger.error({ err: error }, 'initial rabbitmq connection failed');
 });
 
-let workers: FilesWorkers | null = null;
-if (env.RUN_WORKERS) {
-  try {
-    workers = await startFilesWorkers({
+const workers = await startWorkersIfEnabled(
+  { enabled: env.RUN_WORKERS, name: 'files', logger },
+  () =>
+    startFilesWorkers({
       redisUrl: env.REDIS_URL,
       tasks,
       logger,
       gcIntervalMinutes: env.UPLOAD_GC_INTERVAL_MINUTES,
-    });
-  } catch (error) {
-    logger.error({ err: error }, 'could not start files workers');
-  }
-}
+    }),
+);
 
 await startSubgraphServer({
   name: 'files',

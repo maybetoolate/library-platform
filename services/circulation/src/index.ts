@@ -12,7 +12,7 @@ import {
   operationLimitsFromEnv,
 } from '@lib/core';
 import { runBootMigrations } from '@lib/db';
-import { RabbitEventBus } from '@lib/messaging';
+import { RabbitEventBus, startWorkersIfEnabled } from '@lib/messaging';
 import { env, policy, tokenConfig } from './env.js';
 import { database } from './db/client.js';
 import { resolvers, typeDefs } from './schema.js';
@@ -24,7 +24,7 @@ import { CirculationEventPublisher } from './events/publisher.js';
 import { createMemberEventsHandler, MEMBER_EVENTS_QUEUE } from './events/consumer.js';
 import { CirculationService } from './service/circulation.service.js';
 import { CirculationTasks } from './jobs/tasks.js';
-import { startCirculationWorkers, type CirculationWorkers } from './jobs/workers.js';
+import { startCirculationWorkers } from './jobs/workers.js';
 
 const logger = createLogger({ name: 'circulation', level: env.LOG_LEVEL });
 await runBootMigrations({
@@ -99,18 +99,15 @@ try {
   logger.error({ err: error }, 'could not register member event consumer');
 }
 
-let workers: CirculationWorkers | null = null;
-if (env.RUN_WORKERS) {
-  try {
-    workers = await startCirculationWorkers({
+const workers = await startWorkersIfEnabled(
+  { enabled: env.RUN_WORKERS, name: 'circulation', logger },
+  () =>
+    startCirculationWorkers({
       redisUrl: env.REDIS_URL,
       tasks,
       logger,
-    });
-  } catch (error) {
-    logger.error({ err: error }, 'could not start circulation workers');
-  }
-}
+    }),
+);
 
 await startSubgraphServer({
   name: 'circulation',

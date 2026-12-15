@@ -26,6 +26,14 @@ export function isUniqueViolation(error: unknown, constraint?: string): boolean 
   );
 }
 
+/** True for a foreign-key violation, optionally narrowed to one constraint. */
+export function isForeignKeyViolation(error: unknown, constraint?: string): boolean {
+  const pgError = asPostgresError(error);
+  return (
+    pgError.code === '23503' && (constraint === undefined || pgError.constraint === constraint)
+  );
+}
+
 /**
  * Maps a unique violation to a service-specific conflict. Returning `undefined`
  * falls back to a generic "already exists" message.

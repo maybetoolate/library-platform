@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   asPostgresError,
   createDatabaseErrorMapper,
+  isForeignKeyViolation,
   isUniqueViolation,
   mapDatabaseError,
   uniqueViolationHandler,
@@ -31,6 +32,15 @@ describe('postgres error helpers', () => {
     expect(isUniqueViolation(error, 'widgets_code_unique')).toBe(true);
     expect(isUniqueViolation(error, 'widgets_name_unique')).toBe(false);
     expect(isUniqueViolation(postgresError('23503'))).toBe(false);
+  });
+
+  it('detects foreign-key violations with and without a constraint', () => {
+    const error = postgresError('23503', 'loans_copy_id_copies_id_fk');
+
+    expect(isForeignKeyViolation(error)).toBe(true);
+    expect(isForeignKeyViolation(error, 'loans_copy_id_copies_id_fk')).toBe(true);
+    expect(isForeignKeyViolation(error, 'other_fk')).toBe(false);
+    expect(isForeignKeyViolation(postgresError('23505'))).toBe(false);
   });
 });
 
