@@ -154,7 +154,7 @@ export class FilesService {
       return { file, uploadUrl, expiresAt, contentType: validated.contentType };
     } catch (error) {
       // Do not leave an unusable ticket behind if signing fails.
-      await this.repository.update(file.id, { status: 'deleted', deletedAt: new Date() });
+      await this.markDeleted(file.id);
       throw error;
     }
   }
@@ -233,11 +233,7 @@ export class FilesService {
 
       if (!result.clean) {
         await this.deleteStoredObject(fileId, file.objectKey, 'failed to delete infected upload');
-        await this.repository.update(fileId, {
-          status: 'deleted',
-          deletedAt: new Date(),
-          expiresAt: null,
-        });
+        await this.markDeleted(fileId);
         this.logger.warn(
           { fileId, signature: result.signature },
           'upload rejected by malware scan',
@@ -267,11 +263,7 @@ export class FilesService {
 
     await this.deleteStoredObject(fileId, file.objectKey, 'failed to delete stored object');
 
-    await this.repository.update(fileId, {
-      status: 'deleted',
-      deletedAt: new Date(),
-      expiresAt: null,
-    });
+    await this.markDeleted(fileId);
     return true;
   }
 
@@ -312,16 +304,20 @@ export class FilesService {
 
     for (const file of expired) {
       await this.deleteStoredObject(file.id, file.objectKey, 'failed to delete expired upload');
-      await this.repository.update(file.id, {
-        status: 'deleted',
-        deletedAt: now,
-        expiresAt: null,
-      });
+      await this.markDeleted(file.id, now);
       await this.events.uploadExpired(file.id);
       cleaned += 1;
     }
 
     return cleaned;
+  }
+
+  /**
+   * Moves metadata to `deleted` and drops any pending upload window, so a
+   * soft-deleted row can never look like a live ticket again.
+   */
+  private markDeleted(fileId: string, deletedAt: Date = new Date()): Promise<FileAssetRow | null> {
+    return this.repository.update(fileId, { status: 'deleted', deletedAt, expiresAt: null });
   }
 
   /**

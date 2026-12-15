@@ -114,23 +114,25 @@ export class NotificationsRepository {
     );
   }
 
+  /** Unread rows for one recipient; shared by the mark-read and count paths. */
+  private unreadFor(recipientAccountId: string): SQL {
+    return and(
+      eq(notifications.recipientAccountId, recipientAccountId),
+      isNull(notifications.readAt),
+    ) as SQL;
+  }
+
   async markAllRead(recipientAccountId: string, readAt: Date): Promise<number> {
     const rows = await this.db
       .update(notifications)
       .set({ readAt })
-      .where(
-        and(eq(notifications.recipientAccountId, recipientAccountId), isNull(notifications.readAt)),
-      )
+      .where(this.unreadFor(recipientAccountId))
       .returning({ id: notifications.id });
     return rows.length;
   }
 
   async countUnread(recipientAccountId: string): Promise<number> {
-    return countRows(
-      this.db,
-      notifications,
-      and(eq(notifications.recipientAccountId, recipientAccountId), isNull(notifications.readAt)),
-    );
+    return countRows(this.db, notifications, this.unreadFor(recipientAccountId));
   }
 
   /** Retention cleanup for delivered notifications. */
