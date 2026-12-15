@@ -181,8 +181,10 @@ export class FilesService {
     const maxBytes = maxBytesForPurpose(file.purpose, this.limits);
     if (metadata.sizeBytes > maxBytes) {
       // Delete the oversized object immediately instead of waiting for GC.
-      await this.deleteStoredObject(fileId, file.objectKey, 'failed to delete oversized upload');
-      throw Errors.badInput(
+      return this.rejectUpload(
+        fileId,
+        file.objectKey,
+        'failed to delete oversized upload',
         `Uploaded object is too large for ${file.purpose} (max ${maxBytes} bytes)`,
       );
     }
@@ -193,12 +195,10 @@ export class FilesService {
       ? normalizeContentType(metadata.contentType)
       : undefined;
     if (storedContentType && !isAllowedContentType(file.purpose, storedContentType)) {
-      await this.deleteStoredObject(
+      return this.rejectUpload(
         fileId,
         file.objectKey,
         'failed to delete upload with invalid type',
-      );
-      throw Errors.badInput(
         `Uploaded object type '${storedContentType}' is not allowed for ${file.purpose}`,
       );
     }
@@ -208,12 +208,12 @@ export class FilesService {
     const prefix = await this.storage.readPrefix(file.objectKey, 64);
     const expectedType = storedContentType ?? file.contentType;
     if (!isContentConsistent(expectedType, prefix)) {
-      await this.deleteStoredObject(
+      return this.rejectUpload(
         fileId,
         file.objectKey,
         'failed to delete upload with mismatched content',
+        'Uploaded content does not match the declared content type',
       );
-      throw Errors.badInput('Uploaded content does not match the declared content type');
     }
 
     // Scan after the cheap structural checks so obviously invalid uploads do
@@ -332,6 +332,20 @@ export class FilesService {
     await this.storage.delete(objectKey).catch((error: unknown) => {
       this.logger.warn({ err: error, fileId }, failureMessage);
     });
+  }
+
+  /**
+   * Discards an object that failed structural validation and fails the
+   * completion request with a client-safe reason.
+   */
+  private async rejectUpload(
+    fileId: string,
+    objectKey: string,
+    failureMessage: string,
+    userMessage: string,
+  ): Promise<never> {
+    await this.deleteStoredObject(fileId, objectKey, failureMessage);
+    throw Errors.badInput(userMessage);
   }
 
   private canRead(actor: AuthUser | null, file: FileAssetRow): boolean {
