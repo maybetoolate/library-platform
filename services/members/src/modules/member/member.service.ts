@@ -10,12 +10,11 @@ import {
   type PageArgs,
 } from '@lib/core';
 import { z } from 'zod';
-import type { AccountRow, MemberRow, NewMemberRow } from '../../db/schema.js';
-import type { GqlAccountStatus } from '../../generated/graphql.js';
+import type { AccountRow, AccountStatus, MemberRow, NewMemberRow } from '../../db/schema.js';
 import type { MembersRepository } from '../../repository/members.repository.js';
 import type { MembersEventPublisher } from '../../events.js';
 import { addressColumns, addressInputSchema } from '../../domain/address.js';
-import { STATUS_FROM_GRAPHQL, GRAPHQL_ACCOUNT_STATUSES } from './member.enums.js';
+import { ACCOUNT_STATUSES } from './member.enums.js';
 
 const updateProfileSchema = z.object({
   displayName: z.string().trim().min(1).max(200).optional(),
@@ -25,7 +24,7 @@ const updateProfileSchema = z.object({
 
 const setStatusSchema = z.object({
   accountId: z.string().uuid(),
-  status: z.enum(GRAPHQL_ACCOUNT_STATUSES),
+  status: z.enum(ACCOUNT_STATUSES),
   reason: z.string().trim().max(500).optional(),
 });
 
@@ -53,10 +52,9 @@ export class MemberService {
     return this.repository.findMemberById(id);
   }
 
-  async list(args: PageArgs & { search?: string | null; status?: GqlAccountStatus | null }) {
-    const status = args.status ? STATUS_FROM_GRAPHQL[args.status] : null;
+  async list(args: PageArgs & { search?: string | null; status?: AccountStatus | null }) {
     return paginate(args, (page) =>
-      this.repository.listMembers({ ...page, search: args.search, status }),
+      this.repository.listMembers({ ...page, search: args.search, status: args.status ?? null }),
     );
   }
 
@@ -109,7 +107,7 @@ export class MemberService {
 
     const account = requireFound(
       await this.repository.updateAccount(data.accountId, {
-        status: STATUS_FROM_GRAPHQL[data.status],
+        status: data.status,
       }),
       'Account',
       data.accountId,

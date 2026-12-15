@@ -43,3 +43,6 @@ export const TIER_FROM_GRAPHQL = {
 /** GraphQL names used by input validation. */
 export const GRAPHQL_ACCOUNT_STATUSES = enumKeys(STATUS_FROM_GRAPHQL);
 export const GRAPHQL_MEMBERSHIP_TIERS = enumKeys(TIER_FROM_GRAPHQL);
+
+/** Domain names used by service-level validation. */
+export const ACCOUNT_STATUSES = enumKeys(STATUS_TO_GRAPHQL);

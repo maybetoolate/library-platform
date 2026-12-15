@@ -2,6 +2,7 @@
  * Member and authentication resolvers.
  */
 import {
+  pageArgs,
   requireAuth,
   requireFound,
   requireNotService,
@@ -14,7 +15,12 @@ import type { MembersContext } from '../../context.js';
 import type { AccountRow, MemberRow } from '../../db/schema.js';
 import { addressFromRow } from '../../domain/address.js';
 import type { GqlResolvers } from '../../generated/graphql.js';
-import { ROLE_TO_GRAPHQL, STATUS_TO_GRAPHQL, TIER_TO_GRAPHQL } from './member.enums.js';
+import {
+  ROLE_TO_GRAPHQL,
+  STATUS_FROM_GRAPHQL,
+  STATUS_TO_GRAPHQL,
+  TIER_TO_GRAPHQL,
+} from './member.enums.js';
 
 export const memberResolvers = {
   Query: {
@@ -37,7 +43,11 @@ export const memberResolvers = {
 
     members: (_parent, args, context) => {
       requireStaff(context);
-      return context.services.member.list(args);
+      return context.services.member.list({
+        ...pageArgs(args),
+        search: args.search,
+        status: args.status ? STATUS_FROM_GRAPHQL[args.status] : null,
+      });
     },
   },
 
@@ -75,7 +85,10 @@ export const memberResolvers = {
 
     setAccountStatus: (_parent, args, context) => {
       const user = requireStaff(context);
-      return context.services.member.setAccountStatus(user, args);
+      return context.services.member.setAccountStatus(user, {
+        ...args,
+        status: STATUS_FROM_GRAPHQL[args.status],
+      });
     },
 
     setMemberLimits: (_parent, args, context) => {
