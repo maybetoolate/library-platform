@@ -1,7 +1,14 @@
 /**
  * Member profile and administration use-cases.
  */
-import { Errors, paginate, parseInput, requireFound, type AuthUser } from '@lib/core';
+import {
+  Errors,
+  paginate,
+  parseInput,
+  requireFound,
+  type AuthUser,
+  type PageArgs,
+} from '@lib/core';
 import { z } from 'zod';
 import type { AccountRow, MemberRow, NewMemberRow } from '../../db/schema.js';
 import type { GqlAccountStatus } from '../../generated/graphql.js';
@@ -46,12 +53,7 @@ export class MemberService {
     return this.repository.findMemberById(id);
   }
 
-  async list(args: {
-    first?: number | null;
-    after?: string | null;
-    search?: string | null;
-    status?: GqlAccountStatus | null;
-  }) {
+  async list(args: PageArgs & { search?: string | null; status?: GqlAccountStatus | null }) {
     const status = args.status ? STATUS_FROM_GRAPHQL[args.status] : null;
     return paginate(args, (page) =>
       this.repository.listMembers({ ...page, search: args.search, status }),

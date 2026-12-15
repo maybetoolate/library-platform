@@ -12,4 +12,4 @@ function uniqueViolation(error: PostgresError): Error | undefined {
 }
 
 /** Runs a database operation and translates PostgreSQL failures. */
-export const { mapDatabaseError, withDatabaseErrors } = createDatabaseErrorMapper(uniqueViolation);
+export const { withDatabaseErrors } = createDatabaseErrorMapper(uniqueViolation);
