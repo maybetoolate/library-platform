@@ -16,10 +16,15 @@ export interface BaseContext {
   logger: Logger;
 }
 
+/** Reads the first value of a possibly repeated request header. */
+function headerValue(request: RequestLike, name: string): string | undefined {
+  const header = request.headers[name];
+  return Array.isArray(header) ? header[0] : header;
+}
+
 /** Accepts only reasonably shaped request ids from untrusted callers. */
 export function resolveRequestId(request: RequestLike): string {
-  const header = request.headers['x-request-id'];
-  const value = Array.isArray(header) ? header[0] : header;
+  const value = headerValue(request, 'x-request-id');
   if (value && /^[A-Za-z0-9._:-]{8,128}$/.test(value)) return value;
   return randomUUID();
 }
@@ -34,10 +39,7 @@ export function createContextBuilder(deps: { logger: Logger; tokenConfig: TokenC
   return async (request: RequestLike): Promise<BaseContext> => {
     const requestId = resolveRequestId(request);
     const logger = deps.logger.child({ requestId });
-    const header = request.headers.authorization;
-    const authorization = Array.isArray(header) ? header[0] : header;
-
-    const token = readBearerToken(authorization);
+    const token = readBearerToken(headerValue(request, 'authorization'));
     let auth: AuthUser | null = null;
 
     if (token) {
