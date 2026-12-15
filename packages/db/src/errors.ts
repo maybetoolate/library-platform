@@ -13,6 +13,19 @@ export interface PostgresError {
   detail?: string;
 }
 
+/** Reads the SQLSTATE fields off an unknown thrown value. */
+export function asPostgresError(error: unknown): PostgresError {
+  return (typeof error === 'object' && error !== null ? error : {}) as PostgresError;
+}
+
+/** True for a unique violation, optionally narrowed to one constraint. */
+export function isUniqueViolation(error: unknown, constraint?: string): boolean {
+  const pgError = asPostgresError(error);
+  return (
+    pgError.code === '23505' && (constraint === undefined || pgError.constraint === constraint)
+  );
+}
+
 /**
  * Maps a unique violation to a service-specific conflict. Returning `undefined`
  * falls back to a generic "already exists" message.
@@ -20,7 +33,7 @@ export interface PostgresError {
 export type UniqueViolationHandler = (error: PostgresError) => Error | undefined;
 
 export function mapDatabaseError(error: unknown, onUnique?: UniqueViolationHandler): Error {
-  const pgError = error as PostgresError;
+  const pgError = asPostgresError(error);
 
   switch (pgError.code) {
     case '23505': // unique_violation

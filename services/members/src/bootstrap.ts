@@ -6,6 +6,7 @@
  * accounts through a controlled migration/runbook and omit these variables.
  */
 import { hashPassword, normalizeEmail, type Logger } from '@lib/core';
+import { isUniqueViolation } from '@lib/db';
 import type { MembersRepository } from './repository/members.repository.js';
 
 export interface BootstrapAdminOptions {
@@ -47,8 +48,7 @@ export async function bootstrapAdministrator(options: BootstrapAdminOptions): Pr
     });
     options.logger.warn({ email: options.email }, 'bootstrapped administrator account');
   } catch (error) {
-    const pgError = error as { code?: string };
-    if (pgError.code === '23505') {
+    if (isUniqueViolation(error)) {
       options.logger.warn(
         { email: options.email },
         'admin bootstrap skipped: email already belongs to another account',

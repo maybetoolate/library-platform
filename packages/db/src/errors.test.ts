@@ -1,10 +1,37 @@
 import { AppError, Errors } from '@lib/core';
 import { describe, expect, it } from 'vitest';
-import { createDatabaseErrorMapper, mapDatabaseError, withDatabaseErrors } from './errors.js';
+import {
+  asPostgresError,
+  createDatabaseErrorMapper,
+  isUniqueViolation,
+  mapDatabaseError,
+  withDatabaseErrors,
+} from './errors.js';
 
 function postgresError(code: string, constraint?: string): Error {
   return Object.assign(new Error('database failure'), { code, constraint });
 }
+
+describe('postgres error helpers', () => {
+  it('reads SQLSTATE fields from thrown values', () => {
+    const error = postgresError('23505', 'widgets_code_unique');
+
+    expect(asPostgresError(error)).toMatchObject({
+      code: '23505',
+      constraint: 'widgets_code_unique',
+    });
+    expect(asPostgresError('boom')).toEqual({});
+  });
+
+  it('detects unique violations with and without a constraint', () => {
+    const error = postgresError('23505', 'widgets_code_unique');
+
+    expect(isUniqueViolation(error)).toBe(true);
+    expect(isUniqueViolation(error, 'widgets_code_unique')).toBe(true);
+    expect(isUniqueViolation(error, 'widgets_name_unique')).toBe(false);
+    expect(isUniqueViolation(postgresError('23503'))).toBe(false);
+  });
+});
 
 describe('mapDatabaseError', () => {
   it('uses the generic conflict when no handler claims the unique violation', () => {

@@ -8,6 +8,7 @@ import {
   countRows,
   findFirstBy,
   insertReturning,
+  isUniqueViolation,
   keysetOrder,
   keysetPredicate,
   listByIds,
@@ -106,9 +107,7 @@ export class MembersRepository {
           return { account, member };
         });
       } catch (error) {
-        const pgError = error as { code?: string; constraint?: string };
-        const retryable =
-          pgError.code === '23505' && pgError.constraint === 'members_membership_number_unique';
+        const retryable = isUniqueViolation(error, 'members_membership_number_unique');
         if (!retryable || attempt === 3) throw error;
       }
     }
