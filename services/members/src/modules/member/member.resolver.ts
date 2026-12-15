@@ -2,9 +2,9 @@
  * Member and authentication resolvers.
  */
 import {
-  Errors,
   requireAuth,
   requireFound,
+  requireNotService,
   requireRole,
   requireSelfOrStaff,
   requireSelfOrStaffOrService,
@@ -15,14 +15,6 @@ import type { AccountRow, MemberRow } from '../../db/schema.js';
 import { addressFromRow } from '../../domain/address.js';
 import type { GqlResolvers } from '../../generated/graphql.js';
 import { ROLE_TO_GRAPHQL, STATUS_TO_GRAPHQL, TIER_TO_GRAPHQL } from './member.enums.js';
-
-/** Contact details are never exposed to service tokens. */
-function assertNotService(context: MembersContext): void {
-  const user = requireAuth(context);
-  if (user.role === 'SERVICE') {
-    throw Errors.forbidden('This field is not available to service accounts');
-  }
-}
 
 export const memberResolvers = {
   Query: {
@@ -108,11 +100,11 @@ export const memberResolvers = {
       return requireFound(await context.loaders.accountById.load(member.id), 'Account', member.id);
     },
     phone: (member: MemberRow, _args, context) => {
-      assertNotService(context);
+      requireNotService(context);
       return member.phone;
     },
     address: (member: MemberRow, _args, context) => {
-      assertNotService(context);
+      requireNotService(context);
       return addressFromRow(member);
     },
     __resolveReference: (reference: { id: string }, context: MembersContext) =>

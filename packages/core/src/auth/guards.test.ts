@@ -4,6 +4,7 @@ import {
   isStaffOrService,
   isSelfOrStaffOrService,
   requireAuth,
+  requireNotService,
   requireRole,
   requireSelfOrRole,
   requireSelfOrStaff,
@@ -101,6 +102,12 @@ describe('auth guards', () => {
   it('requires staff', () => {
     expect(requireStaff({ auth: librarian })).toBe(librarian);
     expect(() => requireStaff({ auth: member })).toThrow(/not allowed/i);
+  });
+
+  it('requires a human principal for personal fields', () => {
+    expect(requireNotService({ auth: member })).toBe(member);
+    expect(requireNotService({ auth: librarian })).toBe(librarian);
+    expect(() => requireNotService({ auth: service })).toThrow(/service accounts/i);
   });
 
   it('requires staff or a service caller', () => {

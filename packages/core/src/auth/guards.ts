@@ -91,6 +91,20 @@ export function requireStaffOrService(context: AuthContextLike): AuthUser {
 }
 
 /**
+ * Requires a human principal.
+ *
+ * Service tokens are trusted for machine-facing fields but must never read
+ * personal contact data such as phone numbers or postal addresses.
+ */
+export function requireNotService(context: AuthContextLike): AuthUser {
+  const user = requireAuth(context);
+  if (user.role === 'SERVICE') {
+    throw Errors.forbidden('This field is not available to service accounts');
+  }
+  return user;
+}
+
+/**
  * Requires that the principal is the given account or staff.
  *
  * Used for account-owned data that service tokens must not read, such as
