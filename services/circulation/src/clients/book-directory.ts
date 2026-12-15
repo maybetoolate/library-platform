@@ -26,7 +26,7 @@ const BOOK_TITLE_QUERY = /* GraphQL */ `
   }
 `;
 
-const PLACEHOLDER_TITLE = 'Unknown title';
+export const UNKNOWN_BOOK_TITLE = 'Unknown title';
 
 export class BookDirectory {
   constructor(
@@ -72,7 +72,7 @@ export class BookDirectory {
       return await this.getTitle(bookId);
     } catch (error) {
       this.logger.warn({ err: error, bookId }, 'could not resolve book title');
-      return PLACEHOLDER_TITLE;
+      return UNKNOWN_BOOK_TITLE;
     }
   }
 

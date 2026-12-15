@@ -76,6 +76,19 @@ export const baseEnvSchema = z.object({
 export const booleanEnv = z.enum(['true', 'false']).transform((value) => value === 'true');
 
 /**
+ * Treats blank environment values as unset before validation.
+ *
+ * `.env` files express optional settings as `KEY=`, which should behave like
+ * omitting the variable rather than failing string validation.
+ */
+export function optionalEnv<T extends z.ZodTypeAny>(schema: T) {
+  return z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    schema,
+  );
+}
+
+/**
  * Configuration every database-backed service shares.
  *
  * The database URL itself is service-specific (`CATALOG_DATABASE_URL`, ...),

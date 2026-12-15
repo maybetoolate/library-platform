@@ -7,6 +7,7 @@ import {
   eventBusEnvSchema,
   loadDotenv,
   loadEnv,
+  optionalEnv,
   serviceEnvSchema,
   serviceEnv,
   tokenConfigFromEnv,
@@ -30,22 +31,13 @@ const envSchema = baseEnvSchema.extend({
   /** Public web app base URL used to build verification links. */
   PUBLIC_APP_URL: z.string().url().default('http://localhost:3000'),
   /** Cloudflare Turnstile secret; when set, registration requires a token. */
-  TURNSTILE_SECRET: z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    z.string().min(1).optional(),
-  ),
+  TURNSTILE_SECRET: optionalEnv(z.string().min(1).optional()),
   TURNSTILE_VERIFY_URL: z
     .string()
     .url()
     .default('https://challenges.cloudflare.com/turnstile/v0/siteverify'),
-  ADMIN_EMAIL: z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    z.string().email().optional(),
-  ),
-  ADMIN_PASSWORD: z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    z.string().min(10).optional(),
-  ),
+  ADMIN_EMAIL: optionalEnv(z.string().email().optional()),
+  ADMIN_PASSWORD: optionalEnv(z.string().min(10).optional()),
   ADMIN_DISPLAY_NAME: z.string().min(1).default('Library Admin'),
   /**
    * Development convenience. Bootstrap of the first administrator is disabled

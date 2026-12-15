@@ -7,6 +7,7 @@ import {
   eventBusEnvSchema,
   loadDotenv,
   loadEnv,
+  optionalEnv,
   serviceEnvSchema,
   serviceEnv,
   tokenConfigFromEnv,
@@ -42,10 +43,7 @@ const envSchema = baseEnvSchema.extend({
    * ClamAV endpoint. When unset, uploads are not scanned; production should
    * always set it (the compose stack runs clamd in the full profile).
    */
-  CLAMAV_HOST: z.preprocess(
-    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-    z.string().trim().min(1).optional(),
-  ),
+  CLAMAV_HOST: optionalEnv(z.string().trim().min(1).optional()),
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65_535).default(3310),
   CLAMAV_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(120_000).default(30_000),
 });

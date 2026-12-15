@@ -54,7 +54,7 @@ import {
   type ListLoansFilter,
   type MemberStats,
 } from '../repository/circulation.repository.js';
-import type { BookDirectory } from '../clients/book-directory.js';
+import { UNKNOWN_BOOK_TITLE, type BookDirectory } from '../clients/book-directory.js';
 import type { MemberDirectory } from '../clients/member-directory.js';
 import type { CirculationEventPublisher } from '../events/publisher.js';
 
@@ -615,7 +615,7 @@ export class CirculationService {
         await this.events.loanDueSoon(
           loan,
           member,
-          titles.get(loan.bookId) ?? 'Unknown title',
+          titles.get(loan.bookId) ?? UNKNOWN_BOOK_TITLE,
           daysUntil(loan.dueAt, now),
         );
         notified += 1;
@@ -645,7 +645,7 @@ export class CirculationService {
         await this.events.loanOverdue(
           loan,
           member,
-          titles.get(loan.bookId) ?? 'Unknown title',
+          titles.get(loan.bookId) ?? UNKNOWN_BOOK_TITLE,
           daysOverdue,
         );
         notified += 1;

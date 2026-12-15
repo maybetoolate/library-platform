@@ -112,6 +112,11 @@ export function emptyMemberStats(): MemberStats {
   return { activeLoans: 0, activeHolds: 0, unpaidFineCents: 0 };
 }
 
+/** Fields written when a pending hold is promoted and given a reserved copy. */
+function readyHoldValues(now: Date, expiresAt: Date, copyId: string): Partial<NewHoldRow> {
+  return { status: 'ready', notifiedAt: now, expiresAt, reservedCopyId: copyId };
+}
+
 export interface CreateLoanInput {
   values: NewLoanRow;
   /** Copy state the borrower is allowed to claim. */
@@ -440,12 +445,7 @@ export class CirculationRepository {
           limit 1
         )`,
       ),
-      {
-        status: 'ready',
-        notifiedAt: now,
-        expiresAt,
-        reservedCopyId: copyId,
-      },
+      readyHoldValues(now, expiresAt, copyId),
     );
     if (!readyHold) return null;
 
@@ -727,12 +727,7 @@ export class CirculationRepository {
         tx,
         holds,
         and(eq(holds.id, holdId), eq(holds.status, 'pending')),
-        {
-          status: 'ready',
-          notifiedAt: now,
-          expiresAt,
-          reservedCopyId: reserved.id,
-        },
+        readyHoldValues(now, expiresAt, reserved.id),
       );
 
       if (!hold) return null;
