@@ -1,12 +1,11 @@
 /**
  * Database error translation for files.
  */
-import { Errors } from '@lib/core';
-import { createDatabaseErrorMapper, type PostgresError } from '@lib/db';
+import { createDatabaseErrorMapper, uniqueViolationHandler } from '@lib/db';
 
-function uniqueViolation(_error: PostgresError): Error {
-  return Errors.conflict('A file with this object key already exists');
-}
+const uniqueViolation = uniqueViolationHandler({
+  file_assets_object_key_unique: 'A file with this object key already exists',
+});
 
 /** Runs a database operation and translates PostgreSQL failures. */
 export const { withDatabaseErrors } = createDatabaseErrorMapper(uniqueViolation);

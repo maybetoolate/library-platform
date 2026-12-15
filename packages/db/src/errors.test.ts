@@ -5,6 +5,7 @@ import {
   createDatabaseErrorMapper,
   isUniqueViolation,
   mapDatabaseError,
+  uniqueViolationHandler,
   withDatabaseErrors,
 } from './errors.js';
 
@@ -48,6 +49,27 @@ describe('mapDatabaseError', () => {
     );
 
     expect(error.message).toBe('This widget code is taken');
+  });
+
+  it('maps constraint names through a message table', () => {
+    const handler = uniqueViolationHandler({
+      widgets_code_unique: 'This widget code is taken',
+    });
+
+    expect(handler(asPostgresError(postgresError('23505', 'widgets_code_unique')))).toMatchObject({
+      code: 'CONFLICT',
+      message: 'This widget code is taken',
+    });
+    expect(handler(asPostgresError(postgresError('23505', 'widgets_name_unique')))).toBeUndefined();
+  });
+
+  it('uses a fallback message for unlisted constraints when one is given', () => {
+    const handler = uniqueViolationHandler({}, 'This widget already exists');
+
+    expect(handler(asPostgresError(postgresError('23505', 'widgets_name_unique')))).toMatchObject({
+      code: 'CONFLICT',
+      message: 'This widget already exists',
+    });
   });
 
   it('maps foreign key and check violations to bad input', () => {

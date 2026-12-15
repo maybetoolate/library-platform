@@ -32,6 +32,24 @@ export function isUniqueViolation(error: unknown, constraint?: string): boolean 
  */
 export type UniqueViolationHandler = (error: PostgresError) => Error | undefined;
 
+/**
+ * Builds a handler from constraint names and their user-facing messages.
+ *
+ * Services own the wording; the lookup, the optional fallback and the
+ * `CONFLICT` construction stay here. An unlisted constraint returns
+ * `undefined`, so `mapDatabaseError` applies its generic message.
+ */
+export function uniqueViolationHandler(
+  messages: Readonly<Record<string, string>>,
+  fallbackMessage?: string,
+): UniqueViolationHandler {
+  return (error) => {
+    const message = error.constraint ? messages[error.constraint] : undefined;
+    if (message) return Errors.conflict(message);
+    return fallbackMessage ? Errors.conflict(fallbackMessage) : undefined;
+  };
+}
+
 export function mapDatabaseError(error: unknown, onUnique?: UniqueViolationHandler): Error {
   const pgError = asPostgresError(error);
 
