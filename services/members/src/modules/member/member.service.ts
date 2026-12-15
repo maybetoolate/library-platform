@@ -15,7 +15,7 @@ import type { GqlAccountStatus } from '../../generated/graphql.js';
 import type { MembersRepository } from '../../repository/members.repository.js';
 import type { MembersEventPublisher } from '../../events.js';
 import { addressColumns, addressInputSchema } from '../../domain/address.js';
-import { STATUS_FROM_GRAPHQL } from './member.enums.js';
+import { STATUS_FROM_GRAPHQL, GRAPHQL_ACCOUNT_STATUSES } from './member.enums.js';
 
 const updateProfileSchema = z.object({
   displayName: z.string().trim().min(1).max(200).optional(),
@@ -25,7 +25,7 @@ const updateProfileSchema = z.object({
 
 const setStatusSchema = z.object({
   accountId: z.string().uuid(),
-  status: z.enum(['ACTIVE', 'SUSPENDED', 'CLOSED']),
+  status: z.enum(GRAPHQL_ACCOUNT_STATUSES),
   reason: z.string().trim().max(500).optional(),
 });
 

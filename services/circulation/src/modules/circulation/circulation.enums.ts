@@ -21,6 +21,7 @@ import type {
   GqlHoldStatus,
   GqlLoanStatus,
 } from '../../generated/graphql.js';
+import { enumKeys } from '@lib/core';
 
 export const COPY_STATUS_FROM_GRAPHQL = {
   AVAILABLE: 'available',
@@ -51,6 +52,10 @@ export const COPY_CONDITION_TO_GRAPHQL = {
   fair: 'FAIR',
   poor: 'POOR',
 } satisfies Record<CopyCondition, GqlCopyCondition>;
+
+/** GraphQL copy names, used by input validation. */
+export const GRAPHQL_COPY_CONDITIONS = enumKeys(COPY_CONDITION_FROM_GRAPHQL);
+export const GRAPHQL_COPY_STATUSES = enumKeys(COPY_STATUS_FROM_GRAPHQL);
 
 export const LOAN_STATUS_FROM_GRAPHQL = {
   ACTIVE: 'active',

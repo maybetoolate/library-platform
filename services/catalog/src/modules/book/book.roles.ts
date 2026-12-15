@@ -4,6 +4,7 @@
  * Both directions are declared as exhaustive records, so adding a role to
  * either enum fails to compile until the mapping is updated.
  */
+import { enumKeys } from '@lib/core';
 import type { AuthorRole } from '../../db/schema.js';
 import type { GqlAuthorRole } from '../../generated/graphql.js';
 
@@ -24,10 +25,7 @@ const ROLE_FROM_GRAPHQL = {
 } as const satisfies Record<GqlAuthorRole, AuthorRole>;
 
 /** GraphQL role names, used to validate `BookAuthorInput.role`. */
-export const GRAPHQL_AUTHOR_ROLES = Object.keys(ROLE_FROM_GRAPHQL) as [
-  GqlAuthorRole,
-  ...GqlAuthorRole[],
-];
+export const GRAPHQL_AUTHOR_ROLES = enumKeys(ROLE_FROM_GRAPHQL);
 
 export function toGraphqlRole(role: AuthorRole): GqlAuthorRole {
   return ROLE_TO_GRAPHQL[role];

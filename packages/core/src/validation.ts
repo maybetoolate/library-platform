@@ -23,3 +23,16 @@ export function parseInput<TSchema extends z.ZodTypeAny>(
   }
   return result.data;
 }
+
+/**
+ * Reads an exhaustive map's keys as the tuple `z.enum` expects.
+ *
+ * Enum maps are declared with `satisfies Record<GqlEnum, DomainValue>`, so
+ * deriving the accepted names keeps input validation in lockstep with the
+ * GraphQL schema instead of repeating its values as string literals.
+ */
+export function enumKeys<T extends Record<string, unknown>>(
+  values: T,
+): [keyof T & string, ...(keyof T & string)[]] {
+  return Object.keys(values) as [keyof T & string, ...(keyof T & string)[]];
+}

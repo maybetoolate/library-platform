@@ -31,6 +31,8 @@ import type { CopyRow, FineRow, HoldRow, LoanRow, NewCopyRow, NewLoanRow } from 
 import {
   COPY_CONDITION_FROM_GRAPHQL,
   COPY_STATUS_FROM_GRAPHQL,
+  GRAPHQL_COPY_CONDITIONS,
+  GRAPHQL_COPY_STATUSES,
 } from '../modules/circulation/circulation.enums.js';
 import {
   emptyBookStats,
@@ -59,15 +61,15 @@ export interface CirculationPolicy {
 const addCopySchema = z.object({
   bookId: z.string().uuid(),
   barcode: z.string().trim().min(3).max(64),
-  condition: z.enum(['NEW', 'GOOD', 'FAIR', 'POOR']).default('GOOD'),
+  condition: z.enum(GRAPHQL_COPY_CONDITIONS).default('GOOD'),
   notes: z.string().trim().max(2_000).nullish(),
 });
 
 const updateCopySchema = z.object({
   barcode: z.string().trim().min(3).max(64).optional(),
-  condition: z.enum(['NEW', 'GOOD', 'FAIR', 'POOR']).optional(),
+  condition: z.enum(GRAPHQL_COPY_CONDITIONS).optional(),
   notes: z.string().trim().max(2_000).nullish(),
-  status: z.enum(['AVAILABLE', 'ON_LOAN', 'RESERVED', 'LOST', 'DAMAGED']).optional(),
+  status: z.enum(GRAPHQL_COPY_STATUSES).optional(),
 });
 
 const borrowSchema = z.object({
