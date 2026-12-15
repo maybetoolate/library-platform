@@ -14,11 +14,18 @@ import type { ApolloServerPlugin, BaseContext } from '@apollo/server';
 export const metricsRegistry = new Registry();
 collectDefaultMetrics({ register: metricsRegistry, prefix: 'library_' });
 
+/** Latency buckets shared by HTTP and GraphQL histograms (5 ms to 10 s). */
+const LATENCY_BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
+
+function elapsedSeconds(startedAt: bigint): number {
+  return Number(process.hrtime.bigint() - startedAt) / 1_000_000_000;
+}
+
 const httpDuration = new Histogram({
   name: 'library_http_request_duration_seconds',
   help: 'HTTP request duration in seconds',
   labelNames: ['service', 'method', 'route', 'status'],
-  buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
+  buckets: LATENCY_BUCKETS,
   registers: [metricsRegistry],
 });
 
@@ -33,7 +40,7 @@ const graphqlDuration = new Histogram({
   name: 'library_graphql_operation_duration_seconds',
   help: 'GraphQL operation duration in seconds',
   labelNames: ['service', 'type'],
-  buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
+  buckets: LATENCY_BUCKETS,
   registers: [metricsRegistry],
 });
 
@@ -51,7 +58,6 @@ export function metricsMiddleware(service: string) {
   return (request: Request, response: Response, next: NextFunction): void => {
     const startedAt = process.hrtime.bigint();
     response.on('finish', () => {
-      const seconds = Number(process.hrtime.bigint() - startedAt) / 1_000_000_000;
       httpDuration.observe(
         {
           service,
@@ -59,7 +65,7 @@ export function metricsMiddleware(service: string) {
           route: normalizeRoute(request.path),
           status: String(response.statusCode),
         },
-        seconds,
+        elapsedSeconds(startedAt),
       );
     });
     next();
@@ -78,10 +84,7 @@ export function graphqlMetricsPlugin<C extends BaseContext>(
         async willSendResponse({ errors }) {
           const outcome = errors && errors.length > 0 ? 'error' : 'ok';
           graphqlOperations.inc({ service, type, outcome });
-          graphqlDuration.observe(
-            { service, type },
-            Number(process.hrtime.bigint() - startedAt) / 1_000_000_000,
-          );
+          graphqlDuration.observe({ service, type }, elapsedSeconds(startedAt));
         },
       };
     },
