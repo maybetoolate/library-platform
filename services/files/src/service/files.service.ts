@@ -94,10 +94,6 @@ export class FilesService {
     this.logger = deps.logger;
   }
 
-  async findFile(id: string): Promise<FileAssetRow | null> {
-    return this.repository.findById(id);
-  }
-
   async listMyFiles(ownerAccountId: string, args: PageArgs & { purpose?: FilePurpose | null }) {
     return this.listFiles({ ...args, filter: { ownerAccountId, purpose: args.purpose ?? null } });
   }

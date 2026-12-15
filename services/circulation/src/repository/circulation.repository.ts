@@ -193,14 +193,6 @@ export class CirculationRepository {
     return listKeysetPage(this.db, copies, params, where);
   }
 
-  async listCopiesByBookId(bookId: string): Promise<CopyRow[]> {
-    return this.db
-      .select()
-      .from(copies)
-      .where(eq(copies.bookId, bookId))
-      .orderBy(asc(copies.createdAt));
-  }
-
   /** Batched variant used by the `Book.copies` DataLoader, grouped by book. */
   async copiesByBookIds(bookIds: string[]): Promise<Map<string, CopyRow[]>> {
     if (bookIds.length === 0) return new Map();
@@ -218,15 +210,6 @@ export class CirculationRepository {
     );
   }
 
-  /** Ready hold that currently reserves a specific copy, if any. */
-  async findReadyHoldByCopy(copyId: string): Promise<HoldRow | null> {
-    return findFirstWhere(
-      this.db,
-      holds,
-      and(eq(holds.reservedCopyId, copyId), eq(holds.status, 'ready')),
-    );
-  }
-
   async createCopy(values: NewCopyRow): Promise<CopyRow> {
     return insertReturning(this.db, copies, values, 'Copy insert');
   }
@@ -237,14 +220,6 @@ export class CirculationRepository {
 
   async deleteCopy(id: string): Promise<boolean> {
     return deleteById(this.db, copies, id);
-  }
-
-  async countAvailableCopies(bookId: string): Promise<number> {
-    return countRows(
-      this.db,
-      copies,
-      and(eq(copies.bookId, bookId), eq(copies.status, 'available')),
-    );
   }
 
   /** Batched copy counts used by the federated `Book` extension. */
@@ -717,10 +692,6 @@ export class CirculationRepository {
     );
   }
 
-  async updateHold(id: string, values: Partial<NewHoldRow>): Promise<HoldRow | null> {
-    return updateById(this.db, holds, id, values);
-  }
-
   /**
    * Immediately fulfils a hold when a copy is already on the shelf, reserving
    * the copy atomically. Returns null when another borrower claimed the last
@@ -855,10 +826,6 @@ export class CirculationRepository {
 
     const where = and(...filters);
     return listKeysetPage(this.db, fines, params, where);
-  }
-
-  async createFine(values: NewFineRow): Promise<FineRow> {
-    return insertReturning(this.db, fines, values, 'Fine insert');
   }
 
   /**

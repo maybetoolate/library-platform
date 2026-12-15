@@ -130,10 +130,6 @@ export class CirculationService {
   // Reads
   // ---------------------------------------------------------------------------
 
-  async findCopy(id: string): Promise<CopyRow | null> {
-    return this.repository.findCopyById(id);
-  }
-
   async findCopyByBarcode(barcode: string): Promise<CopyRow | null> {
     return this.repository.findCopyByBarcode(barcode);
   }
