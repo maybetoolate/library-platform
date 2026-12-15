@@ -1,18 +1,12 @@
 /**
  * Notification enum translation.
  *
- * Both directions are exhaustive records, so adding a value to either enum
- * fails to compile until it is mapped.
+ * The forward maps are exhaustive, and the inverse map is derived from the
+ * forward one, so the two directions cannot drift.
  */
 import type { NotificationChannel, NotificationStatus } from '../../db/schema.js';
 import type { GqlNotificationChannel, GqlNotificationStatus } from '../../generated/graphql.js';
-
-export const STATUS_FROM_GRAPHQL = {
-  PENDING: 'pending',
-  SENT: 'sent',
-  FAILED: 'failed',
-  SUPPRESSED: 'suppressed',
-} satisfies Record<GqlNotificationStatus, NotificationStatus>;
+import { invertEnum } from '@lib/core';
 
 export const STATUS_TO_GRAPHQL = {
   pending: 'PENDING',
@@ -20,6 +14,11 @@ export const STATUS_TO_GRAPHQL = {
   failed: 'FAILED',
   suppressed: 'SUPPRESSED',
 } satisfies Record<NotificationStatus, GqlNotificationStatus>;
+
+export const STATUS_FROM_GRAPHQL = invertEnum(STATUS_TO_GRAPHQL) satisfies Record<
+  GqlNotificationStatus,
+  NotificationStatus
+>;
 
 export const CHANNEL_TO_GRAPHQL = {
   email: 'EMAIL',

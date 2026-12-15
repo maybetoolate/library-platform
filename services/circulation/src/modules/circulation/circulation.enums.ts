@@ -2,8 +2,8 @@
  * Enum translation for the circulation subgraph.
  *
  * The GraphQL API uses upper-case enum values while PostgreSQL uses
- * lower-case ones. Keeping both directions here means a new enum value fails to
- * compile until it is mapped, instead of silently falling back at runtime.
+ * lower-case ones. The forward maps are exhaustive, and the inverse maps are
+ * derived from them, so the two directions cannot drift.
  */
 import type {
   CopyCondition,
@@ -21,15 +21,7 @@ import type {
   GqlHoldStatus,
   GqlLoanStatus,
 } from '../../generated/graphql.js';
-import { enumKeys } from '@lib/core';
-
-export const COPY_STATUS_FROM_GRAPHQL = {
-  AVAILABLE: 'available',
-  ON_LOAN: 'on_loan',
-  RESERVED: 'reserved',
-  LOST: 'lost',
-  DAMAGED: 'damaged',
-} satisfies Record<GqlCopyStatus, CopyStatus>;
+import { enumKeys, invertEnum } from '@lib/core';
 
 export const COPY_STATUS_TO_GRAPHQL = {
   available: 'AVAILABLE',
@@ -39,12 +31,10 @@ export const COPY_STATUS_TO_GRAPHQL = {
   damaged: 'DAMAGED',
 } satisfies Record<CopyStatus, GqlCopyStatus>;
 
-export const COPY_CONDITION_FROM_GRAPHQL = {
-  NEW: 'new',
-  GOOD: 'good',
-  FAIR: 'fair',
-  POOR: 'poor',
-} satisfies Record<GqlCopyCondition, CopyCondition>;
+export const COPY_STATUS_FROM_GRAPHQL = invertEnum(COPY_STATUS_TO_GRAPHQL) satisfies Record<
+  GqlCopyStatus,
+  CopyStatus
+>;
 
 export const COPY_CONDITION_TO_GRAPHQL = {
   new: 'NEW',
@@ -53,15 +43,14 @@ export const COPY_CONDITION_TO_GRAPHQL = {
   poor: 'POOR',
 } satisfies Record<CopyCondition, GqlCopyCondition>;
 
+export const COPY_CONDITION_FROM_GRAPHQL = invertEnum(COPY_CONDITION_TO_GRAPHQL) satisfies Record<
+  GqlCopyCondition,
+  CopyCondition
+>;
+
 /** GraphQL copy names, used by input validation. */
 export const GRAPHQL_COPY_CONDITIONS = enumKeys(COPY_CONDITION_FROM_GRAPHQL);
 export const GRAPHQL_COPY_STATUSES = enumKeys(COPY_STATUS_FROM_GRAPHQL);
-
-export const LOAN_STATUS_FROM_GRAPHQL = {
-  ACTIVE: 'active',
-  RETURNED: 'returned',
-  OVERDUE: 'overdue',
-} satisfies Record<GqlLoanStatus, LoanStatus>;
 
 export const LOAN_STATUS_TO_GRAPHQL = {
   active: 'ACTIVE',
@@ -69,13 +58,10 @@ export const LOAN_STATUS_TO_GRAPHQL = {
   overdue: 'OVERDUE',
 } satisfies Record<LoanStatus, GqlLoanStatus>;
 
-export const HOLD_STATUS_FROM_GRAPHQL = {
-  PENDING: 'pending',
-  READY: 'ready',
-  FULFILLED: 'fulfilled',
-  CANCELLED: 'cancelled',
-  EXPIRED: 'expired',
-} satisfies Record<GqlHoldStatus, HoldStatus>;
+export const LOAN_STATUS_FROM_GRAPHQL = invertEnum(LOAN_STATUS_TO_GRAPHQL) satisfies Record<
+  GqlLoanStatus,
+  LoanStatus
+>;
 
 export const HOLD_STATUS_TO_GRAPHQL = {
   pending: 'PENDING',
@@ -85,17 +71,21 @@ export const HOLD_STATUS_TO_GRAPHQL = {
   expired: 'EXPIRED',
 } satisfies Record<HoldStatus, GqlHoldStatus>;
 
-export const FINE_STATUS_FROM_GRAPHQL = {
-  UNPAID: 'unpaid',
-  PAID: 'paid',
-  WAIVED: 'waived',
-} satisfies Record<GqlFineStatus, FineStatus>;
+export const HOLD_STATUS_FROM_GRAPHQL = invertEnum(HOLD_STATUS_TO_GRAPHQL) satisfies Record<
+  GqlHoldStatus,
+  HoldStatus
+>;
 
 export const FINE_STATUS_TO_GRAPHQL = {
   unpaid: 'UNPAID',
   paid: 'PAID',
   waived: 'WAIVED',
 } satisfies Record<FineStatus, GqlFineStatus>;
+
+export const FINE_STATUS_FROM_GRAPHQL = invertEnum(FINE_STATUS_TO_GRAPHQL) satisfies Record<
+  GqlFineStatus,
+  FineStatus
+>;
 
 export const FINE_REASON_TO_GRAPHQL = {
   late_return: 'LATE_RETURN',

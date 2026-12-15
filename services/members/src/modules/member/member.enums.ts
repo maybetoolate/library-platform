@@ -2,8 +2,8 @@
  * Member enum translation.
  *
  * The GraphQL API uses upper-case enum values while PostgreSQL uses lower-case
- * ones. The maps are exhaustive, so a new database enum value fails to compile
- * until it is handled.
+ * ones. The forward maps are exhaustive, and the inverse maps are derived from
+ * them, so the two directions cannot drift.
  */
 import type { AccountRole, AccountStatus, MembershipTier } from '../../db/schema.js';
 import type {
@@ -11,7 +11,7 @@ import type {
   GqlAccountStatus,
   GqlMembershipTier,
 } from '../../generated/graphql.js';
-import { enumKeys } from '@lib/core';
+import { enumKeys, invertEnum } from '@lib/core';
 import { ACCOUNT_ROLE_TO_JWT } from '../../domain/roles.js';
 
 export const ROLE_TO_GRAPHQL: Record<AccountRole, GqlAccountRole> = ACCOUNT_ROLE_TO_JWT;
@@ -22,11 +22,10 @@ export const STATUS_TO_GRAPHQL = {
   closed: 'CLOSED',
 } satisfies Record<AccountStatus, GqlAccountStatus>;
 
-export const STATUS_FROM_GRAPHQL = {
-  ACTIVE: 'active',
-  SUSPENDED: 'suspended',
-  CLOSED: 'closed',
-} satisfies Record<GqlAccountStatus, AccountStatus>;
+export const STATUS_FROM_GRAPHQL = invertEnum(STATUS_TO_GRAPHQL) satisfies Record<
+  GqlAccountStatus,
+  AccountStatus
+>;
 
 export const TIER_TO_GRAPHQL = {
   basic: 'BASIC',
@@ -34,11 +33,10 @@ export const TIER_TO_GRAPHQL = {
   premium: 'PREMIUM',
 } satisfies Record<MembershipTier, GqlMembershipTier>;
 
-export const TIER_FROM_GRAPHQL = {
-  BASIC: 'basic',
-  STUDENT: 'student',
-  PREMIUM: 'premium',
-} satisfies Record<GqlMembershipTier, MembershipTier>;
+export const TIER_FROM_GRAPHQL = invertEnum(TIER_TO_GRAPHQL) satisfies Record<
+  GqlMembershipTier,
+  MembershipTier
+>;
 
 /** GraphQL names used by input validation. */
 export const GRAPHQL_MEMBERSHIP_TIERS = enumKeys(TIER_FROM_GRAPHQL);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { countryCode, enumKeys, parseInput } from './validation.js';
+import { countryCode, enumKeys, invertEnum, parseInput } from './validation.js';
 
 describe('parseInput', () => {
   it('returns the parsed value', () => {
@@ -27,6 +27,15 @@ describe('parseInput', () => {
 describe('enumKeys', () => {
   it('returns map keys in declaration order', () => {
     expect(enumKeys({ ACTIVE: 'active', CLOSED: 'closed' })).toEqual(['ACTIVE', 'CLOSED']);
+  });
+});
+
+describe('invertEnum', () => {
+  it('swaps domain and GraphQL names', () => {
+    const forward = { active: 'ACTIVE', closed: 'CLOSED' } as const;
+    const inverse = invertEnum(forward);
+
+    expect(inverse).toEqual({ ACTIVE: 'active', CLOSED: 'closed' });
   });
 });
 

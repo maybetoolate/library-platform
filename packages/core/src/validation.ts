@@ -39,3 +39,19 @@ export function enumKeys<T extends Record<string, unknown>>(
 ): [keyof T & string, ...(keyof T & string)[]] {
   return Object.keys(values) as [keyof T & string, ...(keyof T & string)[]];
 }
+
+/**
+ * Inverts a domain-to-GraphQL enum map.
+ *
+ * The forward map is declared with `satisfies Record<Domain, GqlEnum>`, so its
+ * literal values are known. The inverse therefore cannot drift from it; add
+ * `satisfies Record<GqlEnum, Domain>` at the call site to keep the GraphQL
+ * direction exhaustive too.
+ */
+export function invertEnum<T extends Record<string, string>>(
+  map: T,
+): { [K in keyof T as T[K]]: K } {
+  return Object.fromEntries(Object.entries(map).map(([domain, graphql]) => [graphql, domain])) as {
+    [K in keyof T as T[K]]: K;
+  };
+}

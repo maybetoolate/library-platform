@@ -1,10 +1,10 @@
 /**
  * Author role conversion between the GraphQL and database enums.
  *
- * Both directions are declared as exhaustive records, so adding a role to
- * either enum fails to compile until the mapping is updated.
+ * The forward map is exhaustive, and the inverse map is derived from it, so the
+ * two directions cannot drift.
  */
-import { enumKeys } from '@lib/core';
+import { enumKeys, invertEnum } from '@lib/core';
 import type { AuthorRole } from '../../db/schema.js';
 import type { GqlAuthorRole } from '../../generated/graphql.js';
 
@@ -16,13 +16,7 @@ const ROLE_TO_GRAPHQL = {
   illustrator: 'ILLUSTRATOR',
 } as const satisfies Record<AuthorRole, GqlAuthorRole>;
 
-const ROLE_FROM_GRAPHQL = {
-  AUTHOR: 'author',
-  COAUTHOR: 'coauthor',
-  TRANSLATOR: 'translator',
-  EDITOR: 'editor',
-  ILLUSTRATOR: 'illustrator',
-} as const satisfies Record<GqlAuthorRole, AuthorRole>;
+const ROLE_FROM_GRAPHQL = invertEnum(ROLE_TO_GRAPHQL) satisfies Record<GqlAuthorRole, AuthorRole>;
 
 /** GraphQL role names, used to validate `BookAuthorInput.role`. */
 export const GRAPHQL_AUTHOR_ROLES = enumKeys(ROLE_FROM_GRAPHQL);
