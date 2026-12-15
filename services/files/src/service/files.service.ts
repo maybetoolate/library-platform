@@ -23,6 +23,7 @@ import {
   FILE_PURPOSES,
   isAllowedContentType,
   isContentConsistent,
+  isPublicPurpose,
   maxBytesForPurpose,
   normalizeContentType,
   normalizeFileName,
@@ -293,7 +294,7 @@ export class FilesService {
       MAX_DOWNLOAD_TTL,
     );
 
-    const inline = file.purpose === 'book_cover' || file.purpose === 'avatar';
+    const inline = isPublicPurpose(file.purpose);
     const fileName = normalizeFileName(file.originalName);
 
     return this.storage.presignGet({
@@ -338,7 +339,7 @@ export class FilesService {
   }
 
   private canRead(actor: AuthUser | null, file: FileAssetRow): boolean {
-    if (file.purpose === 'book_cover' || file.purpose === 'avatar') return true;
+    if (isPublicPurpose(file.purpose)) return true;
     return actor !== null && isSelfOrStaffOrService(actor, file.ownerAccountId);
   }
 

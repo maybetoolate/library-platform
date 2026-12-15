@@ -4,6 +4,7 @@ import {
   extensionFor,
   isAllowedContentType,
   isContentConsistent,
+  isPublicPurpose,
   maxBytesForPurpose,
   sniffContentType,
   normalizeContentType,
@@ -26,6 +27,13 @@ describe('upload policy', () => {
     expect(isAllowedContentType('book_cover', 'application/pdf')).toBe(false);
     expect(isAllowedContentType('avatar', 'image/jpeg; charset=binary')).toBe(true);
     expect(isAllowedContentType('ebook', 'application/epub+zip')).toBe(true);
+  });
+
+  it('treats covers and avatars as public downloads', () => {
+    expect(isPublicPurpose('book_cover')).toBe(true);
+    expect(isPublicPurpose('avatar')).toBe(true);
+    expect(isPublicPurpose('ebook')).toBe(false);
+    expect(isPublicPurpose('attachment')).toBe(false);
   });
 
   it('normalizes MIME types by dropping parameters and case', () => {

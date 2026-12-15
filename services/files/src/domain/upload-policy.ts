@@ -47,6 +47,16 @@ export interface UploadLimits {
   maxCoverBytes: number;
 }
 
+const PUBLIC_PURPOSES = new Set<FilePurpose>(['book_cover', 'avatar']);
+
+/**
+ * Covers and avatars are public metadata: anyone who can see the book or
+ * member profile may fetch them. Other purposes stay owner/staff scoped.
+ */
+export function isPublicPurpose(purpose: FilePurpose): boolean {
+  return PUBLIC_PURPOSES.has(purpose);
+}
+
 /** Lower-cases a MIME type and strips parameters such as `; charset=utf-8`. */
 export function normalizeContentType(value: string): string {
   return (value.split(';')[0] ?? '').trim().toLowerCase();
