@@ -7,7 +7,7 @@
  * used to enumerate accounts). A successful login clears the counter.
  */
 import type Redis from 'ioredis';
-import { AppError, ErrorCodes } from '@lib/core';
+import { Errors } from '@lib/core';
 import { hashSecret } from './secret-hash.js';
 
 export interface LoginThrottleOptions {
@@ -39,8 +39,8 @@ export class LoginThrottle implements LoginThrottleLike {
     const failures = Number(value ?? 0);
     if (failures < this.options.maxFailures) return;
 
-    throw new AppError(ErrorCodes.RATE_LIMITED, 'Too many failed login attempts; try again later', {
-      details: { retryAfterSeconds: ttl > 0 ? ttl : this.options.windowSeconds },
+    throw Errors.rateLimited('Too many failed login attempts; try again later', {
+      retryAfterSeconds: ttl > 0 ? ttl : this.options.windowSeconds,
     });
   }
 

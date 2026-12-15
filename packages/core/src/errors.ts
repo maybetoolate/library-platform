@@ -116,6 +116,12 @@ export const Errors = {
   conflict(message: string, details?: Record<string, unknown>): AppError {
     return new AppError(ErrorCodes.CONFLICT, message, { details });
   },
+  rateLimited(
+    message = 'Too many requests; try again later',
+    details?: Record<string, unknown>,
+  ): AppError {
+    return new AppError(ErrorCodes.RATE_LIMITED, message, { details });
+  },
   internal(message = 'Internal server error', cause?: unknown): AppError {
     return new AppError(ErrorCodes.INTERNAL_SERVER_ERROR, message, { cause, expose: false });
   },

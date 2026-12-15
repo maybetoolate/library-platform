@@ -18,6 +18,19 @@ describe('CLIENT_SAFE_ERROR_CODES', () => {
   });
 });
 
+describe('Errors.rateLimited', () => {
+  it('uses the rate-limited status and client-safe details', () => {
+    const error = Errors.rateLimited('Slow down', { retryAfterSeconds: 30 });
+
+    expect(error).toMatchObject({
+      code: 'RATE_LIMITED',
+      httpStatus: 429,
+      message: 'Slow down',
+      details: { retryAfterSeconds: 30 },
+    });
+  });
+});
+
 describe('requireFound', () => {
   it('returns the loaded value', () => {
     expect(requireFound({ id: 'b1' }, 'Book', 'b1')).toEqual({ id: 'b1' });
