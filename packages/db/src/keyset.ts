@@ -23,7 +23,7 @@ import { countRows } from './aggregates.js';
 export type { KeysetBoundary, PageQuery, PageResult } from '@lib/core';
 
 /** Columns needed to order rows and seek past a cursor. */
-interface KeysetTable {
+export interface KeysetTable {
   createdAt: AnyColumn;
   id: AnyColumn;
 }

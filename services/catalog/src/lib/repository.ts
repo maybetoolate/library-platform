@@ -7,14 +7,8 @@
 import { ilike, type InferSelectModel } from 'drizzle-orm';
 import type { AnyPgColumn, PgTable } from 'drizzle-orm/pg-core';
 import type { PageQuery, PageResult } from '@lib/core';
-import { listKeysetPage } from '@lib/db';
+import { listKeysetPage, type KeysetTable } from '@lib/db';
 import type { Db } from '../db/client.js';
-
-/** Columns needed to order rows and seek past a cursor. */
-interface KeysetTable {
-  createdAt: AnyPgColumn;
-  id: AnyPgColumn;
-}
 
 /** A table whose `name` column supports a simple case-insensitive search. */
 interface SearchableTable extends KeysetTable {

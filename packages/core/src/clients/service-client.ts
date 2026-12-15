@@ -6,6 +6,7 @@
  * the circulation service). Failures surface as `DEPENDENCY_UNAVAILABLE` so the
  * calling resolver can decide whether to degrade or reject the request.
  */
+import { setTimeout as delay } from 'node:timers/promises';
 import { AppError, CLIENT_SAFE_ERROR_CODES, Errors } from '../errors.js';
 import type { Logger } from '../logger.js';
 
@@ -29,8 +30,6 @@ interface GraphQLResponse<T> {
 export interface ServiceClient {
   query<T>(query: string, variables?: Record<string, unknown>): Promise<T>;
 }
-
-const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Domain codes whose messages are safe to relay from a trusted service. */
 const SAFE_CODES = new Set<string>(CLIENT_SAFE_ERROR_CODES);

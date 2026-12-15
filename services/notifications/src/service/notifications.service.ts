@@ -161,11 +161,12 @@ export class NotificationsService {
     }
     if (notification.status === 'sent' || notification.status === 'suppressed') return;
 
+    const attempts = notification.attempts + 1;
     const preferences = await this.getPreferences(notification.recipientAccountId);
     if (!this.allows(preferences, notification.type)) {
       await this.repository.update(notification.id, {
         status: 'suppressed',
-        attempts: notification.attempts + 1,
+        attempts,
         lastError: null,
       });
       this.logger.info(
@@ -184,14 +185,14 @@ export class NotificationsService {
       await this.repository.update(notification.id, {
         status: 'sent',
         sentAt: new Date(),
-        attempts: notification.attempts + 1,
+        attempts,
         lastError: null,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown delivery error';
       await this.repository.update(notification.id, {
         status: 'failed',
-        attempts: notification.attempts + 1,
+        attempts,
         lastError: message.slice(0, 2_000),
       });
       throw error;
