@@ -102,29 +102,25 @@ export class BookRepository {
       conditions.push(sql`${books.publishedYear} <= ${filter.publishedTo}`);
     }
     if (filter.authorId) {
-      conditions.push(
-        inArray(
-          books.id,
-          this.db
-            .select({ id: bookAuthors.bookId })
-            .from(bookAuthors)
-            .where(eq(bookAuthors.authorId, filter.authorId)),
-        ),
-      );
+      conditions.push(this.linkedBookIds(bookAuthors, bookAuthors.authorId, filter.authorId));
     }
     if (filter.genreId) {
-      conditions.push(
-        inArray(
-          books.id,
-          this.db
-            .select({ id: bookGenres.bookId })
-            .from(bookGenres)
-            .where(eq(bookGenres.genreId, filter.genreId)),
-        ),
-      );
+      conditions.push(this.linkedBookIds(bookGenres, bookGenres.genreId, filter.genreId));
     }
 
     return conditions;
+  }
+
+  /** Matches books whose link table has a row for `value` in `column`. */
+  private linkedBookIds(
+    linkTable: typeof bookAuthors | typeof bookGenres,
+    column: typeof bookAuthors.authorId | typeof bookGenres.genreId,
+    value: string,
+  ): SQL {
+    return inArray(
+      books.id,
+      this.db.select({ id: linkTable.bookId }).from(linkTable).where(eq(column, value)),
+    );
   }
 
   async create(
@@ -217,14 +213,7 @@ export class BookRepository {
   }
 
   async listByAuthor(authorId: string, limit: number): Promise<BookRow[]> {
-    return this.db
-      .select({ book: books })
-      .from(bookAuthors)
-      .innerJoin(books, eq(books.id, bookAuthors.bookId))
-      .where(eq(bookAuthors.authorId, authorId))
-      .orderBy(...keysetOrder(books.createdAt, books.id))
-      .limit(limit)
-      .then((rows) => rows.map((row) => row.book));
+    return this.listLinked(bookAuthors, bookAuthors.authorId, authorId, limit);
   }
 
   async listByPublisher(publisherId: string, limit: number): Promise<BookRow[]> {
@@ -237,13 +226,23 @@ export class BookRepository {
   }
 
   async listByGenre(genreId: string, limit: number): Promise<BookRow[]> {
-    return this.db
+    return this.listLinked(bookGenres, bookGenres.genreId, genreId, limit);
+  }
+
+  /** Lists books reached through a link table (authors, genres), newest first. */
+  private async listLinked(
+    linkTable: typeof bookAuthors | typeof bookGenres,
+    column: typeof bookAuthors.authorId | typeof bookGenres.genreId,
+    value: string,
+    limit: number,
+  ): Promise<BookRow[]> {
+    const rows = await this.db
       .select({ book: books })
-      .from(bookGenres)
-      .innerJoin(books, eq(books.id, bookGenres.bookId))
-      .where(eq(bookGenres.genreId, genreId))
+      .from(linkTable)
+      .innerJoin(books, eq(books.id, linkTable.bookId))
+      .where(eq(column, value))
       .orderBy(...keysetOrder(books.createdAt, books.id))
-      .limit(limit)
-      .then((rows) => rows.map((row) => row.book));
+      .limit(limit);
+    return rows.map((row) => row.book);
   }
 }
