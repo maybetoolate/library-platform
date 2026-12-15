@@ -122,7 +122,5 @@ export function requireSelfOrStaff(context: AuthContextLike, accountId: string):
  * loans, holds, fines and notifications.
  */
 export function requireSelfOrStaffOrService(context: AuthContextLike, accountId: string): AuthUser {
-  const user = requireAuth(context);
-  if (!isSelfOrStaffOrService(user, accountId)) throw Errors.forbidden();
-  return user;
+  return requireSelfOrRole(context, accountId, ...STAFF_OR_SERVICE_ROLES);
 }
