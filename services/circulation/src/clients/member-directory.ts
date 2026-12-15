@@ -171,32 +171,37 @@ export class MemberDirectory {
 
   /** Applies a `member.registered` event. */
   async onRegistered(payload: DomainEventMap['member.registered']): Promise<void> {
-    const limits = defaultLimitsForTier(payload.tier);
-    await this.options.repository.upsertMemberSnapshot({
-      memberId: payload.memberId,
-      email: payload.email,
-      displayName: payload.displayName,
+    const { maxActiveLoans, maxHolds } = defaultLimitsForTier(payload.tier);
+    await this.upsertSnapshot(payload, {
       membershipNumber: payload.membershipNumber,
       status: 'active',
       tier: payload.tier,
-      maxActiveLoans: limits.maxActiveLoans,
-      maxHolds: limits.maxHolds,
+      maxActiveLoans,
+      maxHolds,
     });
   }
 
   /** Applies a `member.updated` event without clobbering the status. */
   async onUpdated(payload: DomainEventMap['member.updated']): Promise<void> {
     const existing = await this.options.repository.findMemberSnapshot(payload.memberId);
-    await this.options.repository.upsertMemberSnapshot({
-      memberId: payload.memberId,
-      email: payload.email,
-      displayName: payload.displayName,
+    await this.upsertSnapshot(payload, {
       membershipNumber: existing?.membershipNumber ?? null,
       status: existing?.status ?? 'active',
       tier: payload.tier,
       maxActiveLoans: payload.maxActiveLoans,
       maxHolds: payload.maxHolds,
     });
+  }
+
+  /** Upserts the projection from an event's contact fields plus its specifics. */
+  private upsertSnapshot(
+    contact: Pick<NewMemberSnapshotRow, 'memberId' | 'email' | 'displayName'>,
+    values: Pick<
+      NewMemberSnapshotRow,
+      'membershipNumber' | 'status' | 'tier' | 'maxActiveLoans' | 'maxHolds'
+    >,
+  ): Promise<MemberSnapshotRow> {
+    return this.options.repository.upsertMemberSnapshot({ ...contact, ...values });
   }
 
   /** Applies a `member.status_changed` event to an existing projection. */
