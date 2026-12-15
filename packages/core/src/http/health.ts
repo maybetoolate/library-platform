@@ -15,16 +15,23 @@ export function pingCheck(target: { ping: () => Promise<unknown> }): HealthCheck
 }
 
 /**
- * Readiness probes for the PostgreSQL and Redis clients every service owns.
+ * Readiness probes for the PostgreSQL and Redis clients every service owns,
+ * plus any service-specific probes (broker, object storage).
  *
- * Services spread their additional probes (broker, object storage) into the
- * result, so the two universal dependency names stay consistent.
+ * The two universal dependency names stay consistent while each service names
+ * only the extra dependencies it actually has.
  */
-export function serviceHealthChecks(
+export function serviceHealthChecks<
+  TExtra extends Record<string, HealthCheck> = Record<never, HealthCheck>,
+>(
   database: { ping: () => Promise<unknown> },
   redis: { ping: () => Promise<unknown> },
-): { postgres: HealthCheck; redis: HealthCheck } {
-  return { postgres: pingCheck(database), redis: pingCheck(redis) };
+  extra?: TExtra,
+): { postgres: HealthCheck; redis: HealthCheck } & TExtra {
+  return { postgres: pingCheck(database), redis: pingCheck(redis), ...extra } as {
+    postgres: HealthCheck;
+    redis: HealthCheck;
+  } & TExtra;
 }
 
 export interface HealthRoutesOptions {

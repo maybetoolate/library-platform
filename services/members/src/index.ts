@@ -101,9 +101,8 @@ await startSubgraphServer({
     logger,
     tokenConfig,
   }),
-  healthChecks: {
-    ...serviceHealthChecks(database, redis),
+  healthChecks: serviceHealthChecks(database, redis, {
     rabbitmq: () => eventBus.connect(),
-  },
+  }),
   onShutdown: [database.close, () => redis.quit(), () => eventBus.close()],
 });
