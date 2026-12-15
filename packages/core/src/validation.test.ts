@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { enumKeys, parseInput } from './validation.js';
+import { countryCode, enumKeys, parseInput } from './validation.js';
 
 describe('parseInput', () => {
   it('returns the parsed value', () => {
@@ -27,5 +27,13 @@ describe('parseInput', () => {
 describe('enumKeys', () => {
   it('returns map keys in declaration order', () => {
     expect(enumKeys({ ACTIVE: 'active', CLOSED: 'closed' })).toEqual(['ACTIVE', 'CLOSED']);
+  });
+});
+
+describe('countryCode', () => {
+  it('normalises an alpha-2 country code', () => {
+    expect(parseInput(z.object({ country: countryCode }), { country: ' us ' })).toEqual({
+      country: 'US',
+    });
   });
 });

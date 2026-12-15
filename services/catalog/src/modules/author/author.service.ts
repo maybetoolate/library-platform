@@ -1,11 +1,11 @@
 /**
  * Author use-cases.
  */
-import { paginate, parseInput, requireFound, type PageArgs } from '@lib/core';
+import { paginate, parseInput, requireFound, countryCode, type PageArgs } from '@lib/core';
 import { z } from 'zod';
 import { withDatabaseErrors } from '../../lib/db-errors.js';
 import { defined } from '@lib/db';
-import { MAX_YEAR, countryCode } from '../../lib/schemas.js';
+import { MAX_YEAR } from '../../lib/schemas.js';
 import type { AuthorRow } from '../../db/schema.js';
 import type { AuthorRepository } from './author.repository.js';
 

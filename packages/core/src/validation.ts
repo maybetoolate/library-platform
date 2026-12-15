@@ -5,8 +5,11 @@
  * formats). Resolvers validate their inputs with Zod and receive a typed value
  * or a `BAD_USER_INPUT` error containing per-field details.
  */
-import type { z } from 'zod';
+import { z } from 'zod';
 import { Errors } from './errors.js';
+
+/** ISO 3166-1 alpha-2 country code, normalised to upper case. */
+export const countryCode = z.string().trim().length(2).toUpperCase();
 
 export function parseInput<TSchema extends z.ZodTypeAny>(
   schema: TSchema,

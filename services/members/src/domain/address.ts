@@ -5,6 +5,7 @@
  * columns) and the read path (columns to GraphQL) need the same field list. It
  * lives here to keep the six columns from drifting apart.
  */
+import { countryCode } from '@lib/core';
 import { z } from 'zod';
 import type { MemberRow, NewMemberRow } from '../db/schema.js';
 
@@ -14,7 +15,7 @@ export const addressInputSchema = z.object({
   city: z.string().trim().max(120).nullish(),
   region: z.string().trim().max(120).nullish(),
   postalCode: z.string().trim().max(20).nullish(),
-  country: z.string().trim().length(2).toUpperCase().nullish(),
+  country: countryCode.nullish(),
 });
 
 export type AddressInput = z.infer<typeof addressInputSchema>;
