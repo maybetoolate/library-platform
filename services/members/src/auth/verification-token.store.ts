@@ -6,16 +6,12 @@
  * replayed link succeeds at most once.
  */
 import type Redis from 'ioredis';
+import { HashedTokenStore } from './hashed-token.store.js';
 import { generateToken, hashSecret } from './secret-hash.js';
 
-export class VerificationTokenStore {
-  constructor(
-    private readonly redis: Redis,
-    private readonly ttlSeconds: number,
-  ) {}
-
-  private key(token: string): string {
-    return `auth:verify:${hashSecret(token)}`;
+export class VerificationTokenStore extends HashedTokenStore {
+  constructor(redis: Redis, ttlSeconds: number) {
+    super(redis, 'auth:verify:', ttlSeconds);
   }
 
   /** Newest outstanding token hash for an account, used to revoke older links. */
@@ -60,18 +56,12 @@ export class VerificationTokenStore {
     return this.issue(accountId);
   }
 
-  /** Returns the account id and revokes the token atomically. */
-  async consume(token: string): Promise<string | null> {
+  override async consume(token: string): Promise<string | null> {
     const hash = hashSecret(token);
-    const accountId = await this.redis.getdel(this.key(token));
+    const accountId = await super.consume(token);
     if (!accountId) return null;
     const current = await this.redis.get(this.accountKey(accountId));
     if (current === hash) await this.redis.del(this.accountKey(accountId));
     return accountId;
-  }
-
-  /** Invalidates any outstanding link for an account. */
-  async revoke(token: string): Promise<void> {
-    await this.redis.del(this.key(token));
   }
 }

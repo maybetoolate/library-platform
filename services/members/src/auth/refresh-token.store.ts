@@ -1,40 +1,21 @@
 /**
  * Refresh-token session store.
  *
- * Refresh tokens are opaque random strings. Only their SHA-256 hash is stored
- * in Redis, so a Redis dump cannot be replayed. Rotation is mandatory: every
+ * Refresh tokens are opaque random strings. Rotation is mandatory: every
  * refresh consumes the old token and issues a new one.
  */
 import type Redis from 'ioredis';
-import { generateToken, hashSecret } from './secret-hash.js';
+import { HashedTokenStore } from './hashed-token.store.js';
+import { generateToken } from './secret-hash.js';
 
-export class RefreshTokenStore {
-  constructor(
-    private readonly redis: Redis,
-    private readonly ttlSeconds: number,
-  ) {}
-
-  private key(token: string): string {
-    return `auth:refresh:${hashSecret(token)}`;
+export class RefreshTokenStore extends HashedTokenStore {
+  constructor(redis: Redis, ttlSeconds: number) {
+    super(redis, 'auth:refresh:', ttlSeconds);
   }
 
   async issue(accountId: string): Promise<string> {
     const token = generateToken(48);
     await this.redis.set(this.key(token), accountId, 'EX', this.ttlSeconds);
     return token;
-  }
-
-  /**
-   * Returns the account id and revokes the token atomically.
-   *
-   * `GETDEL` guarantees that two concurrent refreshes cannot both succeed with
-   * the same token, which is what makes rotation safe against replay.
-   */
-  async consume(token: string): Promise<string | null> {
-    return this.redis.getdel(this.key(token));
-  }
-
-  async revoke(token: string): Promise<void> {
-    await this.redis.del(this.key(token));
   }
 }
