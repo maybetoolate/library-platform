@@ -91,9 +91,22 @@ export class MemberDirectory {
     memberId: string,
     options: { forceRefresh?: boolean } = {},
   ): Promise<MemberSnapshotRow | null> {
-    const { repository, logger } = this.options;
-    const cached = await repository.findMemberSnapshot(memberId);
+    const cached = await this.options.repository.findMemberSnapshot(memberId);
     if (cached && !options.forceRefresh && this.isFresh(cached)) return cached;
+    return this.refresh(memberId, cached);
+  }
+
+  /**
+   * Refreshes one snapshot from the members service.
+   *
+   * `cached` is the row the caller already loaded, so the stale-fallback path
+   * does not need a second lookup.
+   */
+  private async refresh(
+    memberId: string,
+    cached: MemberSnapshotRow | null,
+  ): Promise<MemberSnapshotRow | null> {
+    const { repository, logger } = this.options;
 
     try {
       const remote = await this.fetchMember(memberId);
@@ -118,20 +131,20 @@ export class MemberDirectory {
     if (unique.length === 0) return result;
 
     const snapshots = await this.options.repository.findSnapshotsByIds(unique);
-    const known = new Set(snapshots.map((snapshot) => snapshot.memberId));
+    const snapshotById = new Map(snapshots.map((snapshot) => [snapshot.memberId, snapshot]));
     const toFetch: string[] = [];
     for (const snapshot of snapshots) {
       if (this.isFresh(snapshot)) result.set(snapshot.memberId, snapshot);
       else toFetch.push(snapshot.memberId);
     }
     for (const id of unique) {
-      if (!known.has(id)) toFetch.push(id);
+      if (!snapshotById.has(id)) toFetch.push(id);
     }
 
     const fetched = await Promise.all(
       toFetch.map(async (id) => {
         try {
-          return [id, await this.get(id)] as const;
+          return [id, await this.refresh(id, snapshotById.get(id) ?? null)] as const;
         } catch (error) {
           this.options.logger.warn({ err: error, memberId: id }, 'member lookup failed');
           return [id, null] as const;
