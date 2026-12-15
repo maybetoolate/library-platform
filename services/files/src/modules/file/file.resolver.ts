@@ -2,10 +2,9 @@
  * File resolvers.
  */
 import {
-  Errors,
-  isStaff,
   pageArgs,
   requireAuth,
+  requireSelfOrStaff,
   requireStaffOrService,
   requireVerified,
 } from '@lib/core';
@@ -22,14 +21,11 @@ import {
 export const fileResolvers = {
   Query: {
     file: async (_parent, args, context) => {
-      const user = requireAuth(context);
       const file = await context.loaders.fileById.load(args.id);
       if (!file) return null;
       // Metadata is tenant-scoped too: without this check any authenticated
       // user could enumerate other members' uploads by id.
-      if (file.ownerAccountId !== user.accountId && !isStaff(user)) {
-        throw Errors.forbidden();
-      }
+      requireSelfOrStaff(context, file.ownerAccountId);
       return file;
     },
 
