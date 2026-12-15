@@ -18,6 +18,7 @@ import {
   type PageArgs,
 } from '@lib/core';
 import { z } from 'zod';
+import { asPostgresError } from '@lib/db';
 import {
   calculateDueDate,
   calculateFineCents,
@@ -258,8 +259,7 @@ export class CirculationService {
       return true;
     } catch (error) {
       if (error instanceof AppError) throw error;
-      const pgError = error as { code?: string };
-      if (pgError.code === '23503') {
+      if (asPostgresError(error).code === '23503') {
         throw Errors.conflict('Copies with loan history cannot be deleted');
       }
       throw mapDatabaseError(error);
