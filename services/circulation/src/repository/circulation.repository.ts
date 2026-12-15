@@ -504,17 +504,20 @@ export class CirculationRepository {
       );
       if (!copy) return { outcome: 'copy_unavailable' } as const;
 
+      const now = new Date();
       if (input.releaseCopyId && input.releaseCopyId !== copy.id) {
-        await this.releaseReservedCopy(tx, input.releaseCopyId, new Date(), input.holdExpiresAt);
+        await this.releaseReservedCopy(tx, input.releaseCopyId, now, input.holdExpiresAt);
       }
 
       const loan = await insertReturning(tx, loans, input.values, 'Loan insert');
 
       if (input.fulfillHoldId) {
-        await tx
-          .update(holds)
-          .set({ status: 'fulfilled', fulfilledAt: new Date(), reservedCopyId: null })
-          .where(and(eq(holds.id, input.fulfillHoldId), inArray(holds.status, OPEN_HOLD_STATUSES)));
+        await updateFirstWhere(
+          tx,
+          holds,
+          and(eq(holds.id, input.fulfillHoldId), inArray(holds.status, OPEN_HOLD_STATUSES)),
+          { status: 'fulfilled', fulfilledAt: now, reservedCopyId: null },
+        );
       }
 
       return { outcome: 'created', loan, copy } as const;
@@ -792,10 +795,12 @@ export class CirculationRepository {
         : null;
 
       if (!readyHold && copyId) {
-        await tx
-          .update(copies)
-          .set({ status: 'available' })
-          .where(and(eq(copies.id, copyId), eq(copies.status, 'reserved')));
+        await updateFirstWhere(
+          tx,
+          copies,
+          and(eq(copies.id, copyId), eq(copies.status, 'reserved')),
+          { status: 'available' },
+        );
       }
 
       return { expired, readyHold };
@@ -880,7 +885,7 @@ export class CirculationRepository {
 
   /** Undoes a claim when the reminder event could not be published. */
   async releaseDueReminder(loanId: string): Promise<void> {
-    await this.db.update(loans).set({ dueReminderSentAt: null }).where(eq(loans.id, loanId));
+    await updateById(this.db, loans, loanId, { dueReminderSentAt: null });
   }
 
   /** Atomically transitions overdue loans; only the claiming scan gets rows. */

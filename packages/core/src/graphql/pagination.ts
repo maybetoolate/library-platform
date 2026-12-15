@@ -96,8 +96,6 @@ export interface BuildConnectionInput<T extends { createdAt: Date; id: string }>
   rows: T[];
   requested: number;
   totalCount: number;
-  /** Optional mapper, e.g. row -> GraphQL view model. */
-  map?: (row: T) => T;
 }
 
 /** Converts a `limit + 1` row window into a Relay connection. */
@@ -106,10 +104,9 @@ export function buildConnection<T extends { createdAt: Date; id: string }>(
 ): Connection<T> {
   const hasNextPage = input.rows.length > input.requested;
   const nodes = hasNextPage ? input.rows.slice(0, input.requested) : input.rows;
-  const map = input.map ?? ((row: T) => row);
   const edges = nodes.map((row) => ({
     cursor: encodeCursor({ createdAt: row.createdAt, id: row.id }),
-    node: map(row),
+    node: row,
   }));
 
   return {

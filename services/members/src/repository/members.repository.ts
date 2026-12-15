@@ -128,7 +128,7 @@ export class MembersRepository {
   }
 
   async touchLastLogin(id: string): Promise<void> {
-    await this.db.update(accounts).set({ lastLoginAt: new Date() }).where(eq(accounts.id, id));
+    await updateById(this.db, accounts, id, { lastLoginAt: new Date() });
   }
 
   async markEmailVerified(id: string): Promise<AccountRow | null> {
@@ -154,14 +154,11 @@ export class MembersRepository {
 
       if (!account) return null;
 
-      await tx
-        .update(members)
-        .set({
-          phone: null,
-          ...EMPTY_ADDRESS,
-          membershipNumber: `DELETED-${id.slice(0, 8)}`,
-        })
-        .where(eq(members.id, id));
+      await updateById(tx, members, id, {
+        phone: null,
+        ...EMPTY_ADDRESS,
+        membershipNumber: `DELETED-${id.slice(0, 8)}`,
+      });
 
       return account;
     });

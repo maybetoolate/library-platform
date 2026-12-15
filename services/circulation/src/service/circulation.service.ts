@@ -656,10 +656,10 @@ export class CirculationService {
   /** Expires ready holds whose pickup window elapsed, reallocating copies. */
   async runHoldExpiryScan(now = new Date()): Promise<number> {
     const ids = await this.repository.findExpiredReadyHoldIds(now, 100);
+    const nextExpiresAt = this.holdExpiryAt(now);
     let expired = 0;
 
     for (const id of ids) {
-      const nextExpiresAt = this.holdExpiryAt(now);
       const result = await this.repository.expireReadyHold(id, now, nextExpiresAt);
       if (!result) continue;
 
