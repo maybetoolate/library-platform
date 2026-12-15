@@ -13,6 +13,7 @@ import {
   type ASTNode,
   type ASTVisitor,
   type DocumentNode,
+  type FieldNode,
   type FragmentDefinitionNode,
   type OperationDefinitionNode,
   type SelectionSetNode,
@@ -98,30 +99,47 @@ function fieldDepth(
   return depth;
 }
 
+/**
+ * Sums `score` over every field reachable from a selection set, descending
+ * into inline fragments and following each named fragment at most once.
+ */
+function scoreSelections(
+  selectionSet: SelectionSetNode | undefined,
+  fragments: FragmentMap,
+  seen: Set<string>,
+  score: (field: FieldNode) => number,
+): number {
+  if (!selectionSet) return 0;
+
+  let total = 0;
+  for (const selection of selectionSet.selections) {
+    if (selection.kind === Kind.FIELD) {
+      total += score(selection);
+      total += scoreSelections(selection.selectionSet, fragments, seen, score);
+      continue;
+    }
+    if (selection.kind === Kind.INLINE_FRAGMENT) {
+      total += scoreSelections(selection.selectionSet, fragments, seen, score);
+      continue;
+    }
+
+    // Named fragment spread.
+    const name = selection.name.value;
+    if (seen.has(name)) continue;
+    const fragment = fragments.get(name);
+    if (!fragment) continue;
+    seen.add(name);
+    total += scoreSelections(fragment.selectionSet, fragments, seen, score);
+  }
+  return total;
+}
+
 function countAliases(
   selectionSet: SelectionSetNode | undefined,
   fragments: FragmentMap,
   seen: Set<string>,
 ): number {
-  if (!selectionSet) return 0;
-
-  let aliases = 0;
-  for (const selection of selectionSet.selections) {
-    if (selection.kind === Kind.FIELD) {
-      if (selection.alias) aliases += 1;
-      aliases += countAliases(selection.selectionSet, fragments, seen);
-    } else if (selection.kind === Kind.INLINE_FRAGMENT) {
-      aliases += countAliases(selection.selectionSet, fragments, seen);
-    } else {
-      const name = selection.name.value;
-      if (seen.has(name)) continue;
-      const fragment = fragments.get(name);
-      if (!fragment) continue;
-      seen.add(name);
-      aliases += countAliases(fragment.selectionSet, fragments, seen);
-    }
-  }
-  return aliases;
+  return scoreSelections(selectionSet, fragments, seen, (field) => (field.alias ? 1 : 0));
 }
 
 function rootFieldCount(
@@ -129,24 +147,7 @@ function rootFieldCount(
   fragments: FragmentMap,
   seen: Set<string>,
 ): number {
-  if (!selectionSet) return 0;
-
-  let count = 0;
-  for (const selection of selectionSet.selections) {
-    if (selection.kind === Kind.FIELD) {
-      count += 1;
-    } else if (selection.kind === Kind.INLINE_FRAGMENT) {
-      count += rootFieldCount(selection.selectionSet, fragments, seen);
-    } else {
-      const name = selection.name.value;
-      if (seen.has(name)) continue;
-      const fragment = fragments.get(name);
-      if (!fragment) continue;
-      seen.add(name);
-      count += rootFieldCount(fragment.selectionSet, fragments, seen);
-    }
-  }
-  return count;
+  return scoreSelections(selectionSet, fragments, seen, () => 1);
 }
 
 function fragmentDefinitions(document: DocumentNode): FragmentMap {
