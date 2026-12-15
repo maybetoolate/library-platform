@@ -44,6 +44,19 @@ export interface RunningSubgraphServer {
   close: () => Promise<void>;
 }
 
+const BODY_PARSER_FAILURES: Record<string, { status: number; message: string; code: string }> = {
+  'entity.too.large': {
+    status: 413,
+    message: 'Request body is too large',
+    code: 'BAD_USER_INPUT',
+  },
+  'entity.parse.failed': {
+    status: 400,
+    message: 'Malformed JSON request body',
+    code: 'BAD_REQUEST',
+  },
+};
+
 export async function startSubgraphServer<C extends BaseContext>(
   options: SubgraphServerOptions<C>,
 ): Promise<RunningSubgraphServer> {
@@ -74,20 +87,10 @@ export async function startSubgraphServer<C extends BaseContext>(
 
   app.use((error: unknown, _request: Request, response: Response, next: NextFunction) => {
     const bodyError = error as { type?: string; status?: number };
-    if (bodyError.type === 'entity.too.large') {
-      response.status(413).json({
-        errors: [
-          {
-            message: 'Request body is too large',
-            extensions: { code: 'BAD_USER_INPUT' },
-          },
-        ],
-      });
-      return;
-    }
-    if (bodyError.type === 'entity.parse.failed') {
-      response.status(400).json({
-        errors: [{ message: 'Malformed JSON request body', extensions: { code: 'BAD_REQUEST' } }],
+    const failure = bodyError.type ? BODY_PARSER_FAILURES[bodyError.type] : undefined;
+    if (failure) {
+      response.status(failure.status).json({
+        errors: [{ message: failure.message, extensions: { code: failure.code } }],
       });
       return;
     }
