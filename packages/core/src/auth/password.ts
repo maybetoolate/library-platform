@@ -29,6 +29,37 @@ const PARAMS = {
 /** Upper bound for scrypt memory; protects verification from hostile hashes. */
 const MAX_MEMORY_BYTES = 128 * 1024 * 1024;
 
+interface ParsedHash {
+  N: number;
+  r: number;
+  p: number;
+  salt: Buffer;
+  hash: Buffer;
+}
+
+/**
+ * Parses the self-describing hash format used by both verification and rehash
+ * checks, so the two callers cannot disagree about what a valid record is.
+ * Empty salt/hash buffers are returned as-is; verification rejects them.
+ */
+function parseHash(stored: string): ParsedHash | null {
+  const parts = stored.split('$');
+  if (parts.length !== 6 || parts[0] !== 'scrypt') return null;
+
+  const N = Number(parts[1]);
+  const r = Number(parts[2]);
+  const p = Number(parts[3]);
+  if (!Number.isFinite(N) || !Number.isFinite(r) || !Number.isFinite(p)) return null;
+
+  return {
+    N,
+    r,
+    p,
+    salt: Buffer.from(parts[4] ?? '', 'base64url'),
+    hash: Buffer.from(parts[5] ?? '', 'base64url'),
+  };
+}
+
 function scrypt(
   password: string,
   salt: Buffer,
@@ -69,26 +100,20 @@ export async function hashPassword(password: string): Promise<string> {
  * records cannot be used to probe timing behaviour.
  */
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
-  const parts = stored.split('$');
-  if (parts.length !== 6 || parts[0] !== 'scrypt') return false;
+  const parsed = parseHash(stored);
+  if (!parsed) return false;
 
-  const N = Number(parts[1]);
-  const r = Number(parts[2]);
-  const p = Number(parts[3]);
-  if (!Number.isFinite(N) || !Number.isFinite(r) || !Number.isFinite(p)) return false;
-
-  const salt = Buffer.from(parts[4] ?? '', 'base64url');
-  const expected = Buffer.from(parts[5] ?? '', 'base64url');
-  if (salt.length === 0 || expected.length === 0) return false;
+  const { N, r, p, salt, hash } = parsed;
+  if (salt.length === 0 || hash.length === 0) return false;
 
   try {
-    const actual = await scrypt(password, salt, expected.length, {
+    const actual = await scrypt(password, salt, hash.length, {
       N,
       r,
       p,
       maxmem: MAX_MEMORY_BYTES,
     });
-    return actual.length === expected.length && timingSafeEqual(actual, expected);
+    return actual.length === hash.length && timingSafeEqual(actual, hash);
   } catch {
     return false;
   }
@@ -100,15 +125,10 @@ export async function verifyPassword(password: string, stored: string): Promise<
  * login.
  */
 export function needsRehash(stored: string): boolean {
-  const parts = stored.split('$');
-  if (parts.length !== 6 || parts[0] !== 'scrypt') return true;
+  const parsed = parseHash(stored);
+  if (!parsed) return true;
 
-  const N = Number(parts[1]);
-  const r = Number(parts[2]);
-  const p = Number(parts[3]);
-  if (!Number.isFinite(N) || !Number.isFinite(r) || !Number.isFinite(p)) return true;
-
-  return N < PARAMS.N || r < PARAMS.r || p < PARAMS.p;
+  return parsed.N < PARAMS.N || parsed.r < PARAMS.r || parsed.p < PARAMS.p;
 }
 
 /**
