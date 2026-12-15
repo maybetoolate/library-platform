@@ -4,12 +4,11 @@
 import type { Logger } from '@lib/core';
 import { MINUTE_MS } from '@lib/core';
 import { redisOptionsFromUrl, startQueueWorker } from '@lib/messaging';
-import type { DeliveryQueue } from './queue.js';
+import { TASK_DELIVER, type DeliveryQueue } from './queue.js';
 import type { NotificationsService } from '../service/notifications.service.js';
 
-export const TASK_DELIVER = 'deliver-notification';
-export const TASK_CLEANUP = 'notification-cleanup';
-export const TASK_SWEEP = 'notification-sweep';
+const TASK_CLEANUP = 'notification-cleanup';
+const TASK_SWEEP = 'notification-sweep';
 
 export interface NotificationWorkers {
   close: () => Promise<void>;

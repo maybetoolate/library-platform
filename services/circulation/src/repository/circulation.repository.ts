@@ -48,6 +48,7 @@ import {
   type CopyStatus,
   type FineReason,
   type FineRow,
+  type FineStatus,
   type HoldRow,
   type HoldStatus,
   type LoanRow,
@@ -81,7 +82,7 @@ export interface ListHoldsFilter {
 
 export interface ListFinesFilter {
   memberId?: string | null;
-  status?: 'unpaid' | 'paid' | 'waived' | null;
+  status?: FineStatus | null;
   loanId?: string | null;
 }
 

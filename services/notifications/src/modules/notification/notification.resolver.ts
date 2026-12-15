@@ -80,7 +80,10 @@ export const notificationResolvers = {
   Member: {
     notifications: (member: MemberReference, args, context) => {
       requireSelfOrStaffOrService(context, member.id);
-      return context.services.notifications.listMine(member.id, args);
+      return context.services.notifications.listMine(member.id, {
+        ...pageArgs(args),
+        unreadOnly: args.unreadOnly,
+      });
     },
 
     unreadNotificationCount: (member: MemberReference, _args, context) => {

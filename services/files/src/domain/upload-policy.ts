@@ -7,10 +7,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { Errors } from '@lib/core';
-
-export const FILE_PURPOSES = ['book_cover', 'ebook', 'avatar', 'attachment'] as const;
-
-export type FilePurpose = (typeof FILE_PURPOSES)[number];
+import { FILE_PURPOSES, type FilePurpose } from './purposes.js';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'] as const;
 

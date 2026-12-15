@@ -18,9 +18,9 @@ import {
 } from '@lib/core';
 import type { ObjectStorage } from '@lib/storage';
 import { z } from 'zod';
+import { FILE_PURPOSES, type FilePurpose } from '../domain/purposes.js';
 import {
   buildObjectKey,
-  FILE_PURPOSES,
   isAllowedContentType,
   isContentConsistent,
   isPublicPurpose,
@@ -28,7 +28,6 @@ import {
   normalizeContentType,
   normalizeFileName,
   validateUpload,
-  type FilePurpose,
   type UploadLimits,
 } from '../domain/upload-policy.js';
 import { withDatabaseErrors } from '../lib/db-errors.js';

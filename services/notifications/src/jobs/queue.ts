@@ -8,11 +8,12 @@
 import type { Queue } from 'bullmq';
 import { createQueue, redisOptionsFromUrl } from '@lib/messaging';
 import type { DeliveryScheduler } from '../service/notifications.service.js';
-import { TASK_DELIVER } from './workers.js';
 
 export type DeliveryQueue = Queue<{ notificationId?: string }>;
 
-export const NOTIFICATIONS_QUEUE = 'notifications';
+export const TASK_DELIVER = 'deliver-notification';
+
+const NOTIFICATIONS_QUEUE = 'notifications';
 
 export function createDeliveryQueue(redisUrl: string): DeliveryQueue {
   return createQueue<{ notificationId?: string }>(

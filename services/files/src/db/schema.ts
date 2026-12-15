@@ -17,13 +17,9 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 import { timestamps, uuidPrimaryKey } from '@lib/db/columns';
+import { FILE_PURPOSES } from '../domain/purposes.js';
 
-export const filePurposeEnum = pgEnum('file_purpose', [
-  'book_cover',
-  'ebook',
-  'avatar',
-  'attachment',
-]);
+export const filePurposeEnum = pgEnum('file_purpose', FILE_PURPOSES);
 
 export const fileStatusEnum = pgEnum('file_status', ['pending', 'ready', 'deleted']);
 
