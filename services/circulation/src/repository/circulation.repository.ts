@@ -37,6 +37,7 @@ import {
   updateFirstWhere,
 } from '@lib/db';
 import type { Db } from '../db/client.js';
+import { OPEN_HOLD_STATUSES, OPEN_LOAN_STATUSES } from '../domain/status.js';
 import {
   copies,
   fines,
@@ -273,7 +274,7 @@ export class CirculationRepository {
     const holdRows = await this.db
       .select({ bookId: holds.bookId, value: count() })
       .from(holds)
-      .where(and(inArray(holds.bookId, bookIds), inArray(holds.status, ['pending', 'ready'])))
+      .where(and(inArray(holds.bookId, bookIds), inArray(holds.status, OPEN_HOLD_STATUSES)))
       .groupBy(holds.bookId);
 
     for (const row of holdRows) {
@@ -348,7 +349,7 @@ export class CirculationRepository {
     return findFirstWhere(
       this.db,
       loans,
-      and(eq(loans.copyId, copyId), inArray(loans.status, ['active', 'overdue'])),
+      and(eq(loans.copyId, copyId), inArray(loans.status, OPEN_LOAN_STATUSES)),
     );
   }
 
@@ -359,7 +360,7 @@ export class CirculationRepository {
       and(
         eq(loans.memberId, memberId),
         eq(loans.bookId, bookId),
-        inArray(loans.status, ['active', 'overdue']),
+        inArray(loans.status, OPEN_LOAN_STATUSES),
       ),
     );
   }
@@ -383,7 +384,7 @@ export class CirculationRepository {
     return countRows(
       this.db,
       loans,
-      and(eq(loans.memberId, memberId), inArray(loans.status, ['active', 'overdue'])),
+      and(eq(loans.memberId, memberId), inArray(loans.status, OPEN_LOAN_STATUSES)),
     );
   }
 
@@ -398,7 +399,7 @@ export class CirculationRepository {
     const loanRows = await this.db
       .select({ memberId: loans.memberId, value: count() })
       .from(loans)
-      .where(and(inArray(loans.memberId, memberIds), inArray(loans.status, ['active', 'overdue'])))
+      .where(and(inArray(loans.memberId, memberIds), inArray(loans.status, OPEN_LOAN_STATUSES)))
       .groupBy(loans.memberId);
     for (const row of loanRows) {
       const entry = stats.get(row.memberId);
@@ -408,7 +409,7 @@ export class CirculationRepository {
     const holdRows = await this.db
       .select({ memberId: holds.memberId, value: count() })
       .from(holds)
-      .where(and(inArray(holds.memberId, memberIds), inArray(holds.status, ['pending', 'ready'])))
+      .where(and(inArray(holds.memberId, memberIds), inArray(holds.status, OPEN_HOLD_STATUSES)))
       .groupBy(holds.memberId);
     for (const row of holdRows) {
       const entry = stats.get(row.memberId);
@@ -492,10 +493,7 @@ export class CirculationRepository {
       const openLoans = await countRows(
         tx,
         loans,
-        and(
-          eq(loans.memberId, input.values.memberId),
-          inArray(loans.status, ['active', 'overdue']),
-        ),
+        and(eq(loans.memberId, input.values.memberId), inArray(loans.status, OPEN_LOAN_STATUSES)),
       );
       if (openLoans >= input.maxActiveLoans) {
         return { outcome: 'limit_reached' } as const;
@@ -534,9 +532,7 @@ export class CirculationRepository {
         await tx
           .update(holds)
           .set({ status: 'fulfilled', fulfilledAt: new Date(), reservedCopyId: null })
-          .where(
-            and(eq(holds.id, input.fulfillHoldId), inArray(holds.status, ['pending', 'ready'])),
-          );
+          .where(and(eq(holds.id, input.fulfillHoldId), inArray(holds.status, OPEN_HOLD_STATUSES)));
       }
 
       return { outcome: 'created', loan, copy } as const;
@@ -557,7 +553,7 @@ export class CirculationRepository {
       loans,
       and(
         eq(loans.id, id),
-        inArray(loans.status, ['active', 'overdue']),
+        inArray(loans.status, OPEN_LOAN_STATUSES),
         eq(loans.renewedCount, expectedRenewedCount),
       ),
       values,
@@ -578,7 +574,7 @@ export class CirculationRepository {
       const loan = await updateFirstWhere(
         tx,
         loans,
-        and(eq(loans.id, input.loanId), inArray(loans.status, ['active', 'overdue'])),
+        and(eq(loans.id, input.loanId), inArray(loans.status, OPEN_LOAN_STATUSES)),
         {
           returnedAt: input.returnedAt,
           status: 'returned',
@@ -638,7 +634,7 @@ export class CirculationRepository {
       and(
         eq(holds.memberId, memberId),
         eq(holds.bookId, bookId),
-        inArray(holds.status, ['pending', 'ready']),
+        inArray(holds.status, OPEN_HOLD_STATUSES),
       ),
     );
   }
@@ -656,7 +652,7 @@ export class CirculationRepository {
     const [row] = await this.db
       .select({ id: holds.id })
       .from(holds)
-      .where(and(eq(holds.bookId, bookId), inArray(holds.status, ['pending', 'ready'])))
+      .where(and(eq(holds.bookId, bookId), inArray(holds.status, OPEN_HOLD_STATUSES)))
       .limit(1);
     return Boolean(row);
   }
@@ -665,7 +661,7 @@ export class CirculationRepository {
     return countRows(
       this.db,
       holds,
-      and(eq(holds.memberId, memberId), inArray(holds.status, ['pending', 'ready'])),
+      and(eq(holds.memberId, memberId), inArray(holds.status, OPEN_HOLD_STATUSES)),
     );
   }
 
@@ -676,7 +672,7 @@ export class CirculationRepository {
       const openHolds = await countRows(
         tx,
         holds,
-        and(eq(holds.memberId, values.memberId), inArray(holds.status, ['pending', 'ready'])),
+        and(eq(holds.memberId, values.memberId), inArray(holds.status, OPEN_HOLD_STATUSES)),
       );
       if (openHolds >= maxOpenHolds) {
         return { outcome: 'limit_reached' } as const;
@@ -772,7 +768,7 @@ export class CirculationRepository {
       const hold = await updateFirstWhere(
         tx,
         holds,
-        and(eq(holds.id, id), inArray(holds.status, ['pending', 'ready'])),
+        and(eq(holds.id, id), inArray(holds.status, OPEN_HOLD_STATUSES)),
         { status: 'cancelled', cancelledAt: now, reservedCopyId: null },
       );
       if (!hold) return null;
