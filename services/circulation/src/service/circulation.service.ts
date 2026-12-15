@@ -86,6 +86,11 @@ const borrowSchema = z.object({
   memberId: z.string().uuid(),
 });
 
+const placeHoldSchema = z.object({
+  memberId: z.string().uuid(),
+  bookId: z.string().uuid(),
+});
+
 const returnSchema = z
   .object({
     loanId: z.string().uuid().nullish(),
@@ -470,10 +475,7 @@ export class CirculationService {
   // ---------------------------------------------------------------------------
 
   async placeHold(memberId: string, bookId: string): Promise<HoldRow> {
-    const parsed = parseInput(
-      z.object({ memberId: z.string().uuid(), bookId: z.string().uuid() }),
-      { memberId, bookId },
-    );
+    const parsed = parseInput(placeHoldSchema, { memberId, bookId });
 
     const member = await this.members.requireActiveMember(parsed.memberId);
 

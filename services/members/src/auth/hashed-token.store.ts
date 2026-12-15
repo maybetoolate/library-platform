@@ -10,13 +10,18 @@ import { hashSecret } from './secret-hash.js';
 export class HashedTokenStore {
   constructor(
     protected readonly redis: Redis,
-    private readonly prefix: string,
+    protected readonly prefix: string,
     protected readonly ttlSeconds: number,
   ) {}
 
+  /** Redis key from an already-hashed token. */
+  protected keyForHash(hash: string): string {
+    return `${this.prefix}${hash}`;
+  }
+
   /** Redis key for a token; the raw token never reaches Redis. */
   protected key(token: string): string {
-    return `${this.prefix}${hashSecret(token)}`;
+    return this.keyForHash(hashSecret(token));
   }
 
   /** Returns the stored value and revokes the token atomically. */

@@ -1,7 +1,7 @@
 /**
  * Book resolvers.
  */
-import { requireStaff } from '@lib/core';
+import { pageArgs, requireStaff } from '@lib/core';
 import type { GqlResolvers } from '../../generated/graphql.js';
 import type { BookAuthorLink } from './book.repository.js';
 import { toGraphqlRole } from './book.roles.js';
@@ -13,7 +13,8 @@ export const bookResolvers = {
 
     bookByIsbn: (_parent, args, context) => context.services.book.findByIsbn(args.isbn13),
 
-    books: (_parent, args, context) => context.services.book.list(args),
+    books: (_parent, args, context) =>
+      context.services.book.list({ ...pageArgs(args), filter: args.filter }),
   },
 
   Mutation: {

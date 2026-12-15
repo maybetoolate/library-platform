@@ -1,14 +1,15 @@
 /**
  * Author resolvers.
  */
-import { requireStaff } from '@lib/core';
+import { pageArgs, requireStaff } from '@lib/core';
 import type { GqlResolvers } from '../../generated/graphql.js';
 
 export const authorResolvers = {
   Query: {
     author: (_parent, args, context) => context.services.author.findById(args.id),
 
-    authors: (_parent, args, context) => context.services.author.list(args),
+    authors: (_parent, args, context) =>
+      context.services.author.list({ ...pageArgs(args), search: args.search }),
   },
 
   Mutation: {

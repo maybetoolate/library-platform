@@ -1,14 +1,15 @@
 /**
  * Publisher resolvers.
  */
-import { requireStaff } from '@lib/core';
+import { pageArgs, requireStaff } from '@lib/core';
 import type { GqlResolvers } from '../../generated/graphql.js';
 
 export const publisherResolvers = {
   Query: {
     publisher: (_parent, args, context) => context.services.publisher.findById(args.id),
 
-    publishers: (_parent, args, context) => context.services.publisher.list(args),
+    publishers: (_parent, args, context) =>
+      context.services.publisher.list({ ...pageArgs(args), search: args.search }),
   },
 
   Mutation: {

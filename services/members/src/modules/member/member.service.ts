@@ -9,6 +9,7 @@ import {
   type AuthUser,
   type PageArgs,
 } from '@lib/core';
+import { defined } from '@lib/db';
 import { z } from 'zod';
 import type { AccountRow, AccountStatus, MemberRow, NewMemberRow } from '../../db/schema.js';
 import type { MembersRepository } from '../../repository/members.repository.js';
@@ -62,9 +63,7 @@ export class MemberService {
     const data = parseInput(updateProfileSchema, input);
 
     const account = requireFound(
-      await this.repository.updateAccount(accountId, {
-        ...(data.displayName !== undefined ? { displayName: data.displayName } : {}),
-      }),
+      await this.repository.updateAccount(accountId, defined({ displayName: data.displayName })),
       'Account',
       accountId,
     );

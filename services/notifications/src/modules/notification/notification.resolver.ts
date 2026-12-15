@@ -28,7 +28,10 @@ export const notificationResolvers = {
 
     myNotifications: (_parent, args, context) => {
       const user = requireAuth(context);
-      return context.services.notifications.listMine(user.accountId, args);
+      return context.services.notifications.listMine(user.accountId, {
+        ...pageArgs(args),
+        unreadOnly: args.unreadOnly,
+      });
     },
 
     notifications: (_parent, args, context) => {

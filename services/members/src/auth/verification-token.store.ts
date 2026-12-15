@@ -16,11 +16,11 @@ export class VerificationTokenStore extends HashedTokenStore {
 
   /** Newest outstanding token hash for an account, used to revoke older links. */
   private accountKey(accountId: string): string {
-    return `auth:verify:account:${accountId}`;
+    return `${this.prefix}account:${accountId}`;
   }
 
   private cooldownKey(accountId: string): string {
-    return `auth:verify:cooldown:${accountId}`;
+    return `${this.prefix}cooldown:${accountId}`;
   }
 
   async issue(accountId: string): Promise<string> {
@@ -30,7 +30,7 @@ export class VerificationTokenStore extends HashedTokenStore {
     // Only the newest link per account stays valid. Without this, an email
     // inbox keeps several working links alive for the whole TTL.
     const previous = await this.redis.get(this.accountKey(accountId));
-    if (previous) await this.redis.del(`auth:verify:${previous}`);
+    if (previous) await this.redis.del(this.keyForHash(previous));
 
     await this.redis
       .multi()
