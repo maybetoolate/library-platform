@@ -479,6 +479,27 @@ export class CirculationRepository {
   }
 
   /**
+   * Frees a reserved copy and immediately offers it to the next pending hold,
+   * so releasing a reservation never leaves the copy idle on the shelf.
+   */
+  private async releaseReservedCopy(
+    tx: Tx,
+    copyId: string,
+    now: Date,
+    expiresAt: Date,
+  ): Promise<void> {
+    const released = await updateFirstWhere(
+      tx,
+      copies,
+      and(eq(copies.id, copyId), eq(copies.status, 'reserved')),
+      { status: 'available' },
+    );
+    if (!released) return;
+
+    await this.reserveCopyForOldestPendingHold(tx, released.bookId, released.id, now, expiresAt);
+  }
+
+  /**
    * Atomically claims a copy and inserts the loan.
    *
    * The conditional `UPDATE ... WHERE status = expected` is the concurrency
@@ -508,22 +529,7 @@ export class CirculationRepository {
       if (!copy) return { outcome: 'copy_unavailable' } as const;
 
       if (input.releaseCopyId && input.releaseCopyId !== copy.id) {
-        const released = await updateFirstWhere(
-          tx,
-          copies,
-          and(eq(copies.id, input.releaseCopyId), eq(copies.status, 'reserved')),
-          { status: 'available' },
-        );
-
-        if (released) {
-          await this.reserveCopyForOldestPendingHold(
-            tx,
-            released.bookId,
-            released.id,
-            new Date(),
-            input.holdExpiresAt,
-          );
-        }
+        await this.releaseReservedCopy(tx, input.releaseCopyId, new Date(), input.holdExpiresAt);
       }
 
       const loan = await insertReturning(tx, loans, input.values, 'Loan insert');
@@ -775,24 +781,8 @@ export class CirculationRepository {
 
       // A cancelled ready hold frees its reserved copy; offer it to the next
       // pending hold instead of leaving it idle until another return happens.
-      const reservedCopyId = hold.reservedCopyId;
-      if (reservedCopyId) {
-        const released = await updateFirstWhere(
-          tx,
-          copies,
-          and(eq(copies.id, reservedCopyId), eq(copies.status, 'reserved')),
-          { status: 'available' },
-        );
-
-        if (released) {
-          await this.reserveCopyForOldestPendingHold(
-            tx,
-            released.bookId,
-            released.id,
-            now,
-            nextHoldExpiresAt,
-          );
-        }
+      if (hold.reservedCopyId) {
+        await this.releaseReservedCopy(tx, hold.reservedCopyId, now, nextHoldExpiresAt);
       }
 
       return hold;
