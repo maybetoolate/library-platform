@@ -165,7 +165,7 @@ export class FilesService {
    */
   async completeUpload(actor: AuthUser, fileId: string): Promise<FileAssetRow> {
     const file = requireFound(await this.repository.findById(fileId), 'File', fileId);
-    this.assertOwnerOrStaff(actor, file.ownerAccountId);
+    this.assertOwnerOrStaffOrService(actor, file.ownerAccountId);
 
     if (file.status === 'ready') return file;
     if (file.status === 'deleted') throw Errors.conflict('This file was deleted');
@@ -261,7 +261,7 @@ export class FilesService {
 
   async deleteFile(actor: AuthUser, fileId: string): Promise<boolean> {
     const file = requireFound(await this.repository.findById(fileId), 'File', fileId);
-    this.assertOwnerOrStaff(actor, file.ownerAccountId);
+    this.assertOwnerOrStaffOrService(actor, file.ownerAccountId);
 
     if (file.status === 'deleted') return true;
 
@@ -343,7 +343,7 @@ export class FilesService {
     return actor !== null && isSelfOrStaffOrService(actor, file.ownerAccountId);
   }
 
-  private assertOwnerOrStaff(actor: AuthUser, ownerAccountId: string): void {
+  private assertOwnerOrStaffOrService(actor: AuthUser, ownerAccountId: string): void {
     if (!isSelfOrStaffOrService(actor, ownerAccountId)) throw Errors.forbidden();
   }
 }

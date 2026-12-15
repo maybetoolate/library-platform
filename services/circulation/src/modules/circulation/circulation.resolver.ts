@@ -11,7 +11,7 @@ import {
   pageArgs,
   requireAuth,
   requireFound,
-  requireSelfOrStaffOrService as assertSelfOrStaff,
+  requireSelfOrStaffOrService,
   requireStaff,
   requireStaffOrService,
   requireVerified,
@@ -136,7 +136,7 @@ export const circulationResolvers = {
     loan: async (_parent, args, context) => {
       const loan = await context.loaders.loanById.load(args.id);
       if (!loan) return null;
-      assertSelfOrStaff(context, loan.memberId);
+      requireSelfOrStaffOrService(context, loan.memberId);
       return loan;
     },
 
@@ -159,7 +159,7 @@ export const circulationResolvers = {
     hold: async (_parent, args, context) => {
       const hold = await context.services.circulation.findHold(args.id);
       if (!hold) return null;
-      assertSelfOrStaff(context, hold.memberId);
+      requireSelfOrStaffOrService(context, hold.memberId);
       return hold;
     },
 
@@ -182,7 +182,7 @@ export const circulationResolvers = {
     fine: async (_parent, args, context) => {
       const fine = await context.services.circulation.findFine(args.id);
       if (!fine) return null;
-      assertSelfOrStaff(context, fine.memberId);
+      requireSelfOrStaffOrService(context, fine.memberId);
       return fine;
     },
 
@@ -234,7 +234,7 @@ export const circulationResolvers = {
           'Loan',
           args.input.loanId,
         );
-        assertSelfOrStaff(context, loan.memberId);
+        requireSelfOrStaffOrService(context, loan.memberId);
       } else if (!isStaffOrService(user)) {
         throw Errors.forbidden('Staff assistance is required to return a copy by barcode');
       }
@@ -248,7 +248,7 @@ export const circulationResolvers = {
         'Loan',
         args.loanId,
       );
-      assertSelfOrStaff(context, loan.memberId);
+      requireSelfOrStaffOrService(context, loan.memberId);
       return context.services.circulation.renewLoan(args.loanId);
     },
 
@@ -263,7 +263,7 @@ export const circulationResolvers = {
         'Hold',
         args.holdId,
       );
-      assertSelfOrStaff(context, hold.memberId);
+      requireSelfOrStaffOrService(context, hold.memberId);
       return context.services.circulation.cancelHold(args.holdId);
     },
 
@@ -334,7 +334,7 @@ export const circulationResolvers = {
 
   Member: {
     loans: (member: MemberReference, args, context) => {
-      assertSelfOrStaff(context, member.id);
+      requireSelfOrStaffOrService(context, member.id);
       return context.services.circulation.listLoans({
         ...pageArgs(args),
         filter: toLoanFilter({ memberId: member.id, status: args.status }),
@@ -342,7 +342,7 @@ export const circulationResolvers = {
     },
 
     holds: (member: MemberReference, args, context) => {
-      assertSelfOrStaff(context, member.id);
+      requireSelfOrStaffOrService(context, member.id);
       return context.services.circulation.listHolds({
         ...pageArgs(args),
         filter: toHoldFilter({ memberId: member.id }, args.status),
@@ -350,7 +350,7 @@ export const circulationResolvers = {
     },
 
     fines: (member: MemberReference, args, context) => {
-      assertSelfOrStaff(context, member.id);
+      requireSelfOrStaffOrService(context, member.id);
       return context.services.circulation.listFines({
         ...pageArgs(args),
         filter: toFineFilter({ memberId: member.id }, args.status),

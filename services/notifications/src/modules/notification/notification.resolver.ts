@@ -4,7 +4,7 @@
 import {
   pageArgs,
   requireAuth,
-  requireSelfOrStaffOrService as assertSelfOrStaff,
+  requireSelfOrStaffOrService,
   requireStaffOrService,
 } from '@lib/core';
 import type { NotificationsContext } from '../../context.js';
@@ -22,7 +22,7 @@ export const notificationResolvers = {
     notification: async (_parent, args, context) => {
       const notification = await context.loaders.notificationById.load(args.id);
       if (!notification) return null;
-      assertSelfOrStaff(context, notification.recipientAccountId);
+      requireSelfOrStaffOrService(context, notification.recipientAccountId);
       return notification;
     },
 
@@ -76,17 +76,17 @@ export const notificationResolvers = {
 
   Member: {
     notifications: (member: MemberReference, args, context) => {
-      assertSelfOrStaff(context, member.id);
+      requireSelfOrStaffOrService(context, member.id);
       return context.services.notifications.listMine(member.id, args);
     },
 
     unreadNotificationCount: (member: MemberReference, _args, context) => {
-      assertSelfOrStaff(context, member.id);
+      requireSelfOrStaffOrService(context, member.id);
       return context.services.notifications.unreadCount(member.id);
     },
 
     notificationPreferences: (member: MemberReference, _args, context) => {
-      assertSelfOrStaff(context, member.id);
+      requireSelfOrStaffOrService(context, member.id);
       return context.services.notifications.getPreferences(member.id);
     },
 
