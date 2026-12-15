@@ -6,7 +6,7 @@ import {
   createRedis,
   createServiceClient,
   JsonCache,
-  pingCheck,
+  serviceHealthChecks,
   signServiceToken,
   startSubgraphServer,
   operationLimitsFromEnv,
@@ -126,8 +126,7 @@ await startSubgraphServer({
     tokenConfig,
   }),
   healthChecks: {
-    postgres: pingCheck(database),
-    redis: pingCheck(redis),
+    ...serviceHealthChecks(database, redis),
     rabbitmq: () => eventBus.connect(),
   },
   onShutdown: [

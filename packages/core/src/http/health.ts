@@ -14,6 +14,19 @@ export function pingCheck(target: { ping: () => Promise<unknown> }): HealthCheck
   return () => target.ping();
 }
 
+/**
+ * Readiness probes for the PostgreSQL and Redis clients every service owns.
+ *
+ * Services spread their additional probes (broker, object storage) into the
+ * result, so the two universal dependency names stay consistent.
+ */
+export function serviceHealthChecks(
+  database: { ping: () => Promise<unknown> },
+  redis: { ping: () => Promise<unknown> },
+): { postgres: HealthCheck; redis: HealthCheck } {
+  return { postgres: pingCheck(database), redis: pingCheck(redis) };
+}
+
 export interface HealthRoutesOptions {
   service: string;
   checks: Record<string, HealthCheck>;

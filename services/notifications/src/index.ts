@@ -5,7 +5,7 @@ import {
   createLogger,
   createRedis,
   DAY_MS,
-  pingCheck,
+  serviceHealthChecks,
   startSubgraphServer,
   operationLimitsFromEnv,
 } from '@lib/core';
@@ -98,8 +98,7 @@ await startSubgraphServer({
     tokenConfig,
   }),
   healthChecks: {
-    postgres: pingCheck(database),
-    redis: pingCheck(redis),
+    ...serviceHealthChecks(database, redis),
     rabbitmq: () => eventBus.connect(),
   },
   onShutdown: [

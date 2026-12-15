@@ -9,7 +9,7 @@ import {
   createLogger,
   createRedis,
   JsonCache,
-  pingCheck,
+  serviceHealthChecks,
   startSubgraphServer,
   operationLimitsFromEnv,
 } from '@lib/core';
@@ -43,9 +43,6 @@ await startSubgraphServer({
     tokenConfig,
     bookCacheTtlSeconds: env.BOOK_CACHE_TTL_SECONDS,
   }),
-  healthChecks: {
-    postgres: pingCheck(database),
-    redis: pingCheck(redis),
-  },
+  healthChecks: serviceHealthChecks(database, redis),
   onShutdown: [database.close, () => redis.quit()],
 });
