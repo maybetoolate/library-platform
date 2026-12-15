@@ -48,9 +48,9 @@ export const COPY_CONDITION_FROM_GRAPHQL = invertEnum(COPY_CONDITION_TO_GRAPHQL)
   CopyCondition
 >;
 
-/** GraphQL copy names, used by input validation. */
-export const GRAPHQL_COPY_CONDITIONS = enumKeys(COPY_CONDITION_FROM_GRAPHQL);
-export const GRAPHQL_COPY_STATUSES = enumKeys(COPY_STATUS_FROM_GRAPHQL);
+/** Domain copy values used by service-level validation. */
+export const COPY_CONDITIONS = enumKeys(COPY_CONDITION_TO_GRAPHQL);
+export const COPY_STATUSES = enumKeys(COPY_STATUS_TO_GRAPHQL);
 
 export const LOAN_STATUS_TO_GRAPHQL = {
   active: 'ACTIVE',

@@ -9,13 +9,12 @@ import { withDatabaseErrors } from '../../lib/db-errors.js';
 import { defined } from '@lib/db';
 import { MAX_YEAR } from '../../lib/schemas.js';
 import type { BookRow, NewBookRow } from '../../db/schema.js';
-import type { GqlAuthorRole } from '../../generated/graphql.js';
-import type { AuthorLinkInput, BookFilter, BookRepository } from './book.repository.js';
-import { GRAPHQL_AUTHOR_ROLES, fromGraphqlRole } from './book.roles.js';
+import type { BookFilter, BookRepository } from './book.repository.js';
+import { AUTHOR_ROLES } from './book.roles.js';
 
 const authorLinkSchema = z.object({
   authorId: z.string().uuid(),
-  role: z.enum(GRAPHQL_AUTHOR_ROLES).default('AUTHOR'),
+  role: z.enum(AUTHOR_ROLES).default('author'),
 });
 
 const bookFields = {
@@ -85,7 +84,7 @@ export class BookService {
     };
 
     return withDatabaseErrors(() =>
-      this.repository.create(values, this.toAuthorLinks(data.authors), data.genreIds ?? []),
+      this.repository.create(values, data.authors ?? [], data.genreIds ?? []),
     );
   }
 
@@ -97,10 +96,8 @@ export class BookService {
       isbn13: isbn13 === undefined ? undefined : isbn13 ? parseIsbn13(isbn13) : null,
     });
 
-    const authorLinks = authors ? this.toAuthorLinks(authors) : undefined;
-
     const book = requireFound(
-      await withDatabaseErrors(() => this.repository.update(id, values, authorLinks, genreIds)),
+      await withDatabaseErrors(() => this.repository.update(id, values, authors, genreIds)),
       'Book',
       id,
     );
@@ -142,15 +139,6 @@ export class BookService {
   private async invalidate(bookId: string): Promise<void> {
     if (this.cacheTtlSeconds === 0) return;
     await this.cache.delete(bookCacheKey(bookId));
-  }
-
-  private toAuthorLinks(
-    authors: Array<{ authorId: string; role: GqlAuthorRole }> | undefined,
-  ): AuthorLinkInput[] {
-    return (authors ?? []).map((link) => ({
-      authorId: link.authorId,
-      role: fromGraphqlRole(link.role),
-    }));
   }
 }
 

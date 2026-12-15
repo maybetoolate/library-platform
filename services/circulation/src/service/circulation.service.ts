@@ -37,12 +37,7 @@ import type {
   NewFineRow,
   NewLoanRow,
 } from '../db/schema.js';
-import {
-  COPY_CONDITION_FROM_GRAPHQL,
-  COPY_STATUS_FROM_GRAPHQL,
-  GRAPHQL_COPY_CONDITIONS,
-  GRAPHQL_COPY_STATUSES,
-} from '../modules/circulation/circulation.enums.js';
+import { COPY_CONDITIONS, COPY_STATUSES } from '../modules/circulation/circulation.enums.js';
 import {
   emptyBookStats,
   emptyMemberStats,
@@ -70,15 +65,15 @@ export interface CirculationPolicy {
 const addCopySchema = z.object({
   bookId: z.string().uuid(),
   barcode: z.string().trim().min(3).max(64),
-  condition: z.enum(GRAPHQL_COPY_CONDITIONS).default('GOOD'),
+  condition: z.enum(COPY_CONDITIONS).default('good'),
   notes: z.string().trim().max(2_000).nullish(),
 });
 
 const updateCopySchema = z.object({
   barcode: z.string().trim().min(3).max(64).optional(),
-  condition: z.enum(GRAPHQL_COPY_CONDITIONS).optional(),
+  condition: z.enum(COPY_CONDITIONS).optional(),
   notes: z.string().trim().max(2_000).nullish(),
-  status: z.enum(GRAPHQL_COPY_STATUSES).optional(),
+  status: z.enum(COPY_STATUSES).optional(),
 });
 
 const borrowSchema = z.object({
@@ -214,7 +209,7 @@ export class CirculationService {
     const values: NewCopyRow = {
       bookId: data.bookId,
       barcode: data.barcode,
-      condition: COPY_CONDITION_FROM_GRAPHQL[data.condition],
+      condition: data.condition,
       notes: data.notes ?? null,
     };
 
@@ -226,13 +221,11 @@ export class CirculationService {
     const values: Partial<NewCopyRow> = {};
 
     if (data.barcode !== undefined) values.barcode = data.barcode;
-    if (data.condition !== undefined) {
-      values.condition = COPY_CONDITION_FROM_GRAPHQL[data.condition];
-    }
+    if (data.condition !== undefined) values.condition = data.condition;
     if (data.notes !== undefined) values.notes = data.notes ?? null;
 
     if (data.status !== undefined) {
-      const nextStatus = COPY_STATUS_FROM_GRAPHQL[data.status];
+      const nextStatus = data.status;
       const existing = requireFound(await this.repository.findCopyById(id), 'Copy', id);
 
       // `on_loan`, `available` and `reserved` are owned by the circulation

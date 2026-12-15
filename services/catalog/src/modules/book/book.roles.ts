@@ -18,8 +18,8 @@ const ROLE_TO_GRAPHQL = {
 
 const ROLE_FROM_GRAPHQL = invertEnum(ROLE_TO_GRAPHQL) satisfies Record<GqlAuthorRole, AuthorRole>;
 
-/** GraphQL role names, used to validate `BookAuthorInput.role`. */
-export const GRAPHQL_AUTHOR_ROLES = enumKeys(ROLE_FROM_GRAPHQL);
+/** Domain role names, used to validate `BookAuthorInput.role`. */
+export const AUTHOR_ROLES = enumKeys(ROLE_TO_GRAPHQL);
 
 export function toGraphqlRole(role: AuthorRole): GqlAuthorRole {
   return ROLE_TO_GRAPHQL[role];

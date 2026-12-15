@@ -17,7 +17,7 @@ import {
 import { z } from 'zod';
 import { addressInputSchema } from '../domain/address.js';
 import { ACCOUNT_ROLE_TO_JWT } from '../domain/roles.js';
-import { GRAPHQL_MEMBERSHIP_TIERS } from '../modules/member/member.enums.js';
+import { MEMBERSHIP_TIERS } from '../modules/member/member.enums.js';
 import { withDatabaseErrors } from '../lib/db-errors.js';
 import type { AccountRow, MembershipTier } from '../db/schema.js';
 import type { MembersRepository } from '../repository/members.repository.js';
@@ -35,7 +35,7 @@ const registerSchema = z.object({
    * Accepted for GraphQL compatibility but ignored: self-registration always
    * starts on the basic tier. Staff change tiers through `updateMember`.
    */
-  tier: z.enum(GRAPHQL_MEMBERSHIP_TIERS).optional(),
+  tier: z.enum(MEMBERSHIP_TIERS).optional(),
   phone: z.string().trim().max(32).nullish(),
   address: addressInputSchema.nullish(),
   /** Cloudflare Turnstile token; required when CAPTCHA is configured. */

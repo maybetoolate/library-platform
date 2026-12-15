@@ -38,8 +38,6 @@ export const TIER_FROM_GRAPHQL = invertEnum(TIER_TO_GRAPHQL) satisfies Record<
   MembershipTier
 >;
 
-/** GraphQL names used by input validation. */
-export const GRAPHQL_MEMBERSHIP_TIERS = enumKeys(TIER_FROM_GRAPHQL);
-
 /** Domain names used by service-level validation. */
 export const ACCOUNT_STATUSES = enumKeys(STATUS_TO_GRAPHQL);
+export const MEMBERSHIP_TIERS = enumKeys(TIER_TO_GRAPHQL);

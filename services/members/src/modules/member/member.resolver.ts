@@ -19,6 +19,7 @@ import {
   ROLE_TO_GRAPHQL,
   STATUS_FROM_GRAPHQL,
   STATUS_TO_GRAPHQL,
+  TIER_FROM_GRAPHQL,
   TIER_TO_GRAPHQL,
 } from './member.enums.js';
 
@@ -52,7 +53,11 @@ export const memberResolvers = {
   },
 
   Mutation: {
-    registerMember: (_parent, args, context) => context.services.auth.register(args.input),
+    registerMember: (_parent, args, context) =>
+      context.services.auth.register({
+        ...args.input,
+        tier: args.input.tier == null ? args.input.tier : TIER_FROM_GRAPHQL[args.input.tier],
+      }),
 
     login: (_parent, args, context) =>
       context.services.auth.login(args.input.email, args.input.password),

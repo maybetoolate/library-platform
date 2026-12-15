@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { GRAPHQL_AUTHOR_ROLES, fromGraphqlRole, toGraphqlRole } from './book.roles.js';
+import { AUTHOR_ROLES, fromGraphqlRole, toGraphqlRole } from './book.roles.js';
 
 describe('author roles', () => {
-  it('round-trips every GraphQL role', () => {
-    for (const role of GRAPHQL_AUTHOR_ROLES) {
-      expect(toGraphqlRole(fromGraphqlRole(role))).toBe(role);
+  it('round-trips every role', () => {
+    for (const role of AUTHOR_ROLES) {
+      expect(fromGraphqlRole(toGraphqlRole(role))).toBe(role);
     }
   });
 

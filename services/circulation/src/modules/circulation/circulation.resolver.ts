@@ -35,6 +35,7 @@ import type {
   ListLoansFilter,
 } from '../../repository/circulation.repository.js';
 import {
+  COPY_CONDITION_FROM_GRAPHQL,
   COPY_CONDITION_TO_GRAPHQL,
   COPY_STATUS_FROM_GRAPHQL,
   COPY_STATUS_TO_GRAPHQL,
@@ -206,12 +207,28 @@ export const circulationResolvers = {
   Mutation: {
     addCopy: (_parent, args, context) => {
       requireStaff(context);
-      return context.services.circulation.addCopy(args.input);
+      return context.services.circulation.addCopy({
+        ...args.input,
+        condition:
+          args.input.condition == null
+            ? args.input.condition
+            : COPY_CONDITION_FROM_GRAPHQL[args.input.condition],
+      });
     },
 
     updateCopy: (_parent, args, context) => {
       requireStaff(context);
-      return context.services.circulation.updateCopy(args.id, args.input);
+      return context.services.circulation.updateCopy(args.id, {
+        ...args.input,
+        condition:
+          args.input.condition == null
+            ? args.input.condition
+            : COPY_CONDITION_FROM_GRAPHQL[args.input.condition],
+        status:
+          args.input.status == null
+            ? args.input.status
+            : COPY_STATUS_FROM_GRAPHQL[args.input.status],
+      });
     },
 
     deleteCopy: (_parent, args, context) => {

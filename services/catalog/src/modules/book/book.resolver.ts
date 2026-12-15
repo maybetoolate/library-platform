@@ -2,10 +2,20 @@
  * Book resolvers.
  */
 import { pageArgs, requireStaff } from '@lib/core';
-import type { GqlResolvers } from '../../generated/graphql.js';
+import type { GqlBookAuthorInput, GqlResolvers } from '../../generated/graphql.js';
 import type { BookAuthorLink } from './book.repository.js';
-import { toGraphqlRole } from './book.roles.js';
+import { fromGraphqlRole, toGraphqlRole } from './book.roles.js';
+import type { CreateBookInput } from './book.service.js';
 import type { FileAssetReference } from './book.types.js';
+
+function toAuthorInputs(authors: GqlBookAuthorInput[] | undefined): CreateBookInput['authors'] {
+  return authors == null
+    ? authors
+    : authors.map(({ authorId, role }) => ({
+        authorId,
+        role: role == null ? role : fromGraphqlRole(role),
+      }));
+}
 
 export const bookResolvers = {
   Query: {
@@ -20,12 +30,18 @@ export const bookResolvers = {
   Mutation: {
     createBook: (_parent, args, context) => {
       requireStaff(context);
-      return context.services.book.create(args.input);
+      return context.services.book.create({
+        ...args.input,
+        authors: toAuthorInputs(args.input.authors),
+      });
     },
 
     updateBook: (_parent, args, context) => {
       requireStaff(context);
-      return context.services.book.update(args.id, args.input);
+      return context.services.book.update(args.id, {
+        ...args.input,
+        authors: toAuthorInputs(args.input.authors),
+      });
     },
 
     deleteBook: (_parent, args, context) => {
