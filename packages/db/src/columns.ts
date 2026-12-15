@@ -17,8 +17,3 @@ export const timestamps = {
     .notNull()
     .$onUpdate(() => new Date()),
 };
-
-export type Timestamps = {
-  createdAt: Date;
-  updatedAt: Date;
-};

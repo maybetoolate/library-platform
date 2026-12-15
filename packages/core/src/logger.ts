@@ -56,8 +56,3 @@ export function createLogger(options: CreateLoggerOptions): Logger {
 
   return pino(config);
 }
-
-/** Creates a child logger bound to a request id. */
-export function requestLogger(logger: Logger, requestId: string): Logger {
-  return logger.child({ requestId });
-}

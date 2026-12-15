@@ -72,8 +72,6 @@ export const baseEnvSchema = z.object({
   GRAPHQL_MAX_ROOT_FIELDS: z.coerce.number().int().min(1).max(1_000).default(20),
 });
 
-export type BaseEnv = z.infer<typeof baseEnvSchema>;
-
 /** `"true"`/`"false"` -> boolean, with an explicit error for anything else. */
 export const booleanEnv = z.enum(['true', 'false']).transform((value) => value === 'true');
 
