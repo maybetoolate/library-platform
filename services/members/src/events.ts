@@ -10,6 +10,11 @@ import { BestEffortPublisher, type EventBus } from '@lib/messaging';
 import type { Logger } from '@lib/core';
 import type { AccountRow, MemberRow } from './db/schema.js';
 
+/** Contact fields every member-facing event carries. */
+function accountContact(account: AccountRow, memberId: string) {
+  return { memberId, email: account.email, displayName: account.displayName };
+}
+
 export class MembersEventPublisher extends BestEffortPublisher {
   constructor(bus: EventBus, logger: Logger) {
     super(bus, logger, 'member');
@@ -17,9 +22,7 @@ export class MembersEventPublisher extends BestEffortPublisher {
 
   async memberRegistered(account: AccountRow, member: MemberRow): Promise<void> {
     await this.publish('member.registered', {
-      memberId: member.id,
-      email: account.email,
-      displayName: account.displayName,
+      ...accountContact(account, member.id),
       membershipNumber: member.membershipNumber,
       tier: member.tier,
     });
@@ -27,9 +30,7 @@ export class MembersEventPublisher extends BestEffortPublisher {
 
   async memberUpdated(account: AccountRow, member: MemberRow): Promise<void> {
     await this.publish('member.updated', {
-      memberId: member.id,
-      email: account.email,
-      displayName: account.displayName,
+      ...accountContact(account, member.id),
       tier: member.tier,
       maxActiveLoans: member.maxActiveLoans,
       maxHolds: member.maxHolds,
@@ -42,9 +43,7 @@ export class MembersEventPublisher extends BestEffortPublisher {
     expiresAt: Date,
   ): Promise<void> {
     await this.publish('member.verification_requested', {
-      memberId: account.id,
-      email: account.email,
-      displayName: account.displayName,
+      ...accountContact(account, account.id),
       verificationUrl,
       expiresAt: expiresAt.toISOString(),
     });
