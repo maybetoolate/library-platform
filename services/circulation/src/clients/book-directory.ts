@@ -55,7 +55,11 @@ export class BookDirectory {
   async getTitle(bookId: string): Promise<string> {
     const cached = await this.readCache(bookId);
     if (cached) return cached;
+    return this.fetchTitle(bookId);
+  }
 
+  /** Fetches one title from the catalog and fills the cache. */
+  private async fetchTitle(bookId: string): Promise<string> {
     const data = await this.client.query<BookTitleResponse>(BOOK_TITLE_QUERY, { id: bookId });
     const book = requireFound(data.book, 'Book', bookId);
 
@@ -68,8 +72,14 @@ export class BookDirectory {
    * fail a successful loan, so the placeholder title is used instead.
    */
   async getTitleSafe(bookId: string): Promise<string> {
+    const cached = await this.readCache(bookId);
+    return cached ?? this.fetchTitleSafe(bookId);
+  }
+
+  /** Fetches a title without consulting the cache, falling back to the placeholder. */
+  private async fetchTitleSafe(bookId: string): Promise<string> {
     try {
-      return await this.getTitle(bookId);
+      return await this.fetchTitle(bookId);
     } catch (error) {
       this.logger.warn({ err: error, bookId }, 'could not resolve book title');
       return UNKNOWN_BOOK_TITLE;
@@ -96,8 +106,10 @@ export class BookDirectory {
       else missing.push(id);
     }
 
+    // The batch read above already proved these ids are misses; going through
+    // `getTitleSafe` would repeat the cache lookup for every one of them.
     const fetched = await Promise.all(
-      missing.map(async (id) => [id, await this.getTitleSafe(id)] as const),
+      missing.map(async (id) => [id, await this.fetchTitleSafe(id)] as const),
     );
     for (const [id, title] of fetched) titles.set(id, title);
 
