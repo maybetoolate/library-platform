@@ -23,6 +23,7 @@
     "db:migrate": "pnpm -r --filter './services/*' db:migrate",
     "db:migrate:prod": "pnpm -r --filter './services/*' db:migrate:prod",
     "smoke": "tsx scripts/smoke-test.ts",
+    "seed": "tsx scripts/seed-demo.ts",
     "docs:schema": "tsx scripts/export-schema.ts",
     "docs:schema:check": "tsx scripts/export-schema.ts --check",
     "codegen": "graphql-codegen --config codegen.ts",

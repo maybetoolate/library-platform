@@ -84,6 +84,7 @@ docker compose --profile full ps
 docker compose --profile full logs -f router nginx
 docker compose --profile full down
 docker compose --profile full down -v   # also deletes data volumes
+pnpm seed                               # optional idempotent demo catalog and copies
 
 # after changing any subgraph schema
 docker compose --profile full run --rm supergraph
