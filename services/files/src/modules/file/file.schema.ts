@@ -44,7 +44,7 @@ export const filesTypeDefs = /* GraphQL */ `
     contentType: String!
   }
 
-  ${connectionTypeDefs('File')}
+  ${connectionTypeDefs('File', 'FileAsset')}
 
   input RequestUploadInput {
     purpose: FilePurpose!

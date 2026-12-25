@@ -37,15 +37,15 @@ export const baseTypeDefs = /* GraphQL */ `
  * Every connection in the platform has the same edge/page-info shape, so it is
  * generated here next to `PageInfo` instead of being repeated in each subgraph.
  */
-export function connectionTypeDefs(nodeType: string): string {
+export function connectionTypeDefs(connectionName: string, nodeType = connectionName): string {
   return /* GraphQL */ `
-    type ${nodeType}Edge {
+    type ${connectionName}Edge {
       cursor: String!
       node: ${nodeType}!
     }
 
-    type ${nodeType}Connection {
-      edges: [${nodeType}Edge!]!
+    type ${connectionName}Connection {
+      edges: [${connectionName}Edge!]!
       pageInfo: PageInfo!
       totalCount: Int!
     }
