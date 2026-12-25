@@ -32,7 +32,10 @@ WORKDIR /app
 # The runtime only executes `node dist/index.js`; package managers are build
 # tools. Removing the bundled npm/corepack/yarn trees keeps their dependencies
 # (and their CVEs) out of the shipped image and reduces its size.
-RUN rm -rf /usr/local/lib/node_modules \
+#
+# Patch Alpine base packages (e.g. busybox) to the latest security revision.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules \
       /usr/local/bin/npm /usr/local/bin/npx \
       /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg \
  && addgroup -S app && adduser -S app -G app

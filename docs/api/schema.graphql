@@ -513,18 +513,18 @@ enum MembershipTier {
 }
 
 type Mutation {
+  createAuthor(input: CreateAuthorInput!): Author!
+  updateAuthor(id: ID!, input: UpdateAuthorInput!): Author!
   createBook(input: CreateBookInput!): Book!
   updateBook(id: ID!, input: UpdateBookInput!): Book!
   deleteBook(id: ID!): Boolean!
 
   """Associates (or clears, with null) a file asset as the book cover."""
   setBookCover(bookId: ID!, fileId: ID): Book!
-  createAuthor(input: CreateAuthorInput!): Author!
-  updateAuthor(id: ID!, input: UpdateAuthorInput!): Author!
-  createPublisher(input: CreatePublisherInput!): Publisher!
-  updatePublisher(id: ID!, input: UpdatePublisherInput!): Publisher!
   createGenre(input: CreateGenreInput!): Genre!
   updateGenre(id: ID!, input: UpdateGenreInput!): Genre!
+  createPublisher(input: CreatePublisherInput!): Publisher!
+  updatePublisher(id: ID!, input: UpdatePublisherInput!): Publisher!
 
   """Staff only: registers a physical copy of a book."""
   addCopy(input: AddCopyInput!): Copy!
@@ -681,16 +681,16 @@ type PublisherEdge {
 }
 
 type Query {
+  author(id: ID!): Author
+  authors(first: Int, after: String, search: String): AuthorConnection!
   book(id: ID!): Book
   bookByIsbn(isbn13: String!): Book
   books(first: Int, after: String, filter: BookFilterInput): BookConnection!
-  author(id: ID!): Author
-  authors(first: Int, after: String, search: String): AuthorConnection!
-  publisher(id: ID!): Publisher
-  publishers(first: Int, after: String, search: String): PublisherConnection!
   genre(id: ID!): Genre
   genreBySlug(slug: String!): Genre
   genres: [Genre!]!
+  publisher(id: ID!): Publisher
+  publishers(first: Int, after: String, search: String): PublisherConnection!
   copy(id: ID!): Copy
   copyByBarcode(barcode: String!): Copy
   copies(first: Int, after: String, filter: CopyFilterInput): CopyConnection!
